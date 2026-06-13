@@ -1,0 +1,7 @@
+{
+  "https://sso.agc.gov.sg/": {
+    "file": "sg_pdpa_2012.html",
+    "content_type": "text/html",
+    "note": "Offline stand-in for the PDPA 2012 page the discovery agent would navigate to from the SSO portal root. Lets the whole pipeline run with no network."
+  }
+}

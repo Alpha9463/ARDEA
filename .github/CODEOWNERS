@@ -1,0 +1,9 @@
+# Default owners for everything. Update with real GitHub handles.
+# Technical lead owns the pipeline/adapters; substantive lead owns the taxonomy.
+
+*                       @ardea-tech-lead
+
+# Substantive (legal/policy) ownership of the indicator taxonomy + eval gold.
+/configs/indicators.yaml @ardea-substantive-lead
+/data/known_provisions/  @ardea-substantive-lead
+/eval/                    @ardea-substantive-lead @ardea-tech-lead

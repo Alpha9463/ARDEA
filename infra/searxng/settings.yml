@@ -1,0 +1,22 @@
+# Minimal SearXNG config for ARDEA's discovery agent.
+# Replace `secret_key` before any non-local deployment.
+use_default_settings: true
+
+server:
+  secret_key: "change-me-ardea-dev-only"
+  limiter: false
+  image_proxy: false
+
+search:
+  safe_search: 0
+  formats:
+    - html
+    - json   # ARDEA's SearxngSearch adapter consumes the JSON API
+
+engines:
+  - name: google
+    disabled: false
+  - name: bing
+    disabled: false
+  - name: duckduckgo
+    disabled: false

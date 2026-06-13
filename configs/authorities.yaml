@@ -1,0 +1,88 @@
+# ============================================================================
+# Authority registry — the allowlist behind the AuthorityGate, plus discovery
+# seeds for the agentic crawler.
+#
+# IMPORTANT: these are AUTHORITY domains, NOT a hardcoded list of documents.
+# The hackathon explicitly REQUIRES an authority-verification gate against a
+# whitelist of authoritative government TLDs; the discovery agent still finds
+# the actual documents autonomously (via SearXNG + reference chasing).
+#
+# `authoritative_tld_suffixes` gates ANY country. Per-country `seeds` give the
+# discovery agent strong starting points (data-protection authority, official
+# legislation portal). `binding: true` marks primary-law sources; guidance-only
+# portals are tagged so the mapper treats them as non-binding context.
+# ============================================================================
+
+# Generic suffixes accepted by the AuthorityGate for any economy.
+authoritative_tld_suffixes:
+  - ".gov"
+  - ".gov.sg"
+  - ".gov.au"
+  - ".gov.my"
+  - ".gov.th"
+  - ".gov.in"
+  - ".go.id"
+  - ".gov.ph"
+  - ".gov.vn"
+  - ".gov.la"
+  - ".gov.mn"
+  - ".gov.tl"
+  - ".gov.cn"
+  - ".gov.ru"
+
+countries:
+  SG:
+    name: "Singapore"
+    un_name: "Singapore"
+    languages: [en]
+    seeds:
+      - url: "https://sso.agc.gov.sg/"
+        kind: legislation_portal
+        binding: true
+        note: "Singapore Statutes Online — consolidated Acts + subsidiary legislation (HTML + PDF)."
+      - url: "https://www.pdpc.gov.sg/"
+        kind: data_protection_authority
+        binding: false
+        note: "Personal Data Protection Commission — advisory guidelines (non-binding)."
+      - url: "https://www.csa.gov.sg/"
+        kind: cybersecurity_authority
+        binding: false
+    domains: [sso.agc.gov.sg, agc.gov.sg, pdpc.gov.sg, csa.gov.sg, mti.gov.sg]
+
+  AU:
+    name: "Australia"
+    un_name: "Australia"
+    languages: [en]
+    seeds:
+      - url: "https://www.legislation.gov.au/"
+        kind: legislation_portal
+        binding: true
+        note: "Federal Register of Legislation — Acts, compilations, instruments (HTML + PDF)."
+      - url: "https://www.oaic.gov.au/"
+        kind: data_protection_authority
+        binding: false
+        note: "Office of the Australian Information Commissioner — Privacy Act guidance."
+      - url: "https://www.cyber.gov.au/"
+        kind: cybersecurity_authority
+        binding: false
+    domains: [legislation.gov.au, oaic.gov.au, cyber.gov.au, homeaffairs.gov.au]
+
+  MY:
+    name: "Malaysia"
+    un_name: "Malaysia"
+    languages: [en, ms]
+    hard_country: true   # 20-pt: requires error-checking AND new collection
+    seeds:
+      - url: "https://lom.agc.gov.my/"
+        kind: legislation_portal
+        binding: true
+        note: "Laws of Malaysia (AGC) — official consolidated Acts (PDF-heavy)."
+      - url: "https://www.pdp.gov.my/"
+        kind: data_protection_authority
+        binding: true
+        note: "Jabatan Perlindungan Data Peribadi — PDPA 2010 + subsidiary regulations."
+      - url: "http://www.commonlii.org/my/legis/consol_act/"
+        kind: secondary_consolidation
+        binding: false
+        note: "CommonLII — secondary consolidation; verify against lom.agc.gov.my."
+    domains: [lom.agc.gov.my, agc.gov.my, pdp.gov.my, mcmc.gov.my, commonlii.org]

@@ -1,0 +1,274 @@
+# ============================================================================
+# ARDEA indicator taxonomy — the single source of truth for Pillar 6 & 7.
+#
+# Two profiles are provided because the supplied materials CONFLICT:
+#   * `guide`    -> ESCAP RDTII 2.1 Guide + the ground-truth Round 1 Database
+#                   (indicator numbers 6.1-6.5 / 7.1-7.5). DEFAULT.
+#   * `template` -> the GDPR-style "Indicator Reference" tab of
+#                   OUTPUT_TEMPLATE_31MAY.xlsx.
+# Select with ARDEA_TAXONOMY=guide|template. Codes (P6-I1 ...) are the OUTPUT
+# format in both; only the *meaning* differs. (Open Q&A item with organizers.)
+#
+# `definition` is embedded for the Pass-1 semantic filter. `keywords` give a
+# lexical fallback / retrieval boost. `scoring` encodes the RDTII 0/0.5/1 rubric
+# for the optional Zone-3 indicator scoring. `source: third_party` marks
+# indicators that RDTII sources from external datasets (not regulatory text),
+# so the extraction pipeline does not attempt to mine them from statutes.
+# ============================================================================
+
+default_profile: guide
+semantic_threshold: 0.45   # Pass-1 cosine cut-off (RDTII memo / application)
+
+profiles:
+  guide:
+    name: "RDTII 2.1 Guide (official methodology / Round 1 DB)"
+    pillars:
+      6:
+        name: "Cross-border data policies"
+        indicators:
+          - code: P6-I1
+            rdtii_number: "6.1"
+            name: "Ban and local processing requirements"
+            weight: 0.38
+            source: regulatory
+            definition: >-
+              Whether the law bans cross-border transfer of data per se, or
+              mandates that certain data be processed domestically (local
+              processing requirement). A ban prohibits transfer outright; a
+              local processing requirement compels processing within the economy.
+            scope_notes: >-
+              Measures applied to GOVERNMENT data are NOT scored — the indicator
+              targets commercial transactions. Personal-data and horizontal
+              (cross-sector) measures score higher than non-personal / sectoral.
+            keywords: [prohibit transfer, shall not transfer, ban, local processing,
+                       process locally, processed in, data localisation]
+            scoring:
+              "1": "Ban and/or local processing covers personal data OR applies horizontally across sectors; or two+ requirements on non-personal/specific data or across multiple economies."
+              "0.5": "Ban/local-processing applies to non-personal data, a specific data set, or a single economy."
+              "0": "Data may be transferred freely without any requirement."
+            precedence_rule: >-
+              If an article states a prohibition AND an exception, the qualified
+              (conditional) clause is the operative standard (generalia
+              specialibus non derogant); flag conflict_detected.
+
+          - code: P6-I2
+            rdtii_number: "6.2"
+            name: "Local storage requirements"
+            weight: 0.12
+            source: regulatory
+            definition: >-
+              Whether a copy of certain data must be stored within the economy.
+              Data may be transferred across borders as long as a copy is kept
+              locally. Distinct from local PROCESSING (6.1) and from infrastructure
+              requirements (6.3).
+            scope_notes: "Government data not scored. Personal/horizontal score higher than non-personal/sectoral."
+            keywords: [store a copy, retain within, kept in, stored locally, local copy,
+                       maintain database in, data residency]
+            scoring:
+              "1": "Local storage covers personal data OR applies horizontally; or two+ storage requirements on non-personal/specific data."
+              "0.5": "Local storage applies to non-personal data or a specific data set."
+              "0": "Data may be transferred freely without storage requirement."
+
+          - code: P6-I3
+            rdtii_number: "6.3"
+            name: "Infrastructure requirements"
+            weight: 0.31
+            source: regulatory
+            definition: >-
+              Whether the law mandates establishing or using a local data centre
+              or dedicated local physical infrastructure as a precondition to
+              provide services. Stronger than storage: requires building/owning
+              local infrastructure, not merely keeping a copy.
+            scope_notes: >-
+              Government data not scored. Does NOT score mere operational/technical
+              requirements on data centres — only requirements acting as a primary
+              barrier to data movement.
+            keywords: [data centre, data center, local server, establish infrastructure,
+                       physically located, on-premises, local facility]
+            scoring:
+              "1": "At least one infrastructure requirement exists."
+              "0": "No infrastructure requirement."
+
+          - code: P6-I4
+            rdtii_number: "6.4"
+            name: "Conditional flow regimes"
+            weight: 0.12
+            source: regulatory
+            definition: >-
+              Additional conditions for cross-border transfer beyond storage /
+              processing — e.g. adequacy/equivalence determinations, data-subject
+              consent, controller assessment, or government approval — that must be
+              satisfied before data may be transferred.
+            scope_notes: "Differentiated by type of data and scope, NOT by deciding entity. Government data not listed."
+            keywords: [consent, adequate protection, comparable standard, adequacy,
+                       binding corporate rules, standard contractual clauses, prior authorisation,
+                       cross-border transfer subject to]
+            scoring:
+              "1": "Regime covers personal data (any scope) OR applies horizontally across all sectors."
+              "0.5": "Regime applies only to non-personal data and/or a specific data set."
+              "0": "No condition."
+
+          - code: P6-I5
+            rdtii_number: "6.5"
+            name: "Not in an agreement with binding commitments on data transfer"
+            weight: 0.08
+            source: third_party     # RDTII sources this from TAPED, not statutes
+            definition: >-
+              Whether the economy is party to an agreement with a BINDING
+              commitment on cross-border data flows (PTAs, treaties, regional
+              initiatives). Scored from the TAPED dataset, not regulatory text.
+            scope_notes: >-
+              Non-regulatory indicator: ARDEA records it from the TAPED reference
+              dataset rather than mining statutes. Mixed (binding+non-binding) -> 1.
+            keywords: [free flow of data, cross-border transfer of information by electronic means,
+                       data flows provision, CPTPP, DEPA, RCEP]
+            scoring:
+              "1": "Economy commits to NO binding agreement on cross-border data transfer (or only mixed legalization)."
+              "0": "Economy signs at least one binding agreement on data flows."
+
+      7:
+        name: "Domestic data protection and privacy"
+        indicators:
+          - code: P7-I1
+            rdtii_number: "7.1"
+            name: "Lack of comprehensive legal framework for data protection"
+            weight: 0.31
+            source: regulatory
+            definition: >-
+              Whether the economy has a comprehensive, cross-sectoral (horizontal)
+              data-protection law with detailed data-subject rights (access,
+              rectification, erasure, portability) covering collection, processing
+              and transfer. "Lack" scores high.
+            scope_notes: "Comprehensive horizontal law -> 0. Sectoral-only -> 0.5. No framework -> 1."
+            keywords: [personal data protection act, data protection law, data subject rights,
+                       consent, processing of personal data, privacy act]
+            scoring:
+              "1": "No comprehensive data-protection framework."
+              "0.5": "Data-protection framework applies only to specific sectors (sectoral law)."
+              "0": "Comprehensive, cross-sectoral data-protection legal framework exists."
+
+          - code: P7-I2
+            rdtii_number: "7.2"
+            name: "Lack of dedicated legal framework for cybersecurity"
+            weight: 0.31
+            source: regulatory
+            definition: >-
+              Whether the economy has a dedicated cybersecurity law (horizontal or
+              sectoral), as opposed to relying on general laws. "Lack" scores high.
+            scope_notes: "Dedicated horizontal -> 0. Non-dedicated or dedicated-sectoral -> 0.5. None -> 1."
+            keywords: [cybersecurity act, cyber security, computer misuse, critical information
+                       infrastructure, incident response, cybercrime]
+            scoring:
+              "1": "No cybersecurity legal framework."
+              "0.5": "Non-dedicated framework, or dedicated framework applying only to specific sectors."
+              "0": "Dedicated cybersecurity framework applying across all sectors."
+
+          - code: P7-I3
+            rdtii_number: "7.3"
+            name: "Minimum period of data retention requirements"
+            weight: 0.16
+            source: regulatory
+            definition: >-
+              Whether the law imposes a MINIMUM period for which certain data must
+              be retained and made available to authorities. Focus is on DURATION
+              (distinct from local-storage 6.2 which is about LOCATION).
+            scope_notes: "Government data not scored. A 'retain as long as necessary' rule with no minimum period -> 0."
+            keywords: [retain for at least, retention period, kept for a period of,
+                       store for, minimum retention, preserve records for]
+            scoring:
+              "1": "A minimum data-retention period is specified."
+              "0": "No retention requirement, or requirement without a specified minimum period."
+
+          - code: P7-I4
+            rdtii_number: "7.4"
+            name: "Data Protection Impact Assessment or Data Protection Officer requirements"
+            weight: 0.06
+            source: regulatory
+            definition: >-
+              Whether firms must appoint a Data Protection Officer (DPO) and/or
+              perform a Data Protection Impact Assessment (DPIA). Scoring weights
+              the DPO requirement most.
+            scope_notes: "DPO (or DPO+DPIA) horizontal -> 1. Sector-specific -> 0.5. DPIA-only -> 0.25. None -> 0."
+            keywords: [data protection officer, DPO, data protection impact assessment, DPIA,
+                       appoint an officer, privacy impact assessment]
+            scoring:
+              "1": "Requirement to appoint a DPO, or both DPO and DPIA, horizontally across all sectors."
+              "0.5": "DPO (or DPO+DPIA) required only for a specific sector."
+              "0.25": "Only DPIA is required (no DPO)."
+              "0": "No requirement."
+
+          - code: P7-I5
+            rdtii_number: "7.5"
+            name: "Requirements to allow government access to personal data"
+            weight: 0.16
+            source: regulatory
+            definition: >-
+              Whether the government can access personal data WITHOUT the explicit
+              authorization of an independent judicial body (court order / judicial
+              warrant / equivalent with due-process safeguards).
+            scope_notes: "Applies -> 1; none -> 0. World map of encryption laws is a useful secondary source."
+            keywords: [provide access to, intercept, lawful access, surveillance, disclose to
+                       authorities, government access, intelligence agencies, subscriber information]
+            scoring:
+              "1": "Government may access personal data without independent judicial authorization."
+              "0": "No such requirement."
+
+  template:
+    name: "OUTPUT_TEMPLATE_31MAY Indicator Reference (GDPR-style)"
+    pillars:
+      6:
+        name: "Cross-border Data Flows"
+        indicators:
+          - code: P6-I1
+            name: "General prohibition / restriction"
+            source: regulatory
+            definition: "Does the law restrict cross-border transfer of personal data as a default?"
+            keywords: [shall not transfer, prohibit transfer, restriction on transfer, default restriction]
+          - code: P6-I2
+            name: "Adequacy standard"
+            source: regulatory
+            definition: "Can data be transferred to countries deemed to have adequate protection?"
+            keywords: [adequate protection, adequacy, comparable standard, whitelist of countries]
+          - code: P6-I3
+            name: "Contractual safeguards"
+            source: regulatory
+            definition: "Are standard contractual clauses or binding corporate rules accepted as a transfer mechanism?"
+            keywords: [standard contractual clauses, binding corporate rules, contractual safeguards]
+          - code: P6-I4
+            name: "Consent exception"
+            source: regulatory
+            definition: "Can transfer proceed with individual consent?"
+            keywords: [consent of the individual, data subject consent, with consent]
+          - code: P6-I5
+            name: "Other exceptions"
+            source: regulatory
+            definition: "What other lawful bases permit cross-border transfer (vital interests, public interest, contract performance)?"
+            keywords: [vital interests, public interest, performance of a contract, legal claim]
+      7:
+        name: "Domestic Data Protection"
+        indicators:
+          - code: P7-I1
+            name: "Legal basis for processing"
+            source: regulatory
+            definition: "Does the law require a lawful basis for collecting/processing personal data?"
+            keywords: [lawful basis, consent, legitimate interest, collect or process]
+          - code: P7-I2
+            name: "Purpose limitation"
+            source: regulatory
+            definition: "Is data restricted to the purpose for which it was collected?"
+            keywords: [purpose limitation, only for the purpose, specified purpose]
+          - code: P7-I3
+            name: "Data subject rights"
+            source: regulatory
+            definition: "Do individuals have rights to access, correct, or delete their data?"
+            keywords: [right to access, rectification, erasure, data portability, correct or delete]
+          - code: P7-I4
+            name: "Data breach notification"
+            source: regulatory
+            definition: "Is there a mandatory data breach notification requirement?"
+            keywords: [breach notification, notify the commissioner, data breach, report a breach]
+          - code: P7-I5
+            name: "Enforcement & penalties"
+            source: regulatory
+            definition: "Is there a supervisory authority and penalty regime?"
+            keywords: [supervisory authority, penalty, fine, commissioner, enforcement notice]
