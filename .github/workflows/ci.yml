@@ -25,12 +25,15 @@ jobs:
         uses: astral-sh/setup-uv@v3
         with:
           enable-cache: true
+          cache-dependency-glob: "**/pyproject.toml"
 
-      - name: Set up Python
-        run: uv python install ${{ matrix.python }}
+      - name: Create venv (py${{ matrix.python }}) and put it on PATH
+        run: |
+          uv venv --python ${{ matrix.python }}
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
 
       - name: Install (dev + light extras)
-        run: uv pip install --system -e ".[dev,eval]"
+        run: uv pip install -e ".[dev,eval]"
 
       - name: Ruff lint
         run: ruff check src tests eval
@@ -56,13 +59,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v3
-      - run: uv python install 3.12
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+          cache-dependency-glob: "**/pyproject.toml"
+
+      - name: Create venv and put it on PATH
+        run: |
+          uv venv --python 3.12
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+
       - name: Install
-        run: uv pip install --system -e ".[eval]"
+        run: uv pip install -e ".[eval]"
+
       - name: Run the SG · Pillar 6 slice
         env:
           ARDEA_LLM: stub
-        run: uv run python run.py --country SG --pillar 6 --out data/outputs
+        run: python run.py --country SG --pillar 6 --out data/outputs
+
       - name: Assert CSV schema + non-empty output
-        run: uv run python -m eval.assert_schema data/outputs/SG_P6/SG_P6.csv
+        run: python -m eval.assert_schema data/outputs/SG_P6/SG_P6.csv
