@@ -1,7 +1,17 @@
 {
   "https://sso.agc.gov.sg/": {
+    "file": "sg_sso_portal.html",
+    "content_type": "text/html",
+    "note": "Singapore Statutes Online portal index — the discovery agent navigates from here."
+  },
+  "https://sso.agc.gov.sg/Act/PDPA2012": {
     "file": "sg_pdpa_2012.html",
     "content_type": "text/html",
-    "note": "Offline stand-in for the PDPA 2012 page the discovery agent would navigate to from the SSO portal root. Lets the whole pipeline run with no network."
+    "note": "PDPA 2012 — found by following a portal link; references the Transfer Regulations."
+  },
+  "https://sso.agc.gov.sg/SL/PDPA2012-Transfer-Regs": {
+    "file": "sg_pdpa_transfer_regs.html",
+    "content_type": "text/html",
+    "note": "Transfer Regulations 2021 — NEW evidence reached by reference-chasing from the PDPA."
   }
 }

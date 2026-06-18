@@ -95,6 +95,7 @@ class Document(BaseModel):
     page_count: int | None = None
     ocr_cer: float | None = None  # OCR character error rate, when applicable
     language: str = "en"
+    discovered_via: str = "seed"  # seed | searxng | crawl | reference_chase
     retrieved_at: datetime = Field(default_factory=_utcnow)
 
 
