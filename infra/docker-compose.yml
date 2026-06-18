@@ -1,0 +1,76 @@
+# ARDEA self-hostable stack. No cloud dependency at runtime.
+#
+#   docker compose -f infra/docker-compose.yml up -d            # core services
+#   docker compose -f infra/docker-compose.yml --profile oss up # + local LLM
+#
+# Profiles:
+#   (default)  postgres, neo4j, searxng, api, ui
+#   oss        adds ollama for open-weight, self-hosted inference
+name: ardea
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ardea
+      POSTGRES_PASSWORD: ardea
+      POSTGRES_DB: ardea
+    ports: ["5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ardea"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  neo4j:
+    image: neo4j:5.26-community
+    environment:
+      NEO4J_AUTH: neo4j/ardea-dev-password
+      NEO4J_PLUGINS: '["apoc"]'
+    ports: ["7474:7474", "7687:7687"]
+    volumes: ["neo4jdata:/data"]
+
+  searxng:
+    image: searxng/searxng:latest
+    ports: ["8888:8080"]
+    volumes: ["./searxng:/etc/searxng:rw"]
+    environment:
+      SEARXNG_BASE_URL: http://localhost:8888/
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+    command: uvicorn ardea.api.app:app --host 0.0.0.0 --port 8000
+    environment:
+      ARDEA_STORE: postgres
+      POSTGRES_DSN: postgresql://ardea:ardea@postgres:5432/ardea
+      NEO4J_URI: bolt://neo4j:7687
+      SEARXNG_URL: http://searxng:8080
+      ANTHROPIC_BASE_URL: ${ANTHROPIC_BASE_URL:-https://api.deepseek.com/anthropic}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ARDEA_LLM: ${ARDEA_LLM:-deepseek}
+    ports: ["8000:8000"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  ui:
+    build:
+      context: ../ui
+      dockerfile: Dockerfile
+    ports: ["5173:80"]
+    depends_on: [api]
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["oss"]
+    ports: ["11434:11434"]
+    volumes: ["ollamadata:/root/.ollama"]
+
+volumes:
+  pgdata:
+  neo4jdata:
+  ollamadata:

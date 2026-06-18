@@ -1,0 +1,72 @@
+"""ARDEA command-line interface.
+
+The mandated entry point is ``python run.py --country SG --pillar 6`` (see the
+Quick-Start README). This module backs both that wrapper and the installed
+``ardea`` console script.
+
+NOTE: no ``from __future__ import annotations`` here — Typer introspects the
+runtime parameter types to build the CLI, and stringized annotations break that.
+"""
+
+from pathlib import Path
+
+import typer
+
+from ardea.config import get_settings
+from ardea.container import build_container
+from ardea.domain.countries import UnknownCountryError, normalize_country
+from ardea.domain.models import Pillar
+from ardea.pipeline import run_pipeline, write_outputs
+
+app = typer.Typer(add_completion=False, help="ARDEA — RDTII Pillar 6/7 evidence engine.")
+
+
+@app.command()
+def run(
+    country: str = typer.Option(..., "--country", "-c", help="Economy name or code (e.g. SG)."),
+    pillar: int = typer.Option(6, "--pillar", "-p", help="RDTII pillar: 6 or 7."),
+    taxonomy: str | None = typer.Option(None, "--taxonomy", help="guide | template."),
+    llm: str | None = typer.Option(
+        None, "--llm", help="Override the LLM profile (e.g. stub, deepseek)."
+    ),
+    out: Path = typer.Option(Path("data/outputs"), "--out", help="Output directory."),
+) -> None:
+    """Discover -> extract -> map -> verify -> export for one economy + pillar."""
+    try:
+        code = normalize_country(country)
+    except UnknownCountryError as exc:
+        typer.secho(str(exc), fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=2) from exc
+    if pillar not in (6, 7):
+        typer.secho("--pillar must be 6 or 7", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=2)
+
+    settings = get_settings()
+    overrides: dict[str, str] = {}
+    if llm:
+        overrides["llm"] = llm
+    if taxonomy:
+        overrides["taxonomy"] = taxonomy
+    if overrides:
+        settings = settings.model_copy(update=overrides)
+
+    container = build_container(settings, taxonomy=taxonomy or settings.taxonomy)
+    result = run_pipeline(container, code, Pillar(pillar))
+    paths = write_outputs(result, out / f"{code}_P{pillar}")
+
+    typer.secho(
+        f"\n✓ {code} · Pillar {pillar} · taxonomy={result.taxonomy_profile} "
+        f"· model={result.cost.model_version}",
+        fg=typer.colors.GREEN,
+    )
+    typer.echo(
+        f"  rows={len(result.rows)}  new_evidence={result.new_evidence_count}  "
+        f"sources={len(result.sources)}  cost=${result.cost.usd:.4f}  "
+        f"({result.cost.seconds:.2f}s)"
+    )
+    for name, path in paths.items():
+        typer.echo(f"  {name:14s} -> {path}")
+
+
+if __name__ == "__main__":  # pragma: no cover
+    app()

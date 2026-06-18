@@ -1,0 +1,64 @@
+"""End-to-end vertical slice: Singapore × Pillar 6, fully offline.
+
+Exercises every port (search -> authority -> crawl -> extract -> chunk -> embed
+-> map -> verify -> export) and asserts the anti-hallucination invariant: every
+exported snippet is verbatim-verifiable against the source document.
+"""
+
+from __future__ import annotations
+
+import csv
+from pathlib import Path
+
+import pytest
+
+from ardea.config import get_settings
+from ardea.container import build_container
+from ardea.domain.models import OUTPUT_COLUMNS, Pillar, ReviewStatus
+from ardea.pipeline import run_pipeline, write_outputs
+
+
+@pytest.mark.integration
+def test_sg_pillar6_end_to_end(tmp_path: Path) -> None:
+    container = build_container(get_settings())
+    result = run_pipeline(container, "SG", Pillar.CROSS_BORDER)
+
+    assert result.country == "SG"
+    assert result.taxonomy_profile == "guide"
+    assert result.rows, "expected at least one mapped provision"
+
+    # Discovery gated the seeds (sso binding, pdpc/csa guidance) as authoritative.
+    assert any(s.domain == "sso.agc.gov.sg" for s in result.sources)
+
+    # PDPA Section 26 (cross-border transfer) maps to a Pillar 6 indicator.
+    s26 = [r for r in result.rows if "26" in r.article_section and r.indicator_id.startswith("P6-")]
+    assert s26, "expected Section 26 -> P6 mapping"
+    assert "transfer" in s26[0].verbatim_snippet.lower()
+    assert s26[0].source_url.startswith("https://sso.agc.gov.sg")
+
+    # Anti-hallucination invariant: nothing exported unless verbatim-verified.
+    for vm in result.verified:
+        if vm.status is not ReviewStatus.REJECTED:
+            assert vm.verbatim_ok
+
+    # Export writes the official CSV schema exactly + the JSON/cost artifacts.
+    paths = write_outputs(result, tmp_path)
+    with paths["csv"].open(encoding="utf-8") as fh:
+        header = next(csv.reader(fh))
+    assert tuple(header) == OUTPUT_COLUMNS
+    assert paths["json"].exists()
+    assert paths["cost_estimate"].exists()
+    assert paths["discovery_log"].exists()
+
+
+@pytest.mark.integration
+def test_cli_runs_offline(tmp_path: Path) -> None:
+    from typer.testing import CliRunner
+
+    from ardea.cli import app
+
+    result = CliRunner().invoke(
+        app, ["--country", "Singapore", "--pillar", "6", "--out", str(tmp_path)]
+    )
+    assert result.exit_code == 0, result.output
+    assert (tmp_path / "SG_P6" / "SG_P6.csv").exists()

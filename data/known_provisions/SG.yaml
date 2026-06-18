@@ -1,0 +1,13 @@
+# Sample-kit "known" provisions for Singapore.
+#
+# Populate this from the provisions the organizers HIGHLIGHT in the sample kit so
+# ARDEA can tag finds as KNOWN; everything else it surfaces is tagged NEW (worth
+# 20 of the 40 Substantive Accuracy points). Until the exact list is in hand
+# (open item in the plan), leaving `provisions` empty means every find is NEW.
+#
+# Format — one entry per known provision:
+#   provisions:
+#     - country: SG
+#       law: "Personal Data Protection Act 2012"
+#       article: "Section 26"
+provisions: []

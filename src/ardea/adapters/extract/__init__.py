@@ -1,0 +1,138 @@
+"""Extraction (L2): route raw content by type, normalise to a Document, chunk it.
+
+* HTML  -> Trafilatura (boilerplate removal), BeautifulSoup fallback.
+* native PDF -> PyMuPDF (preserves hierarchy + page numbers).
+* scanned PDF -> OcrPort (CER gate).
+* DOCX -> python-docx.
+* text/markdown -> passthrough (used by fixtures + already-decoded fetchers).
+
+Heavy parsers are imported lazily so the offline text path needs no extras.
+"""
+
+from __future__ import annotations
+
+import re
+import uuid
+
+from ardea.adapters.extract.chunker import ArticleBoundaryChunker
+from ardea.domain.models import Binding, Chunk, Document, DocumentType
+from ardea.ports import OcrPort, RawContent
+
+# OCR is flagged for review above this character-error-rate (RDTII brief: 5%).
+OCR_CER_GATE = 0.05
+
+
+def _normalise_whitespace(text: str) -> str:
+    # De-hyphenate words broken across line ends, then collapse runs of blank lines.
+    text = re.sub(r"(\w)-\n(\w)", r"\1\2", text)
+    text = re.sub(r"[ \t]+\n", "\n", text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    return text.strip()
+
+
+def _doc_type(raw: RawContent) -> DocumentType:
+    ctype = raw.content_type.lower()
+    url = raw.url.lower()
+    if (
+        "html" in ctype
+        or url.endswith((".html", ".htm"))
+        or (raw.text is not None and "<html" in (raw.text[:200].lower()))
+    ):
+        return DocumentType.HTML
+    if "pdf" in ctype or url.endswith(".pdf"):
+        return DocumentType.PDF_NATIVE
+    if "word" in ctype or url.endswith((".docx", ".doc")):
+        return DocumentType.DOCX
+    return DocumentType.TEXT
+
+
+class RoutingExtractor:
+    """ExtractorPort: picks an engine per content type and chunks the result."""
+
+    def __init__(self, ocr: OcrPort | None = None):
+        self._ocr = ocr
+        self._chunker = ArticleBoundaryChunker()
+
+    def extract(self, raw: RawContent, country: str) -> Document:
+        doc_type = _doc_type(raw)
+        text, page_count, ocr_cer, resolved_type = self._to_text(raw, doc_type)
+        text = _normalise_whitespace(text)
+        return Document(
+            id=uuid.uuid5(uuid.NAMESPACE_URL, raw.url).hex,
+            country=country,
+            source_url=raw.url,
+            doc_type=resolved_type,
+            title=self._title(text, raw.url),
+            text=text,
+            page_count=page_count,
+            ocr_cer=ocr_cer,
+            binding=Binding.UNKNOWN,
+        )
+
+    def chunk(self, document: Document) -> list[Chunk]:
+        return self._chunker.chunk(document)
+
+    # -- engine routing ------------------------------------------------------
+    def _to_text(
+        self, raw: RawContent, doc_type: DocumentType
+    ) -> tuple[str, int | None, float | None, DocumentType]:
+        if raw.text is not None and doc_type in (DocumentType.TEXT, DocumentType.HTML):
+            if doc_type is DocumentType.HTML:
+                return self._html_to_text(raw.text), None, None, DocumentType.HTML
+            return raw.text, None, None, DocumentType.TEXT
+        if doc_type is DocumentType.HTML:
+            html = raw.text if raw.text is not None else raw.data.decode("utf-8", "replace")
+            return self._html_to_text(html), None, None, DocumentType.HTML
+        if doc_type is DocumentType.PDF_NATIVE:
+            return self._pdf_to_text(raw.data)
+        if doc_type is DocumentType.DOCX:
+            return self._docx_to_text(raw.data), None, None, DocumentType.DOCX
+        decoded = raw.text if raw.text is not None else raw.data.decode("utf-8", "replace")
+        return decoded, None, None, DocumentType.TEXT
+
+    def _html_to_text(self, html: str) -> str:
+        try:
+            import trafilatura  # lazy (extra: extract)
+
+            extracted = trafilatura.extract(html, include_comments=False, include_tables=True)
+            if extracted:
+                return str(extracted)
+        except ImportError:
+            pass
+        # Fallback: strip tags but turn block-level boundaries into newlines so
+        # the section chunker still sees one provision per line.
+        text = re.sub(r"(?is)<head.*?</head>", " ", html)
+        text = re.sub(r"(?is)<(script|style).*?</\1>", " ", text)
+        text = re.sub(r"(?i)</(p|div|li|tr|h[1-6])>|<br\s*/?>", "\n", text)
+        text = re.sub(r"(?s)<[^>]+>", " ", text)
+        text = re.sub(r"[ \t]+", " ", text)
+        return text
+
+    def _pdf_to_text(self, data: bytes) -> tuple[str, int | None, float | None, DocumentType]:
+        import fitz  # lazy (extra: extract) — PyMuPDF
+
+        doc = fitz.open(stream=data, filetype="pdf")
+        pages = [page.get_text("text") for page in doc]
+        text = "\n".join(pages)
+        page_count = doc.page_count
+        doc.close()
+        # Heuristic: an (almost) empty text layer means a scanned/image PDF -> OCR.
+        if len(text.strip()) < 40 * max(page_count, 1) and self._ocr is not None:
+            ocr_text, cer = self._ocr.ocr(data)
+            return ocr_text, page_count, cer, DocumentType.PDF_SCANNED
+        return text, page_count, None, DocumentType.PDF_NATIVE
+
+    def _docx_to_text(self, data: bytes) -> str:
+        import io
+
+        import docx  # lazy (extra: extract)
+
+        document = docx.Document(io.BytesIO(data))
+        return "\n".join(p.text for p in document.paragraphs)
+
+    def _title(self, text: str, url: str) -> str:
+        for line in text.splitlines():
+            line = line.strip()
+            if len(line) > 8:
+                return line[:160]
+        return url

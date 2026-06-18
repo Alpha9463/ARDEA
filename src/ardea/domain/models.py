@@ -1,0 +1,235 @@
+"""Core domain models.
+
+These types flow through the whole pipeline and are the contract every adapter
+and node speaks. They are deliberately free of any I/O or third-party-library
+concern. Pydantic gives validation + cheap (de)serialisation for the JSON export
+and the Audit-UI API.
+"""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from enum import IntEnum, StrEnum
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+def _utcnow() -> datetime:
+    return datetime.now(UTC)
+
+
+class Pillar(IntEnum):
+    """RDTII pillars in scope for Round 1."""
+
+    CROSS_BORDER = 6
+    DOMESTIC = 7
+
+
+class DocumentType(StrEnum):
+    HTML = "html"
+    PDF_NATIVE = "pdf_native"
+    PDF_SCANNED = "pdf_scanned"
+    DOCX = "docx"
+    TEXT = "text"
+
+
+class AuthorityStatus(StrEnum):
+    AUTHORITATIVE = "authoritative"
+    QUARANTINED = "quarantined"
+
+
+class Binding(StrEnum):
+    """How a source should be treated for citation purposes."""
+
+    BINDING = "binding"  # primary law — citable as authority
+    GUIDANCE = "guidance"  # non-binding (e.g. ministry guideline) — context only
+    UNKNOWN = "unknown"
+
+
+class ReviewStatus(StrEnum):
+    """Where a mapping is routed after verification."""
+
+    AUTO_ACCEPT = "auto_accept"
+    REVIEW = "review"
+    CONFLICT = "conflict"
+    REJECTED = "rejected"  # failed verbatim verification — never exported
+
+
+class DiscoveryTag(StrEnum):
+    NEW = "NEW"  # found independently, beyond the sample kit
+    KNOWN = "KNOWN"  # present in the sample-kit examples
+
+
+# ----------------------------------------------------------------------------
+# Discovery (L1)
+# ----------------------------------------------------------------------------
+class DiscoveredSource(BaseModel):
+    """A URL surfaced by discovery, after the authority gate has judged it."""
+
+    url: str
+    domain: str
+    country: str
+    authority_status: AuthorityStatus
+    binding: Binding = Binding.UNKNOWN
+    kind: str = "unknown"  # legislation_portal | data_protection_authority | ...
+    discovered_via: str = "seed"  # seed | searxng | reference_chase
+    quarantine_reason: str | None = None
+    found_at: datetime = Field(default_factory=_utcnow)
+
+
+# ----------------------------------------------------------------------------
+# Extraction (L2)
+# ----------------------------------------------------------------------------
+class Document(BaseModel):
+    """A retrieved, type-routed legal document with normalised full text."""
+
+    id: str
+    country: str
+    source_url: str
+    doc_type: DocumentType
+    title: str = ""
+    law_number: str | None = None
+    last_amended: str | None = None
+    binding: Binding = Binding.UNKNOWN
+    text: str  # canonical full text used for citation char offsets
+    page_count: int | None = None
+    ocr_cer: float | None = None  # OCR character error rate, when applicable
+    language: str = "en"
+    retrieved_at: datetime = Field(default_factory=_utcnow)
+
+
+class Chunk(BaseModel):
+    """An article/section-boundary chunk carrying its location in the source."""
+
+    id: str
+    document_id: str
+    article_ref: str  # e.g. "Section 26(2)" / "Art. 13(1)(a)"
+    hierarchy: str = ""  # e.g. "Part III > Division 3 > Section 26"
+    text: str
+    char_start: int  # offset into Document.text
+    char_end: int
+    page: int | None = None
+    embedding: list[float] | None = None
+
+
+# ----------------------------------------------------------------------------
+# Mapping (L4)
+# ----------------------------------------------------------------------------
+class SourceSpan(BaseModel):
+    """The verbatim citation anchor — the heart of anti-hallucination."""
+
+    article_ref: str
+    char_start: int
+    char_end: int
+    verbatim_excerpt: str
+    page: int | None = None
+
+
+class ProvisionMapping(BaseModel):
+    """Structured LLM output (schema-constrained). Pre-verification."""
+
+    indicator_code: str  # e.g. "P6-I1"
+    source_span: SourceSpan
+    mapping_rationale: str = Field(default="", max_length=300)
+    conflict_detected: bool = False
+    reasoning_trace: str = ""
+    confidence: float = Field(default=0.0, ge=0.0, le=1.0)
+
+
+class VerifiedMapping(BaseModel):
+    """A mapping after deterministic verification + classifier cross-check."""
+
+    document_id: str
+    mapping: ProvisionMapping
+    status: ReviewStatus
+    verbatim_ok: bool
+    classifier_agrees: bool | None = None
+    discovery_tag: DiscoveryTag = DiscoveryTag.NEW
+    notes: str = ""
+
+
+# ----------------------------------------------------------------------------
+# Output (L5) — must mirror OUTPUT_TEMPLATE_31MAY.xlsx exactly.
+# ----------------------------------------------------------------------------
+OUTPUT_COLUMNS: tuple[str, ...] = (
+    "Economy",
+    "Law Name",
+    "Law Number / Ref",
+    "Last Amended",
+    "Indicator ID",
+    "Article / Section",
+    "Discovery Tag",
+    "Location Reference",
+    "Verbatim Snippet",
+    "Mapping Rationale",
+    "Source URL",
+    "Confidence",
+    "Notes",
+)
+
+
+class OutputRow(BaseModel):
+    """One provision -> indicator mapping, in the official submission schema."""
+
+    economy: str
+    law_name: str
+    law_number: str = ""
+    last_amended: str = ""
+    indicator_id: str
+    article_section: str
+    discovery_tag: DiscoveryTag
+    location_reference: str = ""
+    verbatim_snippet: str
+    mapping_rationale: str = ""
+    source_url: str
+    confidence: float | None = None
+    notes: str = ""
+
+    def as_ordered(self) -> list[str]:
+        """Return cell values in the exact OUTPUT_COLUMNS order."""
+        conf = "" if self.confidence is None else f"{self.confidence:.2f}"
+        return [
+            self.economy,
+            self.law_name,
+            self.law_number,
+            self.last_amended,
+            self.indicator_id,
+            self.article_section,
+            self.discovery_tag.value,
+            self.location_reference,
+            self.verbatim_snippet,
+            self.mapping_rationale,
+            self.source_url,
+            conf,
+            self.notes,
+        ]
+
+
+# ----------------------------------------------------------------------------
+# Run-level result (what the CLI / export / API consume)
+# ----------------------------------------------------------------------------
+class CostEstimate(BaseModel):
+    model_config = ConfigDict(protected_namespaces=())
+
+    model_version: str = ""
+    input_tokens: int = 0
+    output_tokens: int = 0
+    usd: float = 0.0
+    documents: int = 0
+    seconds: float = 0.0
+
+
+class PipelineResult(BaseModel):
+    country: str
+    pillar: Pillar
+    taxonomy_profile: str
+    rows: list[OutputRow] = Field(default_factory=list)
+    sources: list[DiscoveredSource] = Field(default_factory=list)
+    verified: list[VerifiedMapping] = Field(default_factory=list)
+    cost: CostEstimate = Field(default_factory=CostEstimate)
+    started_at: datetime = Field(default_factory=_utcnow)
+    finished_at: datetime | None = None
+
+    @property
+    def new_evidence_count(self) -> int:
+        return sum(1 for r in self.rows if r.discovery_tag is DiscoveryTag.NEW)

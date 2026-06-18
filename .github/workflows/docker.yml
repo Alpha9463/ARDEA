@@ -1,0 +1,46 @@
+name: Docker
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "infra/**"
+      - "ui/**"
+      - "src/**"
+      - "pyproject.toml"
+  pull_request:
+    paths:
+      - "infra/**"
+      - "ui/**"
+  workflow_dispatch:
+
+jobs:
+  build-images:
+    name: build api + ui images
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build API image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/Dockerfile
+          push: false
+          tags: ardea-api:ci
+
+      - name: Build UI image
+        uses: docker/build-push-action@v6
+        with:
+          context: ui
+          file: ui/Dockerfile
+          push: false
+          tags: ardea-ui:ci
+
+  compose-config:
+    name: validate docker-compose
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: docker compose config
+        run: docker compose -f infra/docker-compose.yml config >/dev/null
