@@ -22,7 +22,7 @@ driven by `ARDEA_*` env vars. Everything else depends on the **ports**.
 
 | Layer | Module | What it does |
 |---|---|---|
-| **L1 Discover** | `pipeline/nodes.discover` | Seed from the authority registry, (optionally) query SearXNG, gate to authoritative government domains, quarantine the rest. Reference-chasing → NEW evidence. |
+| **L1 Discover** | `pipeline/discovery.DiscoveryAgent` | Bounded frontier crawl: seed from the authority registry (+ optional SearXNG queries), gate every URL to authoritative government domains, navigate portals to the actual instruments, and **chase in-text legal cross-references** to amending/subsidiary law → NEW evidence. |
 | **L2 Extract** | `adapters/extract` | Route by type → Trafilatura (HTML) / PyMuPDF (native PDF) / OCR (scanned, CER<5%) / python-docx. Chunk at article/section boundaries with real char offsets. |
 | **L3 Store** | `adapters/store` | In-memory (default) → Postgres+pgvector (live) + Neo4j discovery graph (optional). |
 | **L4 Map+Verify** | `pipeline/nodes.map_documents` | Pass-1 semantic filter (cosine ≥ 0.45, keyword recall guard) → schema-constrained LLM → **deterministic verbatim verify** → DeBERTa second opinion → route AUTO_ACCEPT / REVIEW / CONFLICT / REJECTED. |
@@ -49,9 +49,10 @@ relocated verbatim in the source document (`verification.verify_excerpt`).
 | [`configs/models.yaml`](../configs/models.yaml) | LLM/embedding profiles + cost-per-token. |
 | `.env` | Adapter selection + secrets (see `.env.example`). |
 
-## Roadmap (post-slice)
+## Roadmap
 
-SG×P6 slice → widen to AU/MY + Pillar 7 → OCR scanned-PDF demo → DeBERTa verifier
-+ conflict disambiguation → React/PDF.js audit UI → Neo4j discovery graph +
-reference-chaser → Zone-3 scoring → eval hardening + pitch assets. See the plan
-and [ADRs](adr/).
+Done: SG×P6 slice; **discovery agent (portal navigation + reference-chasing)**.
+Next: real run (live SearXNG + Playwright crawl + DeepSeek/Claude LLM, measured
+vs the Round 1 DB) → widen to AU/MY + Pillar 7 → OCR scanned-PDF demo → DeBERTa
+verifier + conflict disambiguation → React/PDF.js audit UI → Neo4j discovery-graph
+projection → Zone-3 scoring → eval hardening + pitch assets. See the [ADRs](adr/).

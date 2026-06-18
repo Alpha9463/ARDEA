@@ -1,0 +1,227 @@
+"""L1 discovery agent — autonomous navigation + reference-chasing.
+
+A bounded frontier search that, starting from the per-country authority seeds
+(and optional SearXNG results), navigates government portals to the actual legal
+instruments and follows in-text cross-references to amending/subsidiary law. This
+is the NEW-evidence engine: the reference-chaser is what surfaces provisions
+beyond the documents a human would land on first.
+
+Design notes:
+* Every URL passes the AuthorityGate before fetch; non-government hosts are
+  quarantined (logged, not fetched).
+* It is deterministic and LLM-free by default (link/keyword heuristics), so it
+  runs and is tested fully offline. Live runs swap in SearXNG + Playwright via
+  config; an LLM-guided query/link planner can layer on later (same contract).
+* Bounded by pages, depth, and documents so a live crawl stays finite and cheap.
+"""
+
+from __future__ import annotations
+
+import re
+from collections import deque
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from urllib.parse import urldefrag, urljoin, urlparse
+
+from ardea.container import Container
+from ardea.domain.countries import display_name
+from ardea.domain.models import (
+    AuthorityStatus,
+    Binding,
+    DiscoveredSource,
+    Document,
+    Pillar,
+)
+from ardea.domain.references import extract_references, normalize_reference
+from ardea.ports import RawContent
+
+# Word-boundary hints that mark a link as legislative (avoids "Contact", "FAQ"…).
+_LAW_WORD_RE = re.compile(
+    r"\b(acts?|regulations?|order|rules|legislation|statute|decree|notification|"
+    r"gazette|subsidiary|ordinance|bill|by-?laws?)\b",
+    re.I,
+)
+# URL path fragments common to legislation portals (SSO, FRL, AGC…).
+_LAW_PATH_HINTS = ("/act/", "/sl/", "/ld/", "/acts/", "/legislation/", "/details/")
+_SKIP_SCHEMES = ("mailto:", "javascript:", "tel:")
+
+
+@dataclass
+class DiscoveryResult:
+    """Output of the agent: mappable documents + every source seen (for the log)."""
+
+    documents: list[Document] = field(default_factory=list)
+    sources: list[DiscoveredSource] = field(default_factory=list)
+
+
+def extract_links(raw_text: str | None, base_url: str) -> list[tuple[str, str]]:
+    """Return ``(absolute_url, anchor_text)`` pairs from an HTML page.
+
+    Uses BeautifulSoup when available (extra: extract), else a regex fallback so
+    the offline path needs no dependency. Fragments and non-HTTP schemes dropped.
+    """
+    if not raw_text:
+        return []
+    pairs: list[tuple[str, str]] = []
+    try:
+        from bs4 import BeautifulSoup  # lazy (extra: extract)
+
+        soup = BeautifulSoup(raw_text, "html.parser")
+        anchors = [(a.get("href", ""), a.get_text(" ", strip=True)) for a in soup.find_all("a")]
+    except ImportError:
+        anchors = [
+            (m.group(1), re.sub(r"<[^>]+>", " ", m.group(2)))
+            for m in re.finditer(
+                r"""<a\s+[^>]*href=["']([^"']+)["'][^>]*>(.*?)</a>""", raw_text, re.I | re.S
+            )
+        ]
+    for href, anchor in anchors:
+        href = href.strip()
+        if not href or href.startswith("#") or href.lower().startswith(_SKIP_SCHEMES):
+            continue
+        absolute, _ = urldefrag(urljoin(base_url, href))
+        if not absolute.lower().startswith(("http://", "https://")):
+            continue
+        pairs.append((absolute, re.sub(r"\s+", " ", anchor).strip()))
+    return pairs
+
+
+class DiscoveryAgent:
+    """Bounded frontier crawler over the container's ports."""
+
+    def __init__(self, container: Container):
+        self.c = container
+        s = container.settings
+        self.max_pages = s.discovery_max_pages
+        self.max_depth = s.discovery_max_depth
+        self.max_documents = s.discovery_max_documents
+
+    def run(self, country: str, pillar: Pillar) -> DiscoveryResult:
+        keywords = self._pillar_keywords(pillar)
+        result = DiscoveryResult()
+        visited: set[str] = set()
+        enqueued: set[str] = set()
+        frontier: deque[tuple[str, int, str]] = deque()
+
+        def enqueue(url: str, depth: int, via: str) -> None:
+            url, _ = urldefrag(url)
+            if url in visited or url in enqueued or depth > self.max_depth:
+                return
+            enqueued.add(url)
+            frontier.append((url, depth, via))
+
+        for seed in self.c.search.seeds(country):
+            enqueue(seed.url, 0, "seed")
+        for query in self._queries(country, pillar):
+            for url in self.c.search.search(query, country, limit=5):
+                enqueue(url, 0, "searxng")
+
+        pages = 0
+        while frontier and pages < self.max_pages and len(result.documents) < self.max_documents:
+            url, depth, via = frontier.popleft()
+            if url in visited:
+                continue
+            visited.add(url)
+
+            verdict = self.c.authority.judge(url, country)
+            source = DiscoveredSource(
+                url=url,
+                domain=urlparse(url).netloc.lower(),
+                country=country.upper(),
+                authority_status=verdict.status,
+                binding=verdict.binding,
+                kind=verdict.kind,
+                discovered_via=via,
+                quarantine_reason=None
+                if verdict.status is AuthorityStatus.AUTHORITATIVE
+                else verdict.reason,
+            )
+            result.sources.append(source)
+            if verdict.status is not AuthorityStatus.AUTHORITATIVE:
+                self.c.trace.event("discovery.quarantined", url=url, reason=verdict.reason)
+                continue
+
+            try:
+                raw = self.c.crawler.fetch(url)
+            except Exception as exc:  # dead link / missing fixture — skip, keep going
+                source.quarantine_reason = f"fetch_failed:{type(exc).__name__}"
+                self.c.trace.event("discovery.fetch_failed", url=url, error=str(exc))
+                continue
+
+            pages += 1
+            document = self.c.extractor.extract(raw, country)
+            document.binding = verdict.binding
+            document.discovered_via = via
+            chunks = self.c.extractor.chunk(document)
+            is_legal = any(ch.article_ref != "(document)" for ch in chunks)
+            relevant = self._is_relevant(document.text, keywords)
+
+            if is_legal and relevant and verdict.binding is Binding.BINDING:
+                result.documents.append(document)
+                self.c.trace.event("discovery.document", url=url, via=via, sections=len(chunks))
+
+            if depth < self.max_depth:
+                self._expand(raw, document.text, depth, keywords, visited, enqueue)
+
+        return result
+
+    # -- frontier expansion --------------------------------------------------
+    def _expand(
+        self,
+        raw: RawContent,
+        text: str,
+        depth: int,
+        keywords: set[str],
+        visited: set[str],
+        enqueue: Callable[[str, int, str], None],
+    ) -> None:
+        references = [normalize_reference(r) for r in extract_references(text)]
+        for link_url, anchor in extract_links(raw.text, raw.url):
+            if link_url in visited:
+                continue
+            if self._matches_reference(anchor, references):
+                enqueue(link_url, depth + 1, "reference_chase")
+            elif self._is_law_link(anchor, link_url, keywords):
+                enqueue(link_url, depth + 1, "crawl")
+
+    @staticmethod
+    def _matches_reference(anchor: str, references: list[str]) -> bool:
+        a = normalize_reference(anchor)
+        if len(a) < 6:
+            return False
+        return any(ref in a or a in ref for ref in references)
+
+    @staticmethod
+    def _is_law_link(anchor: str, url: str, keywords: set[str]) -> bool:
+        path = urlparse(url).path.lower()
+        if any(hint in path for hint in _LAW_PATH_HINTS):
+            return True
+        hay = f"{anchor} {path}".lower()
+        if _LAW_WORD_RE.search(hay):
+            return True
+        return any(kw in hay for kw in keywords if " " in kw)
+
+    # -- relevance + queries -------------------------------------------------
+    def _pillar_keywords(self, pillar: Pillar) -> set[str]:
+        kws: set[str] = set()
+        for spec in self.c.registry.for_pillar(pillar):
+            kws.update(k.lower() for k in spec.keywords)
+        return kws
+
+    @staticmethod
+    def _is_relevant(text: str, keywords: set[str]) -> bool:
+        low = text.lower()
+        return any(kw in low for kw in keywords)
+
+    def _queries(self, country: str, pillar: Pillar) -> list[str]:
+        name = display_name(country)
+        topic = (
+            "cross-border personal data transfer"
+            if pillar is Pillar.CROSS_BORDER
+            else ("data protection and cybersecurity law")
+        )
+        queries = [f"{name} {topic}", f"{name} personal data protection act"]
+        # One targeted query per regulatory indicator name for breadth.
+        for spec in self.c.registry.regulatory_for_pillar(pillar):
+            queries.append(f"{name} {spec.name}")
+        return queries
