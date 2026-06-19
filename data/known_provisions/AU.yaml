@@ -1,0 +1,38 @@
+# Australia "known" provisions for NEW/KNOWN tagging.
+#
+# Article-level provisions the ESCAP-RDTII 2.1 Round 1 Database records for
+# Australia under Pillars 6 (cross-border data) and 7 (domestic data protection).
+# A find tags KNOWN only if it matches an entry here; anything ARDEA surfaces
+# beyond this list is NEW (= beyond the official database). Matching is on
+# (country, normalized law, normalized article ref).
+#
+# Source: Round 1 Database, "Australia" sheet (Pillars 6 & 7), principal-act
+# attribution. Law names are the short titles (the "(Act N)" citation is dropped
+# to match extracted document titles). Only entries with an explicit section are
+# listed; the Privacy Act 1988 rows cite the Act / APPs generally (no section in
+# the database) and so cannot be matched article-level yet.
+provisions:
+  - country: AU
+    law: "My Health Records Act 2012"
+    article: "Section 77"
+  - country: AU
+    law: "Data Availability and Transparency Act 2022"
+    article: "Section 45"
+  - country: AU
+    law: "Data Availability and Transparency Act 2022"
+    article: "Section 101"
+  - country: AU
+    law: "Telecommunications (Interception and Access) Act 1979"
+    article: "Section 10"
+  - country: AU
+    law: "Telecommunications (Interception and Access) Act 1979"
+    article: "Section 110"
+  - country: AU
+    law: "Telecommunications (Interception and Access) Act 1979"
+    article: "Section 317Z"
+  - country: AU
+    law: "Australian Security Intelligence Organisation Act 1979"
+    article: "Section 6"
+  - country: AU
+    law: "Australian Security Intelligence Organisation Act 1979"
+    article: "Section 25A"
