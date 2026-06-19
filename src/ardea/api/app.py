@@ -59,7 +59,12 @@ def run(req: RunRequest) -> PipelineResult:
         raise HTTPException(status_code=422, detail="pillar must be 6 or 7")
     settings = get_settings()
     if req.llm:
-        # Live keys (ANTHROPIC_API_KEY / base_url) come from the API process env.
+        # Live keys (GEMINI_API_KEY / ANTHROPIC_API_KEY) come from the API process env.
         settings = settings.model_copy(update={"llm": req.llm})
-    container = build_container(settings, taxonomy=req.taxonomy)
-    return run_pipeline(container, code, Pillar(req.pillar))
+    try:
+        container = build_container(settings, taxonomy=req.taxonomy)
+        return run_pipeline(container, code, Pillar(req.pillar))
+    except Exception as exc:  # surface live-adapter errors (bad key/model/etc.) to the UI
+        from fastapi import HTTPException
+
+        raise HTTPException(status_code=502, detail=f"{type(exc).__name__}: {exc}") from exc

@@ -18,7 +18,7 @@ from ardea.ports import LlmUsage
 
 
 class GeminiLlm:
-    """LlmPort backed by Google Gemini (e.g. gemini-2.0-flash / -pro)."""
+    """LlmPort backed by Google Gemini (e.g. gemini-2.5-flash / -pro)."""
 
     def __init__(
         self,
@@ -50,18 +50,24 @@ class GeminiLlm:
     ) -> tuple[dict[str, object], LlmUsage]:
         from google.genai import types  # lazy
 
+        # JSON mode + the schema described in the prompt is more robust than the
+        # strict response_schema, which rejects nested constraints (maxLength,
+        # ge/le). Output is still re-validated and verbatim-checked downstream.
+        contents = (
+            f"{prompt}\n\nReturn ONLY a JSON object conforming to this JSON Schema "
+            f"(no markdown, no commentary):\n{json.dumps(schema.model_json_schema())}"
+        )
         resp = self._client_().models.generate_content(
             model=self._model,
-            contents=prompt,
+            contents=contents,
             config=types.GenerateContentConfig(
                 system_instruction=system,
                 response_mime_type="application/json",
-                response_schema=schema,
                 max_output_tokens=self._max_tokens,
                 temperature=self._temperature,
             ),
         )
-        payload = cast("dict[str, object]", json.loads(resp.text or "{}"))
+        payload = cast("dict[str, object]", json.loads((resp.text or "{}").strip()))
         um = getattr(resp, "usage_metadata", None)
         usage = LlmUsage(
             input_tokens=getattr(um, "prompt_token_count", 0) or 0,

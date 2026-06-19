@@ -102,7 +102,7 @@ def _build_llm(settings: Settings, models_cfg: dict[str, Any]) -> LlmPort:
         from ardea.adapters.llm.gemini import GeminiLlm
 
         return GeminiLlm(
-            model=settings.llm_model or profile.get("model", "gemini-2.0-flash"),
+            model=settings.llm_model or profile.get("model", "gemini-2.5-flash"),
             api_key=settings.google_api_key,
             max_tokens=int(profile.get("max_tokens", 2048)),
             temperature=float(profile.get("temperature", 0.0)),
