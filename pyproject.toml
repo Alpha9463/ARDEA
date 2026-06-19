@@ -43,6 +43,9 @@ api = ["fastapi==0.115.5", "uvicorn[standard]==0.32.1"]
 eval = ["pandas==2.2.3", "openpyxl==3.1.5"]
 orchestration = ["langgraph==0.2.53"]
 oss = ["outlines==0.1.4", "ollama==0.3.3"]
+# Independent NLI second-opinion verifier (DeBERTa zero-shot). sentencepiece is
+# required by the DeBERTa-v3 tokenizer.
+verify = ["transformers==4.46.3", "torch==2.5.1", "sentencepiece==0.2.0"]
 dev = [
   "ruff==0.8.2",
   "mypy==1.13.0",
@@ -53,7 +56,7 @@ dev = [
 ]
 # Convenience meta-extra installing everything needed for a full live run.
 all = [
-  "ardea[extract,crawl,ocr,llm,embed,store,graph,api,eval,orchestration,oss]",
+  "ardea[extract,crawl,ocr,llm,embed,store,graph,api,eval,orchestration,oss,verify]",
 ]
 
 [project.scripts]
