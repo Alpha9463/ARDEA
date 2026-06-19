@@ -30,10 +30,10 @@ provisions:
   - { country: MY, law: "Personal Data Protection Code of Practice For Banking Sector And Financial Institutions 2017", article: "Section 1" }
   - { country: MY, law: "Personal Data Protection Code of Practice For Banking Sector And Financial Institutions 2017", article: "Section 3" }
   - { country: MY, law: "Personal Data Protection Code of Practice For Banking Sector And Financial Institutions 2017", article: "Section 4" }
-  - { country: MY, law: "Personal Data Protection Code of Practice for Licensees Under the Communications and Multimedia 2017", article: "Section 3" }
-  - { country: MY, law: "Personal Data Protection Code of Practice for Licensees Under the Communications and Multimedia 2017", article: "Section 4" }
-  - { country: MY, law: "Personal Data Protection Code of Practice for Licensees Under the Communications and Multimedia 2017", article: "Section 5" }
-  - { country: MY, law: "Personal Data Protection Code of Practice for Licensees Under the Communications and Multimedia 2017", article: "Section 7" }
+  - { country: MY, law: "Personal Data Protection Code of Practice for Licensees Under the Communications and Multimedia of 2017", article: "Section 3" }
+  - { country: MY, law: "Personal Data Protection Code of Practice for Licensees Under the Communications and Multimedia of 2017", article: "Section 4" }
+  - { country: MY, law: "Personal Data Protection Code of Practice for Licensees Under the Communications and Multimedia of 2017", article: "Section 5" }
+  - { country: MY, law: "Personal Data Protection Code of Practice for Licensees Under the Communications and Multimedia of 2017", article: "Section 7" }
 
   # Records-retention and security/lawful-access statutes
   - { country: MY, law: "Services Tax Act 2018", article: "Section 24" }
