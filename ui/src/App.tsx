@@ -125,7 +125,7 @@ export function App() {
 
   const running = busy || (stage >= 0 && stage < 4);
 
-  // Follow the run — keep the newest revealed step in view as it appears.
+  // Follow the run: keep the newest revealed step in view as it appears.
   useEffect(() => {
     if (stage >= 0) endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [stage, shownSources, shownMappings]);
@@ -149,7 +149,7 @@ export function App() {
     setBusy(false);
 
     // Deliberately paced so each step is readable on stage.
-    // 0 · Discover — stream the gated sources in
+    // 0 · Discover: stream the gated sources in
     setStage(0);
     for (let i = 1; i <= res.sources.length; i++) {
       setShownSources(i);
@@ -157,11 +157,11 @@ export function App() {
     }
     await sleep(900);
 
-    // 1 · Extract — fetch + chunk the binding sources
+    // 1 · Extract: fetch + chunk the binding sources
     setStage(1);
     await sleep(1700);
 
-    // 2 · Map — the model maps each provision to an indicator
+    // 2 · Map: the model maps each provision to an indicator
     setStage(2);
     for (let i = 1; i <= res.verified.length; i++) {
       setShownMappings(i);
@@ -169,7 +169,7 @@ export function App() {
     }
     await sleep(800);
 
-    // 3 · Verify — the verbatim check flips each card to its verdict
+    // 3 · Verify: the verbatim check flips each card to its verdict
     setStage(3);
     await sleep(1900);
 
@@ -191,7 +191,7 @@ export function App() {
         <p className="tagline">Autonomous Regulatory Discovery &amp; Evidence Analyser</p>
         <p className="sub">
           Maps a country&rsquo;s data-protection law to the official RDTII Pillar 6 &amp; 7
-          indicators — every result backed by a verbatim, auditable citation from the source.
+          indicators, with a verbatim, auditable citation behind every result.
         </p>
       </header>
 
@@ -210,8 +210,8 @@ export function App() {
         <label className="field">
           <span className="lab">RDTII pillar</span>
           <select value={pillar} onChange={(e) => setPillar(Number(e.target.value))} disabled={running}>
-            <option value={6}>Pillar 6 — Cross-border data</option>
-            <option value={7}>Pillar 7 — Domestic data protection</option>
+            <option value={6}>Pillar 6: Cross-border data</option>
+            <option value={7}>Pillar 7: Domestic data protection</option>
           </select>
         </label>
         <label className="field">
@@ -221,7 +221,7 @@ export function App() {
               className={`seg-btn${engine === "stub" ? " on" : ""}`}
               onClick={() => setEngine("stub")}
               disabled={running}
-              title="Deterministic offline model — instant, $0.00"
+              title="Deterministic offline model, instant and $0.00"
             >
               Stub
             </button>
@@ -229,9 +229,9 @@ export function App() {
               className={`seg-btn${engine === "live" ? " on" : ""}`}
               onClick={() => setEngine("live")}
               disabled={running}
-              title="Real model — Google Gemini (requires GEMINI_API_KEY on the server)"
+              title="Live AI model (requires an API key on the server)"
             >
-              AI · Gemini
+              AI
             </button>
           </div>
         </label>
@@ -252,7 +252,7 @@ export function App() {
           </button>
         ))}
         <span className="forgiving">
-          inputs are forgiving — <code>Singapore</code>, <code>sg</code>, even a typo resolve correctly
+          inputs are forgiving: <code>Singapore</code>, <code>sg</code>, even a typo resolve correctly
         </span>
       </div>
 
@@ -263,7 +263,7 @@ export function App() {
           <h2>New here? Here’s what this does.</h2>
           <p>
             ARDEA reads a country’s data-protection &amp; digital-trade laws and pinpoints the exact
-            legal clause that answers each official <b>RDTII</b> indicator — attaching a
+            legal clause that answers each official <b>RDTII</b> indicator, attaching a
             <b> word-for-word quote</b> to every answer, so nothing is invented.
           </p>
           <ol className="how">
@@ -272,16 +272,16 @@ export function App() {
               <b> ▶ Run engine</b>.
             </li>
             <li>
-              <b>Watch it work</b> — it finds official government sources, reads the law, maps clauses
+              <b>Watch it work:</b> it finds official government sources, reads the law, maps clauses
               to indicators, and checks every quote against the real document.
             </li>
             <li>
-              <b>Get the result</b> — a table you can <b>download as CSV/JSON</b>, where every row’s
+              <b>Get the result:</b> a table you can <b>download as CSV/JSON</b>, where every row’s
               quote is guaranteed to exist in the source.
             </li>
           </ol>
           <p className="muted small">
-            Runs <b>fully offline</b> on your machine — no API keys, no internet, <b>$0.00</b>.
+            Runs <b>fully offline</b> on your machine: no API keys, no internet, <b>$0.00</b>.
           </p>
         </section>
       )}
@@ -346,7 +346,7 @@ export function App() {
                 <li>
                   <span className="pill st st-review">review</span> /{" "}
                   <span className="pill st st-auto_accept">auto-accept</span> = how confident the
-                  match is. Either way, <b>every quote is verbatim-checked against the source</b> — a
+                  match is. Either way, <b>every quote is verbatim-checked against the source</b>; a
                   paraphrase is rejected.
                 </li>
               </ul>
@@ -390,7 +390,7 @@ export function App() {
                 <span className="num">{stage >= 3 ? "3" : "2"}</span> {stage >= 3 ? "Verify" : "Map"}{" "}
                 <span className="hint">
                   {stage >= 3
-                    ? "deterministic verbatim string-match — a citation that isn’t in the source is rejected"
+                    ? "deterministic verbatim string-match; a citation that isn’t in the source is rejected"
                     : "schema-constrained LLM maps each provision to an indicator"}
                 </span>
               </h2>
@@ -413,7 +413,7 @@ export function App() {
             <section className="panel">
               <h2>
                 <span className="num">4</span> Export{" "}
-                <span className="hint">official submission rows — click verify to see the citation in source</span>
+                <span className="hint">official submission rows · click verify to see the citation in source</span>
                 <span className="spacer" />
                 {result.rows.length > 0 && (
                   <>
@@ -464,7 +464,7 @@ export function App() {
                         <span className={`tag ${r.discovery_tag}`}>{r.discovery_tag}</span>
                       </td>
                       <td className="snippet">“{r.verbatim_snippet}”</td>
-                      <td>{r.confidence?.toFixed(2) ?? "—"}</td>
+                      <td>{r.confidence?.toFixed(2) ?? "n/a"}</td>
                       <td>
                         <button className="link-btn" onClick={() => setAudit(r)}>
                           verify ↗
