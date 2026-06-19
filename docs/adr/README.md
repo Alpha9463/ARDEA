@@ -11,3 +11,4 @@ get the next number; superseded ones are marked, not deleted.
 | [0004](0004-dual-indicator-taxonomy.md) | Dual indicator taxonomy, default to RDTII Guide | Accepted |
 | [0005](0005-llm-strategy.md) | Anthropic-SDK adapter (Claude/DeepSeek) + OSS fallback | Accepted |
 | [0006](0006-citation-verification.md) | Architectural citation verification | Accepted |
+| [0007](0007-hosting-oci-ampere-free-tier.md) | Host the live stack on OCI Ampere A1 (Always Free) | Accepted |
