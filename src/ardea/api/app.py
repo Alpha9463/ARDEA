@@ -31,6 +31,7 @@ class RunRequest(BaseModel):
     country: str
     pillar: int = 6
     taxonomy: str | None = None
+    llm: str | None = None  # override the LLM profile, e.g. "stub" (offline) or "deepseek" (live)
 
 
 @app.get("/api/health")
@@ -56,5 +57,9 @@ def run(req: RunRequest) -> PipelineResult:
         from fastapi import HTTPException
 
         raise HTTPException(status_code=422, detail="pillar must be 6 or 7")
-    container = build_container(get_settings(), taxonomy=req.taxonomy)
+    settings = get_settings()
+    if req.llm:
+        # Live keys (ANTHROPIC_API_KEY / base_url) come from the API process env.
+        settings = settings.model_copy(update={"llm": req.llm})
+    container = build_container(settings, taxonomy=req.taxonomy)
     return run_pipeline(container, code, Pillar(req.pillar))
