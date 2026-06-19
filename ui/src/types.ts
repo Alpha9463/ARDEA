@@ -1,6 +1,7 @@
 // Mirrors ardea.domain.models.PipelineResult (mode="json").
 
 export type DiscoveryTag = "NEW" | "KNOWN";
+export type ReviewStatus = "auto_accept" | "review" | "conflict" | "rejected";
 
 export interface OutputRow {
   economy: string;
@@ -21,9 +22,37 @@ export interface OutputRow {
 export interface DiscoveredSource {
   url: string;
   domain: string;
-  authority_status: string;
-  binding: string;
+  authority_status: string; // "authoritative" | "quarantined"
+  binding: string; // "binding" | "guidance" | "unknown"
   kind: string;
+  discovered_via: string; // "seed" | "searxng" | "crawl" | "reference_chase"
+  quarantine_reason: string | null;
+}
+
+export interface SourceSpan {
+  article_ref: string;
+  char_start: number;
+  char_end: number;
+  verbatim_excerpt: string;
+  page: number | null;
+}
+
+export interface ProvisionMapping {
+  indicator_code: string;
+  source_span: SourceSpan;
+  mapping_rationale: string;
+  confidence: number;
+  conflict_detected: boolean;
+}
+
+export interface VerifiedMapping {
+  document_id: string;
+  mapping: ProvisionMapping;
+  status: ReviewStatus;
+  verbatim_ok: boolean;
+  classifier_agrees: boolean | null;
+  discovery_tag: DiscoveryTag;
+  notes: string;
 }
 
 export interface PipelineResult {
@@ -32,5 +61,6 @@ export interface PipelineResult {
   taxonomy_profile: string;
   rows: OutputRow[];
   sources: DiscoveredSource[];
+  verified: VerifiedMapping[];
   cost: { model_version: string; usd: number; seconds: number; documents: number };
 }
