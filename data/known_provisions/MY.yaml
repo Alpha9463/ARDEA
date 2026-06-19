@@ -1,0 +1,49 @@
+# Malaysia "known" provisions for NEW/KNOWN tagging.
+#
+# Article-level provisions the ESCAP-RDTII 2.1 Round 1 Database records for
+# Malaysia under Pillars 6 (cross-border data) and 7 (domestic data protection).
+# A find tags KNOWN only if it matches an entry here; anything ARDEA surfaces
+# beyond this list is NEW (= beyond the official database). Matching is on
+# (country, normalized law, normalized article ref).
+#
+# Source: Round 1 Database, "Malaysia" sheet (Pillars 6 & 7), principal-act
+# attribution. Law names are short titles (the "(Act N)" citation is dropped to
+# match extracted document titles).
+provisions:
+  # Personal Data Protection Act 2010 — the principal data-protection law
+  - { country: MY, law: "Personal Data Protection Act 2010", article: "Section 1" }
+  - { country: MY, law: "Personal Data Protection Act 2010", article: "Section 3" }
+  - { country: MY, law: "Personal Data Protection Act 2010", article: "Section 4" }
+  - { country: MY, law: "Personal Data Protection Act 2010", article: "Section 5" }
+  - { country: MY, law: "Personal Data Protection Act 2010", article: "Section 6" }
+  - { country: MY, law: "Personal Data Protection Act 2010", article: "Section 9" }
+  - { country: MY, law: "Personal Data Protection Act 2010", article: "Section 12A" }
+  - { country: MY, law: "Personal Data Protection Act 2010", article: "Section 12B" }
+  - { country: MY, law: "Personal Data Protection Act 2010", article: "Section 45(2)" }
+  - { country: MY, law: "Personal Data Protection Act 2010", article: "Section 112" }
+  - { country: MY, law: "Personal Data Protection Act 2010", article: "Section 113" }
+  - { country: MY, law: "Personal Data Protection Act 2010", article: "Section 114" }
+  - { country: MY, law: "Personal Data Protection Act 2010", article: "Section 121" }
+  - { country: MY, law: "Personal Data Protection Act 2010", article: "Section 129" }
+
+  # Subsidiary codes of practice
+  - { country: MY, law: "Personal Data Protection Code of Practice For Banking Sector And Financial Institutions 2017", article: "Section 1" }
+  - { country: MY, law: "Personal Data Protection Code of Practice For Banking Sector And Financial Institutions 2017", article: "Section 3" }
+  - { country: MY, law: "Personal Data Protection Code of Practice For Banking Sector And Financial Institutions 2017", article: "Section 4" }
+  - { country: MY, law: "Personal Data Protection Code of Practice for Licensees Under the Communications and Multimedia 2017", article: "Section 3" }
+  - { country: MY, law: "Personal Data Protection Code of Practice for Licensees Under the Communications and Multimedia 2017", article: "Section 4" }
+  - { country: MY, law: "Personal Data Protection Code of Practice for Licensees Under the Communications and Multimedia 2017", article: "Section 5" }
+  - { country: MY, law: "Personal Data Protection Code of Practice for Licensees Under the Communications and Multimedia 2017", article: "Section 7" }
+
+  # Records-retention and security/lawful-access statutes
+  - { country: MY, law: "Services Tax Act 2018", article: "Section 24" }
+  - { country: MY, law: "Income Tax Act 1967", article: "Section 82" }
+  - { country: MY, law: "Cyber Security Act 2024", article: "Section 4" }
+  - { country: MY, law: "Cyber Security Act 2024", article: "Section 38" }
+  - { country: MY, law: "Cyber Security Act 2024", article: "Section 39" }
+  - { country: MY, law: "Cyber Security Act 2024", article: "Section 40" }
+  - { country: MY, law: "Cyber Security Act 2024", article: "Section 46" }
+  - { country: MY, law: "Security Offences (Special Measures) Act 2012", article: "Section 6(3)" }
+  - { country: MY, law: "Security Offences (Special Measures) Act 2012", article: "Section 6(7)" }
+  - { country: MY, law: "Criminal Procedure Code 2018", article: "Section 116B" }
+  - { country: MY, law: "Criminal Procedure Code 2018", article: "Section 116C" }
