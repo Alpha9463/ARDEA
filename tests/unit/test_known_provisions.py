@@ -48,6 +48,10 @@ _AU_KNOWN = [
 ]
 _MY_KNOWN = [
     ("Personal Data Protection Act 2010", "Section 129"),
+    # 12A/12B are deliberately kept: the DB cites them (lowercase "12a"/"12b",
+    # Ind 7.1/7.4) as 2024-amendment PDPA sections; live docs cite them as PDPA.
+    ("Personal Data Protection Act 2010", "Section 12A"),
+    ("Personal Data Protection Act 2010", "Section 12B"),
     ("Income Tax Act 1967", "Section 82"),
     ("Services Tax Act 2018", "Section 24"),
     ("Cyber Security Act 2024", "Section 46"),
