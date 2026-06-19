@@ -36,7 +36,7 @@ This works out of the box because the defaults are offline-safe — stub LLM, ha
 
 ```
 ✓ SG · Pillar 6 · taxonomy=guide · model=stub-deterministic-v1+ocr:tesseract+tax:guide
-  rows=3  new_evidence=3  sources=3  cost=$0.0000  (0.00s)
+  rows=5  new_evidence=5  sources=6  cost=$0.0000  (0.00s)
 ```
 
 — a deterministic stub model id and `cost=$0.0000`, writing four artifacts to `data/outputs/SG_P6/` ([`src/ardea/cli.py:57-66`](../src/ardea/cli.py); [`src/ardea/container.py:144`](../src/ardea/container.py)).
@@ -62,7 +62,7 @@ Prompt instructions like "quote exactly" are not a guarantee. ARDEA makes citati
 
 1. **Constrained generation** — the LLM returns a fixed schema with a `verbatim_excerpt` field; it may only quote.
 2. **Deterministic verbatim verification** ([`domain/verification.py`](../src/ardea/domain/verification.py)) — a *no-LLM* check relocates the quoted excerpt in the real source text. It is tolerant of benign noise (whitespace runs, smart quotes, en/em dashes) but **never of paraphrase**, and it rejects anything shorter than `MIN_EXCERPT_CHARS = 12` as too weak to audit ([`src/ardea/domain/verification.py:25,77-90`](../src/ardea/domain/verification.py)). On success it canonicalises the citation to the *document's own text* (`source[start:end]`), not the model's reformatted copy ([`src/ardea/domain/verification.py:85-89`](../src/ardea/domain/verification.py)).
-3. **Optional independent DeBERTa NLI second opinion** (`VerifierPort`) — an uncorrelated classifier that routes disagreements to a CONFLICT queue. It is *optional*: the default `NoopVerifier` abstains (`None`) and the deterministic verbatim match is always-on regardless ([`src/ardea/adapters/verify/__init__.py:13-21`](../src/ardea/adapters/verify/__init__.py)); the installable DeBERTa deps land in **PR #4** (see *Status*).
+3. **Optional independent DeBERTa NLI second opinion** (`VerifierPort`) — an uncorrelated classifier that routes disagreements to a CONFLICT queue. It is *optional*: the default `NoopVerifier` abstains (`None`) and the deterministic verbatim match is always-on regardless ([`src/ardea/adapters/verify/__init__.py:13-21`](../src/ardea/adapters/verify/__init__.py)); enable it with `ARDEA_VERIFIER=deberta` after installing the `verify` extra (`pip install -e ".[verify]"`).
 
 If the verbatim check fails, the mapping is marked `REJECTED` and **never exported** ([`src/ardea/pipeline/nodes.py:162-169`](../src/ardea/pipeline/nodes.py); [`src/ardea/pipeline/runner.py:72-73`](../src/ardea/pipeline/runner.py)). This is precisely what catches the OCR distortion `"shall not transfer"` → `"shall transfer"` ([ADR-0006](adr/0006-citation-verification.md):24-31; [`README.md:73`](../README.md)) — reproducible offline via the `verify_excerpt` REPL beat in [`docs/demo-script.md`](demo-script.md), with the full scanned-PDF walkthrough in the runbook video ([`docs/runbook.md:33-36`](runbook.md)).
 
@@ -72,9 +72,9 @@ The provided materials *conflict* on what Pillar 6/7 indicators mean — the RDT
 
 ### 3. Autonomous discovery + NEW evidence
 
-Discovery is not a fixed list of URLs. An **authority gate** ([`adapters/authority.py`](../src/ardea/adapters/authority.py)) whitelists government domains in three tiers (per-country seeds → known per-country domains → generic gov-TLD suffixes), quarantining everything else ([`src/ardea/adapters/authority.py:39-67`](../src/ardea/adapters/authority.py)). Every find is then tagged **NEW** or **KNOWN**: KNOWN only if `(country, normalized law, normalized article ref)` matches the sample-kit registry; anything ARDEA surfaces independently is **NEW** ([`src/ardea/domain/discovery.py:1-11,47-50`](../src/ardea/domain/discovery.py)).
+Discovery is not a fixed list of URLs. A bounded **frontier crawler** ([`pipeline/discovery.py`](../src/ardea/pipeline/discovery.py)) seeds from an **authority gate** ([`adapters/authority.py`](../src/ardea/adapters/authority.py)) that whitelists government domains in three tiers (per-country seeds → known per-country domains → generic gov-TLD suffixes) and quarantines everything else **before fetch** ([`src/ardea/adapters/authority.py:39-67`](../src/ardea/adapters/authority.py)), then **chases in-text legal cross-references** to subsidiary/amending law via a pure extractor ([`src/ardea/domain/references.py`](../src/ardea/domain/references.py)). In the offline SG run this surfaces the **PDPA Transfer Regulations** (`Section 9 / 10`) by following a citation out of the Act — provisions no seed pointed at. Every find is then tagged **NEW** or **KNOWN**: KNOWN only if `(country, normalized law, normalized article ref)` matches the sample-kit registry; anything ARDEA surfaces independently is **NEW** ([`src/ardea/domain/discovery.py:1-11,47-50`](../src/ardea/domain/discovery.py)).
 
-> **Honest status:** the NEW/KNOWN machinery is live, but the sample-kit "known" registry is **not yet populated** (`data/known_provisions/SG.yaml` is empty — an acknowledged open item, [`data/known_provisions/SG.yaml:5-13`](../data/known_provisions/SG.yaml)). So today *every* find tags NEW (the current `new_evidence=3` of `rows=3` is therefore a property of an empty baseline, not yet discovery beyond a populated sample kit). The mechanism that earns the 20 points is ready; populating the known list from the organizers' kit is the remaining step.
+> **Honest status:** the reference-chaser genuinely surfaces evidence beyond the seeds (the Transfer-Regs rows above), but the sample-kit "known" registry is **not yet populated** (`data/known_provisions/SG.yaml` is empty — an acknowledged open item, [`data/known_provisions/SG.yaml:5-13`](../data/known_provisions/SG.yaml)). So today *every* find tags NEW (the raw `new_evidence=5` of `rows=5` reflects an empty baseline). Lead with the reference-chase as the discovery story; populating the known list from the organizers' kit is the remaining step to make the NEW/KNOWN split meaningful.
 
 ### 4. Hexagonal, modular backend
 
@@ -101,7 +101,7 @@ country ─▶ L1 Discover ─▶ L2 Extract ─▶ L3 Store ─▶ L4 Map+Verif
           + ref-chaser                                → verbatim verify
 ```
 
-> The diagram is the *target* system. On `main` today, the ref-chaser, Neo4j projection, and PDF.js side-by-side are in-flight PRs (see *Status*); the critical path (discover → ingest → map+verify → export) runs end-to-end offline.
+> This whole diagram is now on `main` (PRs #1–#6 merged): the reference-chaser, the Neo4j projection, and the PDF.js side-by-side audit view all ship. The critical path (discover → ingest → map+verify → export) runs end-to-end offline with zero keys.
 
 | Layer | What it does |
 |---|---|
@@ -139,7 +139,7 @@ The PR template names the scored areas ARDEA tracks against: **Substantive Accur
 
 ## Architecture decisions
 
-The *why* behind ARDEA lives in six accepted ADRs (all Status **Accepted**, dated 2026-06-13), indexed at [`docs/adr/`](adr/) ([`docs/adr/README.md:6-13`](adr/README.md)):
+The *why* behind ARDEA lives in seven accepted ADRs, indexed at [`docs/adr/`](adr/) ([`docs/adr/README.md`](adr/README.md)):
 
 | # | Decision | The bet |
 |---|---|---|
@@ -149,10 +149,11 @@ The *why* behind ARDEA lives in six accepted ADRs (all Status **Accepted**, date
 | [0004](adr/0004-dual-indicator-taxonomy.md) | **Dual taxonomy, default `guide`** | Materials conflict on indicator meaning; default to `guide` because judges score framework alignment against the Round 1 Database, which uses Guide numbering. |
 | [0005](adr/0005-llm-strategy.md) | **One Anthropic-SDK adapter + OSS fallback** | One code path drives DeepSeek and Claude; Qwen2.5 (Apache-2.0) is the open-weight fallback via one env var — satisfies the rubric's "switchable open-source fallback" clause. |
 | [0006](adr/0006-citation-verification.md) | **Architectural citation verification** | Make verbatim citation an invariant via constrained generation + deterministic verify + DeBERTa second opinion. Precision over recall. |
+| [0007](adr/0007-hosting-oci-ampere-free-tier.md) | **Host on OCI Ampere A1 (Always Free)** | 4 OCPU / 24 GB arm64, free indefinitely at our scale; every image already ships arm64, and CI now builds multi-arch so a green build runs on the host. |
 
 ## Status & roadmap
 
-Honest accounting of what is **on `main`** versus **in-flight in open PRs** versus **next**.
+Honest accounting of what is **shipped on `main`** versus **next**.
 
 ### Shipped on `main` (safe to claim live)
 
@@ -161,24 +162,25 @@ Honest accounting of what is **on `main`** versus **in-flight in open PRs** vers
 - **Architectural verbatim verification** (`domain/verification.py`) and the AUTO_ACCEPT/REVIEW/CONFLICT/REJECTED router.
 - **NEW/KNOWN discovery tagging** and the **three-tier authority gate**.
 - The **dual taxonomy** (`guide`/`template`) in `configs/indicators.yaml`.
-- The **audit UI shell** (`ARDEA · Audit UI`) and the **docker-compose infra** (postgres + neo4j + searxng) via `make up`.
-- The `DebertaVerifier` **class** and `ARDEA_VERIFIER=deberta` wiring are present on `main` (its install deps land in PR #4; note the on-main adapter comment still points at the wrong extra, fixed by #4).
+- The **audit UI** (`ARDEA · Audit UI`) with the **PDF.js verify view** (per-row side-by-side verbatim highlighting), and the **docker-compose infra** (postgres + neo4j + searxng) via `make up`.
+- The autonomous **reference-chaser** (`pipeline/discovery.py` + `domain/references.py`) — surfaces subsidiary/amending law beyond the seeds (the SG Transfer-Regs rows).
+- The **installable DeBERTa verifier** (`pip install -e ".[verify]"`, `ARDEA_VERIFIER=deberta`).
+- The **Neo4j discovery-graph projection** behind `GraphPort` (`ARDEA_GRAPH`, optional — never blocks export).
+- The **OCI Ampere A1 hosting** decision (ADR-0007) + multi-arch (arm64) image builds in CI.
 
-### In-flight (open PRs against `main`, not yet merged — do not demo as live)
+### Recently merged (PRs #2–#6, all green on `main`)
 
-| PR | Capability | Reality on `main` |
-|---|---|---|
-| **#2** `feat/discovery-agent` | Autonomous **reference-chaser** / ReAct multi-hop discovery | On `main`, discovery is seed + search + authority gate + NEW/KNOWN tagging only; the multi-hop crawler is the explicit "roadmap step 6". `references.py` / `pipeline/discovery.py` are **not on `main`**. |
-| **#4** `feat/deberta-verifier` | DeBERTa verifier **installable** | The class is on `main`, but the `transformers`/`torch`/`sentencepiece` deps (a new `verify` extra) land only in #4 — wired, but **not runnable** until merged. |
-| **#5** `feat/neo4j-discovery-graph` | Neo4j **discovery-graph projection** (`GraphPort`, `ARDEA_GRAPH`) | `main` already ships neo4j *connection settings* and a neo4j container, but there is **no `GraphPort`/adapter and no `ARDEA_GRAPH`** until #5. |
-| **#6** `feat/pdfjs-audit-view` | **PDF.js side-by-side** verbatim highlighting in the audit UI | The UI shell exists; the `PdfAuditView` / `pdf.ts` / `pdfjs-dist` dep land in #6. |
-| **#3** `infra/oci-ampere-hosting` | **OCI Ampere A1 free-tier** hosting + arm64 image | A *proposed* decision (adds ADR-0007 + arm64 build). The live stack running on OCI is **not yet shipped reality**. |
-
-> ⚠️ The README and architecture diagrams reference the ref-chaser, PDF.js side-by-side, and Neo4j graph as part of the *target* system. Treat these as roadmap/in-flight, not as features demonstrable on `main` today.
+| PR | Capability |
+|---|---|
+| **#2** `feat/discovery-agent` | Autonomous frontier crawler + legal **reference-chaser** (surfaces NEW evidence beyond seeds) |
+| **#3** `infra/oci-ampere-hosting` | **OCI Ampere A1 free-tier** hosting decision (ADR-0007) + arm64 image builds |
+| **#4** `feat/deberta-verifier` | **Installable** DeBERTa NLI second-opinion verifier (`verify` extra + tests) |
+| **#5** `feat/neo4j-discovery-graph` | **Neo4j** discovery-graph projection behind an optional `GraphPort` |
+| **#6** `feat/pdfjs-audit-view` | **PDF.js** side-by-side verbatim-snippet highlighting in the audit UI |
 
 ### Next
 
-Per the architecture roadmap ([`docs/architecture.md`](architecture.md)): populate the SG **known-provisions** registry from the sample kit; widen the SG×P6 slice to **AU/MY + Pillar 7**; land the **OCR scanned-PDF demo**, the **DeBERTa conflict disambiguation**, the **React/PDF.js audit UI**, the **Neo4j discovery graph + reference-chaser**, **Zone-3 scoring** refinement, then **eval hardening + pitch assets**.
+Per the architecture roadmap ([`docs/architecture.md`](architecture.md)): populate the SG **known-provisions** registry from the sample kit (so NEW/KNOWN becomes meaningful); widen the SG×P6 slice to **AU/MY + Pillar 7**; land the **OCR scanned-PDF demo**; wire the graph's **REFERENCES** edges from the reference-chaser + the runner projection hook; **Zone-3 scoring** refinement; then **eval hardening**. A known small follow-up: the `discovered_via` provenance tags the portal→Act navigation as `reference_chase` rather than `crawl` (anchor label re-detected as a reference), which the exported `Notes` column reflects.
 
 ---
 

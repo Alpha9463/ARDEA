@@ -5,10 +5,11 @@ engine must produce output **in real time** — this script keeps you on the
 offline happy path (zero keys, zero network) and surfaces the differentiators
 without over-claiming.
 
-> **Read this first.** Several capabilities are **in-flight** (open PRs, not yet
-> on `main`). They are flagged 🚧 throughout. Do **not** demo or claim them as
-> live unless their PR has merged. Everything not flagged is shipped on `main`
-> and safe to run on stage.
+> **Status.** Everything in this script is now **shipped on `main`** (PRs #2–#6
+> merged): the autonomous reference-chaser, the installable DeBERTa verifier, the
+> Neo4j discovery-graph projection, the PDF.js audit view, and the OCI hosting
+> decision. Run the offline happy path as-is. The one honest caveat is the empty
+> SG "known" registry (§3, Beat C) — flag it, don't hide it.
 
 ---
 
@@ -43,7 +44,7 @@ It finishes in well under a second. Expected stdout (verified verbatim):
 
 ```
 ✓ SG · Pillar 6 · taxonomy=guide · model=stub-deterministic-v1+ocr:tesseract+tax:guide
-  rows=3  new_evidence=3  sources=3  cost=$0.0000  (0.00s)
+  rows=5  new_evidence=5  sources=6  cost=$0.0000  (0.00s)
   csv            -> data/outputs/SG_P6/SG_P6.csv
   json           -> data/outputs/SG_P6/SG_P6.json
   discovery_log  -> data/outputs/SG_P6/discovery_log.json
@@ -65,11 +66,14 @@ open data/outputs/SG_P6/SG_P6.csv      # or cat it
 
 This is the **policy judge** artifact: the exact official 13-column submission
 template (`Economy … Notes`), reviewable row-by-row in Excel
-(`README.md:41`; `src/ardea/domain/models.py:154-168`). Point the panel at the
-live **`Verbatim Snippet`** cell on the Section 26 / **P6-I1** row (it begins
-`—(1) An organisation shall not transfer any personal data…`, tag **NEW**,
-source `https://sso.agc.gov.sg/`). Read it straight off the screen — don't
-paraphrase it; the whole thesis is that the cell *is* the source text.
+(`README.md:41`; `src/ardea/domain/models.py:154-168`). Five rows: three from the
+PDPA (`Section 13 / 26 / 27`, sourced at `…/Act/PDPA2012`) and **two from the
+reference-chased Transfer Regulations** (`Section 9 / 10`, sourced at
+`…/SL/PDPA2012-Transfer-Regs`). Point the panel at the live **`Verbatim Snippet`**
+cell on the Section 26 / **P6-I1** row (it begins `—(1) An organisation shall not
+transfer any personal data…`, tag **NEW**, source `…/Act/PDPA2012`). Read it
+straight off the screen — don't paraphrase it; the whole thesis is that the cell
+*is* the source text.
 
 Say: *"Every one of these snippets is guaranteed to string-match its source
 document — or the row never gets exported."* (`README.md:46,73`.) Note the
@@ -84,17 +88,23 @@ over-recall behaviour (`src/ardea/pipeline/runner.py:21-24`;
 cat data/outputs/SG_P6/discovery_log.json
 ```
 
-Every source ARDEA saw, plus the **authority-gate judgment** on each
-(`README.md:43`; `src/ardea/pipeline/nodes.py:38-49`). Point at the three SG
-government domains, all `"authority_status": "authoritative"`:
+Every source ARDEA saw, plus the **authority-gate judgment** and the
+`discovered_via` provenance on each (`README.md:43`). Six sources — point at the
+shape of the discovery:
 
-- `sso.agc.gov.sg` — `binding: binding` → primary law, **gets mapped**
-- `www.pdpc.gov.sg`, `www.csa.gov.sg` — `binding: guidance` → kept as context,
-  **never cited as authority**
+- **3 seeds** — `sso.agc.gov.sg` (`binding`, **gets mapped**); `www.pdpc.gov.sg`,
+  `www.csa.gov.sg` (`guidance` → context, **never cited as authority**).
+- **2 reference-chased binding laws** (`discovered_via: reference_chase`) — the
+  PDPA Act and the **Transfer Regulations** the engine reached by following
+  in-text citations. This is the autonomous reference-chaser surfacing NEW
+  evidence beyond the seeds.
+- **1 quarantined** non-government link (`www.notgov-example.com`,
+  `authority_status: quarantined`) — gated out **before fetch**.
 
-Say: *"Only binding primary law is mapped; guidance is retained but never cited.
-Non-government domains would show up here `quarantined`."*
-(`src/ardea/pipeline/nodes.py:52-70`; `src/ardea/adapters/authority.py:39-67`.)
+Say: *"Only binding primary law is mapped; guidance is retained but never cited;
+non-government domains are quarantined before we ever fetch them — and the engine
+chased a citation from the Act to its subsidiary regulations on its own."*
+(`src/ardea/adapters/authority.py:39-67`; `src/ardea/pipeline/discovery.py`.)
 
 ### 3:00 — NEW count + cost_estimate.json
 
@@ -104,7 +114,7 @@ cat data/outputs/SG_P6/cost_estimate.json
 
 Two numbers to land:
 
-- **NEW count** — `new_evidence=3` in stdout / `new_evidence_count` in
+- **NEW count** — `new_evidence=5` in stdout / `new_evidence_count` in
   `SG_P6.json`. A provision is **NEW** if ARDEA surfaced it independently of the
   sample kit. *"NEW evidence beyond the sample kit is **worth 20 of the 40
   Substantive Accuracy points**."* (verbatim figure —
@@ -113,7 +123,7 @@ Two numbers to land:
   (`data/known_provisions/SG.yaml:13`, an acknowledged open item), so right now
   *every* find tags NEW. Frame it as *"the NEW/KNOWN machinery is live; we
   populate the known list from the organizers' sample kit"* — don't imply the
-  current 3/3 is discovery beyond a populated baseline.
+  current 5/5 is discovery beyond a populated baseline.
 - **Cost** — `"usd": 0.0`, with real `input_tokens` / `output_tokens` accounting.
   *"Token + USD accounting per run; the rubric rewards cost-efficiency, and we
   measure it."* (`README.md:44`; `docs/adr/0005-llm-strategy.md:6-8`.)
@@ -190,19 +200,20 @@ One env var, **no code change** — commercial LLM → self-hosted open weights
 
 ### Beat C — NEW-evidence discovery
 
-Re-anchor on `discovery_log.json` + the **NEW** tags in the CSV: an authority
-gate whitelists government domains and (🚧 in-flight) a reference-chaser follows
-citations to amending acts / subsidiary regs to surface evidence beyond the
-sample kit (`README.md:74`). On `main` today, discovery is **seed + search +
-authority gate + NEW/KNOWN tagging** — already enough to show all three SG rows
-tagged **NEW** and to make the 20-of-40-points argument
+Re-anchor on `discovery_log.json` + the **NEW** tags in the CSV. Discovery is a
+bounded frontier crawler: an authority gate whitelists government domains and a
+**reference-chaser** follows in-text citations to subsidiary regs to surface
+evidence beyond the seeds (`src/ardea/pipeline/discovery.py`;
+`src/ardea/domain/references.py`). The proof is in this run: the two
+**Transfer-Regulations** rows (`Section 9 / 10`) were reached by chasing a
+citation out of the PDPA — provisions no seed pointed at — and all five rows tag
+**NEW**, making the 20-of-40-points argument concrete
 (`src/ardea/domain/discovery.py:47-50`).
 
-> 🚧 **In-flight — do not claim as live:** autonomous portal navigation /
-> ReAct multi-hop reference-chasing is **PR #2** (`feat/discovery-agent`), not on
-> `main` (`main` calls it "roadmap step 6" in `src/ardea/pipeline/nodes.py:3-5`).
-> Say "the authority gate and NEW/KNOWN tagging you just saw," not "it
-> autonomously crawled portals."
+> **Honest framing:** the SG "known" registry is still empty, so *every* find
+> tags NEW (see §3 NEW-count note). The reference-chaser genuinely surfaced the
+> Transfer-Regs beyond the seeds — lead with *that* as the discovery story, not
+> with the raw 5/5 NEW count.
 
 ### Beat D — Audit UI (FastAPI backend + React shell)
 
@@ -211,17 +222,19 @@ make api    # FastAPI JSON API, uvicorn on :8000  (L6 audit backend)
 make ui     # React dev server -> http://localhost:5173
 ```
 
-On `main` this serves the **Audit UI shell** (`ARDEA · Audit UI`) backed by the
-L6 FastAPI API the React app calls (`README.md:67-70`; `src/ardea/api/__init__.py:1`;
-`Makefile:60-73`). The UI is served by Vite/nginx; FastAPI provides the JSON API
-it consumes.
+This serves the **Audit UI** (`ARDEA · Audit UI`) backed by the L6 FastAPI API
+the React app calls (`src/ardea/api/__init__.py:1`; `Makefile:60-73`). The UI is
+served by Vite/nginx; FastAPI provides the JSON API it consumes. Each mapping row
+has a **`verify ↗`** action that opens the **PDF.js side-by-side** view, loads
+the source document, jumps to the cited page, and **highlights the verbatim
+snippet** over the text layer (`ui/src/PdfAuditView.tsx`; `ui/src/pdf.ts`) — the
+auditability promise made literal.
 
-> 🚧 **In-flight — do not claim as live:** the **PDF.js side-by-side
-> verbatim-snippet highlighting** view is **PR #6** (`feat/pdfjs-audit-view`) and
-> is **not on `main`** (no `ui/src/PdfAuditView.tsx`, no `pdfjs-dist` dep). If
-> PR #6 has **not** merged, demo the UI shell + the backend serving the run, and
-> describe the side-by-side view as "shipping next" — do **not** open a PDF
-> highlight pane that does not exist.
+> **Stage note:** the PDF.js pane fetches the source document in the browser;
+> cross-origin government PDFs may be blocked by CORS and fall back to an
+> open-source link + the verbatim snippet (the production path is a backend
+> proxy, a known follow-up). For a guaranteed-clean demo, point it at a
+> same-origin / CORS-friendly PDF, or narrate the highlight on a local file.
 
 ---
 
@@ -291,19 +304,17 @@ Checklist to tick:
 - [ ] Decide whether Beat B's `ARDEA_LLM=ollama` is live: **only** if an Ollama
       server is up with `qwen2.5:7b-instruct`; otherwise use the offline
       `--taxonomy` swap.
-- [ ] Decide whether Beat D's **PDF.js view** is live: **only** if PR #6 has merged
-      to `main`; otherwise demo the UI shell + backend and describe the view as next.
-- [ ] Do **not** narrate any 🚧 in-flight capability (PRs #2–#6) as shipped:
-      reference-chaser (#2), OCI hosting (#3), installable DeBERTa verifier (#4),
-      Neo4j graph projection (#5), PDF.js audit view (#6).
+- [ ] For Beat D's **PDF.js** pane, have a CORS-friendly / same-origin PDF ready
+      (cross-origin gov PDFs may fall back to the open-source link).
 
-> **Safe-to-claim-live set** (all on `main`): the hexagonal pipeline + SG Pillar 6
-> slice, the verbatim anti-hallucination check, the authority gate + NEW/KNOWN
-> tagging, the four reviewer-targeted outputs, the **offline** `--taxonomy
-> guide`/`template` swap, the dual taxonomy, and the Audit UI shell + FastAPI
-> API. The one-env-var **LLM** swap is genuinely modular, but only `stub` runs
-> offline — `deepseek`/`anthropic` need a key + network and `ollama` needs a
-> local server (see Plan B).
+> **Safe-to-claim-live set** (all on `main`, PRs #1–#6 merged): the hexagonal
+> pipeline + SG Pillar 6 slice, the verbatim anti-hallucination check, the
+> authority gate + **reference-chaser** + NEW/KNOWN tagging, the four
+> reviewer-targeted outputs, the **offline** `--taxonomy guide`/`template` swap,
+> the dual taxonomy, the Neo4j graph projection, and the Audit UI with the
+> **PDF.js** verify view. The one-env-var **LLM** swap is genuinely modular, but
+> only `stub` runs offline — `deepseek`/`anthropic` need a key + network and
+> `ollama` needs a local server (see Plan B).
 
 ---
 
