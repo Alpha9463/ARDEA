@@ -6,21 +6,28 @@
 # beyond this list is NEW (= beyond the official database). Matching is on
 # (country, normalized law, normalized article ref).
 #
-# Source: Round 1 Database, "Australia" sheet (Pillars 6 & 7), principal-act
-# attribution. Law names are the short titles (the "(Act N)" citation is dropped
-# to match extracted document titles). Only entries with an explicit section are
-# listed; the Privacy Act 1988 rows cite the Act / APPs generally (no section in
-# the database) and so cannot be matched article-level yet.
+# Source: Round 1 Database, "Australia" sheet (Pillars 6 & 7). Each section is
+# attributed to the act the DB comment associates it with (NOT just the first act
+# listed in a multi-act row). Law names use short titles (the "(Act N)" citation
+# is dropped to match extracted document titles).
 provisions:
   - country: AU
     law: "My Health Records Act 2012"
     article: "Section 77"
+  # 33D(1) is recorded under a mislabeled act cell ("Privacy Impact Assessment
+  # 2020") but the DB comment says "Section 33D(1) of the Privacy Act".
+  - country: AU
+    law: "Privacy Act 1988"
+    article: "Section 33D(1)"
   - country: AU
     law: "Data Availability and Transparency Act 2022"
     article: "Section 45"
   - country: AU
     law: "Data Availability and Transparency Act 2022"
     article: "Section 101"
+  - country: AU
+    law: "Data Availability and Transparency Act 2022"
+    article: "Section 104"
   - country: AU
     law: "Telecommunications (Interception and Access) Act 1979"
     article: "Section 10"
@@ -29,10 +36,15 @@ provisions:
     article: "Section 110"
   - country: AU
     law: "Telecommunications (Interception and Access) Act 1979"
-    article: "Section 317Z"
+    article: "Section 187C"
   - country: AU
-    law: "Australian Security Intelligence Organisation Act 1979"
-    article: "Section 6"
+    law: "Telecommunications (Interception and Access) Act 1979"
+    article: "Section 187AA"
   - country: AU
     law: "Australian Security Intelligence Organisation Act 1979"
     article: "Section 25A"
+# Deliberately NOT included (DB attributes them to a different act than the
+# first-listed one): Section 317ZH (Assistance and Access Act 2018, not the
+# T(IA) Act 1979) and Section 6 (Surveillance Legislation Amendment (Identify and
+# Disrupt) Act 2021). The Privacy Act 1988 APP rows (6.3/6.4/7.1) cite the Act /
+# APPs generally with no article number, so they are not matchable here.

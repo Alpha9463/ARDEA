@@ -6,15 +6,15 @@
 # beyond this list is NEW (= beyond the official database). Matching is on
 # (country, normalized law, normalized article ref).
 #
-# Source: Round 1 Database, "Malaysia" sheet (Pillars 6 & 7), principal-act
-# attribution. Law names are short titles (the "(Act N)" citation is dropped to
-# match extracted document titles).
+# Source: Round 1 Database, "Malaysia" sheet (Pillars 6 & 7). Only genuine
+# whole-number "Section N" references are included; the Codes of Practice are
+# cited in the DB by dotted clause numbers (e.g. 3.1, 4.7) and are deferred
+# rather than mis-recorded as integer sections. Law names use short titles
+# (the "(Act N)" citation is dropped to match extracted document titles).
 provisions:
-  # Personal Data Protection Act 2010 — the principal data-protection law
-  - { country: MY, law: "Personal Data Protection Act 2010", article: "Section 1" }
-  - { country: MY, law: "Personal Data Protection Act 2010", article: "Section 3" }
-  - { country: MY, law: "Personal Data Protection Act 2010", article: "Section 4" }
-  - { country: MY, law: "Personal Data Protection Act 2010", article: "Section 5" }
+  # Personal Data Protection Act 2010 — the principal data-protection law.
+  # 12A/12B (DPO, breach notification) are inserted by the 2024 Amendment but
+  # live documents cite them as PDPA sections, so they are kept here.
   - { country: MY, law: "Personal Data Protection Act 2010", article: "Section 6" }
   - { country: MY, law: "Personal Data Protection Act 2010", article: "Section 9" }
   - { country: MY, law: "Personal Data Protection Act 2010", article: "Section 12A" }
@@ -26,18 +26,9 @@ provisions:
   - { country: MY, law: "Personal Data Protection Act 2010", article: "Section 121" }
   - { country: MY, law: "Personal Data Protection Act 2010", article: "Section 129" }
 
-  # Subsidiary codes of practice
-  - { country: MY, law: "Personal Data Protection Code of Practice For Banking Sector And Financial Institutions 2017", article: "Section 1" }
-  - { country: MY, law: "Personal Data Protection Code of Practice For Banking Sector And Financial Institutions 2017", article: "Section 3" }
-  - { country: MY, law: "Personal Data Protection Code of Practice For Banking Sector And Financial Institutions 2017", article: "Section 4" }
-  - { country: MY, law: "Personal Data Protection Code of Practice for Licensees Under the Communications and Multimedia of 2017", article: "Section 3" }
-  - { country: MY, law: "Personal Data Protection Code of Practice for Licensees Under the Communications and Multimedia of 2017", article: "Section 4" }
-  - { country: MY, law: "Personal Data Protection Code of Practice for Licensees Under the Communications and Multimedia of 2017", article: "Section 5" }
-  - { country: MY, law: "Personal Data Protection Code of Practice for Licensees Under the Communications and Multimedia of 2017", article: "Section 7" }
-
-  # Records-retention and security/lawful-access statutes
-  - { country: MY, law: "Services Tax Act 2018", article: "Section 24" }
+  # Records-retention and security / lawful-access statutes (single-act DB rows)
   - { country: MY, law: "Income Tax Act 1967", article: "Section 82" }
+  - { country: MY, law: "Services Tax Act 2018", article: "Section 24" }
   - { country: MY, law: "Cyber Security Act 2024", article: "Section 4" }
   - { country: MY, law: "Cyber Security Act 2024", article: "Section 38" }
   - { country: MY, law: "Cyber Security Act 2024", article: "Section 39" }
