@@ -62,7 +62,7 @@ class RoutingExtractor:
             country=country,
             source_url=raw.url,
             doc_type=resolved_type,
-            title=self._title(text, raw.url),
+            title=self._title(raw, resolved_type, text),
             text=text,
             page_count=page_count,
             ocr_cer=ocr_cer,
@@ -130,9 +130,33 @@ class RoutingExtractor:
         document = docx.Document(io.BytesIO(data))
         return "\n".join(p.text for p in document.paragraphs)
 
-    def _title(self, text: str, url: str) -> str:
+    # A statute's short title lives in its <h1> (clean) or <title> (often suffixed
+    # with the portal name). Prefer those: boilerplate removal can otherwise leave
+    # the first body line as the act's long preamble ("An Act to govern…"), which
+    # is both a poor Law Name and unstable across extraction engines.
+    _PORTAL_SUFFIX = re.compile(r"\s+[—–|]\s+.{0,40}$|\s+-\s+.{0,40}$")
+
+    def _title(self, raw: RawContent, doc_type: DocumentType, text: str) -> str:
+        if doc_type is DocumentType.HTML:
+            html = raw.text if raw.text is not None else raw.data.decode("utf-8", "replace")
+            heading = self._html_heading(html)
+            if heading:
+                return heading
         for line in text.splitlines():
             line = line.strip()
             if len(line) > 8:
                 return line[:160]
-        return url
+        return raw.url
+
+    def _html_heading(self, html: str) -> str | None:
+        for tag in ("h1", "title"):
+            match = re.search(rf"(?is)<{tag}[^>]*>(.*?)</{tag}>", html)
+            if not match:
+                continue
+            title = re.sub(r"(?s)<[^>]+>", " ", match.group(1))
+            title = re.sub(r"\s+", " ", title).strip()
+            if tag == "title":  # drop a " — Site Name" portal suffix; <h1> rarely has one
+                title = self._PORTAL_SUFFIX.sub("", title).strip()
+            if title:
+                return title[:160]
+        return None
