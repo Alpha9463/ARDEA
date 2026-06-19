@@ -247,3 +247,34 @@ header h1 { margin: 0; font-size: 1.7rem; letter-spacing: 0.04em; }
   padding: 1rem 1.2rem; color: var(--muted); line-height: 1.6;
 }
 .empty-note b { color: var(--text); }
+
+/* ============ side progress bar layout ============ */
+.run-layout { display: flex; gap: 1.6rem; align-items: flex-start; margin-top: 1.25rem; }
+.pipeline-side { position: sticky; top: 1.25rem; flex: 0 0 150px; }
+.run-content { flex: 1; min-width: 0; }
+
+/* pipeline tracker — vertical in the sidebar (overrides the horizontal rules) */
+.pipeline { flex-direction: column; gap: 1.7rem; margin: 0; }
+.stage { flex: none; flex-direction: row; align-items: center; justify-content: flex-start; gap: 0.6rem; }
+.stage .dot { flex: 0 0 auto; }
+.stage::before {
+  top: auto; bottom: 100%; left: 7px; width: 2px; height: 1.7rem; transform: none;
+}
+.stage:first-child::before { display: none; }
+
+/* segmented engine toggle (Stub / AI) */
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.seg-btn {
+  background: var(--panel); color: var(--muted); border: none; border-radius: 0;
+  padding: 0.5rem 0.9rem; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.seg-btn + .seg-btn { border-left: 1px solid var(--border); }
+.seg-btn.on { background: var(--accent); color: #fff; }
+.seg-btn:disabled { cursor: default; opacity: 0.7; }
+
+@media (max-width: 720px) {
+  .run-layout { flex-direction: column; }
+  .pipeline-side { position: static; flex: none; width: 100%; }
+  .pipeline { flex-direction: row; flex-wrap: wrap; }
+  .stage::before { display: none; }
+}

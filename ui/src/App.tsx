@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { runPipeline } from "./api";
 import { PdfAuditView } from "./PdfAuditView";
 import type { DiscoveredSource, OutputRow, PipelineResult, VerifiedMapping } from "./types";
@@ -120,8 +120,15 @@ export function App() {
   const [shownMappings, setShownMappings] = useState(0);
   const [audit, setAudit] = useState<OutputRow | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [engine, setEngine] = useState<"stub" | "live">("stub");
+  const endRef = useRef<HTMLDivElement>(null);
 
   const running = busy || (stage >= 0 && stage < 4);
+
+  // Follow the run — keep the newest revealed step in view as it appears.
+  useEffect(() => {
+    if (stage >= 0) endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [stage, shownSources, shownMappings]);
 
   async function onRun() {
     setError(null);
@@ -132,7 +139,7 @@ export function App() {
     setBusy(true);
     let res: PipelineResult;
     try {
-      res = await runPipeline(country, pillar);
+      res = await runPipeline(country, pillar, engine === "live" ? "deepseek" : "stub");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setBusy(false);
@@ -141,29 +148,30 @@ export function App() {
     setResult(res);
     setBusy(false);
 
+    // Deliberately paced so each step is readable on stage.
     // 0 · Discover — stream the gated sources in
     setStage(0);
     for (let i = 1; i <= res.sources.length; i++) {
       setShownSources(i);
-      await sleep(160);
+      await sleep(450);
     }
-    await sleep(450);
+    await sleep(900);
 
     // 1 · Extract — fetch + chunk the binding sources
     setStage(1);
-    await sleep(850);
+    await sleep(1700);
 
-    // 2 · Map — LLM maps each provision to an indicator
+    // 2 · Map — the model maps each provision to an indicator
     setStage(2);
     for (let i = 1; i <= res.verified.length; i++) {
       setShownMappings(i);
-      await sleep(220);
+      await sleep(620);
     }
-    await sleep(450);
+    await sleep(800);
 
-    // 3 · Verify — deterministic verbatim check flips the cards to their verdict
+    // 3 · Verify — the verbatim check flips each card to its verdict
     setStage(3);
-    await sleep(950);
+    await sleep(1900);
 
     // 4 · Export
     setStage(4);
@@ -205,6 +213,27 @@ export function App() {
             <option value={6}>Pillar 6 — Cross-border data</option>
             <option value={7}>Pillar 7 — Domestic data protection</option>
           </select>
+        </label>
+        <label className="field">
+          <span className="lab">Engine</span>
+          <div className="seg">
+            <button
+              className={`seg-btn${engine === "stub" ? " on" : ""}`}
+              onClick={() => setEngine("stub")}
+              disabled={running}
+              title="Deterministic offline model — instant, $0.00"
+            >
+              Stub
+            </button>
+            <button
+              className={`seg-btn${engine === "live" ? " on" : ""}`}
+              onClick={() => setEngine("live")}
+              disabled={running}
+              title="Real LLM (DeepSeek / Claude) — requires an API key on the server"
+            >
+              AI
+            </button>
+          </div>
         </label>
         <button className="run" onClick={onRun} disabled={running}>
           {running ? "Running…" : "▶ Run engine"}
@@ -258,19 +287,21 @@ export function App() {
       )}
 
       {(result || running) && (
-        <>
-          <div className="pipeline">
-            {STAGES.map((s, i) => (
-              <div
-                key={s}
-                className={`stage${i <= stage ? " active" : ""}${i === stage && stage < 4 ? " current" : ""}`}
-              >
-                <span className="dot" />
-                <span>{s}</span>
-              </div>
-            ))}
-          </div>
-
+        <div className="run-layout">
+          <aside className="pipeline-side">
+            <div className="pipeline">
+              {STAGES.map((s, i) => (
+                <div
+                  key={s}
+                  className={`stage${i <= stage ? " active" : ""}${i === stage && stage < 4 ? " current" : ""}`}
+                >
+                  <span className="dot" />
+                  <span>{s}</span>
+                </div>
+              ))}
+            </div>
+          </aside>
+          <div className="run-content">
           {result && (
             <div className="statbar">
               <Stat n={result.rows.length} label="provisions" />
@@ -446,7 +477,9 @@ export function App() {
               )}
             </section>
           )}
-        </>
+          <div ref={endRef} />
+          </div>
+        </div>
       )}
 
       {audit && (

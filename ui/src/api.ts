@@ -3,12 +3,12 @@ import type { PipelineResult } from "./types";
 export async function runPipeline(
   country: string,
   pillar: number,
-  taxonomy?: string,
+  llm?: string,
 ): Promise<PipelineResult> {
   const res = await fetch("/api/run", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ country, pillar, taxonomy }),
+    body: JSON.stringify({ country, pillar, llm }),
   });
   if (!res.ok) {
     const detail = await res.json().catch(() => ({ detail: res.statusText }));
