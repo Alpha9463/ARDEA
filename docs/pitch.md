@@ -36,7 +36,7 @@ This works out of the box because the defaults are offline-safe — stub LLM, ha
 
 ```
 ✓ SG · Pillar 6 · taxonomy=guide · model=stub-deterministic-v1+ocr:tesseract+tax:guide
-  rows=5  new_evidence=5  sources=6  cost=$0.0000  (0.00s)
+  rows=5  new_evidence=4  sources=6  cost=$0.0000  (0.00s)
 ```
 
 — a deterministic stub model id and `cost=$0.0000`, writing four artifacts to `data/outputs/SG_P6/` ([`src/ardea/cli.py:57-66`](../src/ardea/cli.py); [`src/ardea/container.py:144`](../src/ardea/container.py)).
@@ -74,7 +74,7 @@ The provided materials *conflict* on what Pillar 6/7 indicators mean — the RDT
 
 Discovery is not a fixed list of URLs. A bounded **frontier crawler** ([`pipeline/discovery.py`](../src/ardea/pipeline/discovery.py)) seeds from an **authority gate** ([`adapters/authority.py`](../src/ardea/adapters/authority.py)) that whitelists government domains in three tiers (per-country seeds → known per-country domains → generic gov-TLD suffixes) and quarantines everything else **before fetch** ([`src/ardea/adapters/authority.py:39-67`](../src/ardea/adapters/authority.py)), then **chases in-text legal cross-references** to subsidiary/amending law via a pure extractor ([`src/ardea/domain/references.py`](../src/ardea/domain/references.py)). In the offline SG run this surfaces the **PDPA Transfer Regulations** (`Section 9 / 10`) by following a citation out of the Act — provisions no seed pointed at. Every find is then tagged **NEW** or **KNOWN**: KNOWN only if `(country, normalized law, normalized article ref)` matches the sample-kit registry; anything ARDEA surfaces independently is **NEW** ([`src/ardea/domain/discovery.py:1-11,47-50`](../src/ardea/domain/discovery.py)).
 
-> **Honest status:** the reference-chaser genuinely surfaces evidence beyond the seeds (the Transfer-Regs rows above), but the sample-kit "known" registry is **not yet populated** (`data/known_provisions/SG.yaml` is empty — an acknowledged open item, [`data/known_provisions/SG.yaml:5-13`](../data/known_provisions/SG.yaml)). So today *every* find tags NEW (the raw `new_evidence=5` of `rows=5` reflects an empty baseline). Lead with the reference-chase as the discovery story; populating the known list from the organizers' kit is the remaining step to make the NEW/KNOWN split meaningful.
+> **Status:** the SG "known" registry is **populated from the Round 1 Database** ([`data/known_provisions/SG.yaml`](../data/known_provisions/SG.yaml)), so the split is real: in the offline run PDPA Section 26 tags **KNOWN** (it's in the database) while the reference-chased Transfer Regs and the other PDPA sections tag **NEW** — `new_evidence=4` of `rows=5`. "NEW" therefore means *beyond the official database*, not beyond an empty list. Populating AU/MY is the remaining step to extend this to the other economies.
 
 ### 4. Hexagonal, modular backend
 
@@ -129,7 +129,7 @@ Only figures stated **verbatim in the repo** are cited here.
 How ARDEA earns each:
 
 - **Substantive Accuracy (40%).** Evaluation is a first-class component, not an afterthought: `make eval` scores output against the Round 1 ground-truth Database and reports **indicator recall, NEW-evidence count, and citation-fidelity rate** ([`docs/runbook.md:44-50`](runbook.md); [`eval/run.py:51-67`](../eval/run.py)). (It requires the organizers' Round 1 workbook under `samples/`, which is gitignored — so it runs where that file is present, not on a bare clone.)
-- **NEW evidence (20 of 40).** The authority gate + NEW/KNOWN tagging surfaces provisions beyond the sample kit; `new_evidence_count` counts output rows tagged `NEW` ([`eval/run.py:65`](../eval/run.py); [`src/ardea/domain/models.py:233-235`](../src/ardea/domain/models.py)). The known-list population is the open step noted above.
+- **NEW evidence (20 of 40).** The reference-chaser surfaces provisions beyond the seeds; the SG known-registry (from the Round 1 Database) makes the NEW/KNOWN split honest, and `new_evidence_count` counts output rows tagged `NEW` ([`eval/run.py:65`](../eval/run.py); [`src/ardea/domain/models.py:233-235`](../src/ardea/domain/models.py)).
 - **Modularity (15).** `ARDEA_LLM=ollama python run.py --country SG --pillar 6` demonstrates the swap live — commercial LLM → self-hosted Qwen2.5, no code change ([`docs/runbook.md:37-38`](runbook.md)).
 - **Cost-efficiency.** The rubric allows a commercial API *if* there is a switchable open-source fallback and rewards cost-efficiency ([ADR-0005](adr/0005-llm-strategy.md):6-8). DeepSeek is the cheap default; Qwen2.5 is the free fallback; `cost_estimate.json` reports USD per run (offline run = `$0.0000`).
 
@@ -160,7 +160,7 @@ Honest accounting of what is **shipped on `main`** versus **next**.
 - The **hexagonal pipeline + Singapore Pillar 6 vertical slice** runs end-to-end **offline** and exports all four artifacts (merged PR #1).
 - The **ports/adapters abstraction** with offline-safe defaults; adapter selection via `ARDEA_LLM/OCR/STORE/EMBED/CRAWLER/SEARCH/VERIFIER/TAXONOMY` ([`src/ardea/config/settings.py:27-34`](../src/ardea/config/settings.py)).
 - **Architectural verbatim verification** (`domain/verification.py`) and the AUTO_ACCEPT/REVIEW/CONFLICT/REJECTED router.
-- **NEW/KNOWN discovery tagging** and the **three-tier authority gate**.
+- **NEW/KNOWN discovery tagging** and the **three-tier authority gate**, with the **SG known-provisions registry populated** from the Round 1 Database so NEW means *beyond the official database*.
 - The **dual taxonomy** (`guide`/`template`) in `configs/indicators.yaml`.
 - The **audit UI** (`ARDEA · Audit UI`) with the **PDF.js verify view** (per-row side-by-side verbatim highlighting), and the **docker-compose infra** (postgres + neo4j + searxng) via `make up`.
 - The autonomous **reference-chaser** (`pipeline/discovery.py` + `domain/references.py`) — surfaces subsidiary/amending law beyond the seeds (the SG Transfer-Regs rows).
@@ -180,7 +180,7 @@ Honest accounting of what is **shipped on `main`** versus **next**.
 
 ### Next
 
-Per the architecture roadmap ([`docs/architecture.md`](architecture.md)): populate the SG **known-provisions** registry from the sample kit (so NEW/KNOWN becomes meaningful); widen the SG×P6 slice to **AU/MY + Pillar 7**; land the **OCR scanned-PDF demo**; wire the graph's **REFERENCES** edges from the reference-chaser + the runner projection hook; **Zone-3 scoring** refinement; then **eval hardening**. A known small follow-up: the `discovered_via` provenance tags the portal→Act navigation as `reference_chase` rather than `crawl` (anchor label re-detected as a reference), which the exported `Notes` column reflects.
+Per the architecture roadmap ([`docs/architecture.md`](architecture.md)): widen the SG×P6 slice to **AU/MY + Pillar 7** (including their known-provision registries); land the **OCR scanned-PDF demo**; wire the graph's **REFERENCES** edges from the reference-chaser + the runner projection hook; **Zone-3 scoring** refinement; then **eval hardening**. A known small follow-up: the `discovered_via` provenance tags the portal→Act navigation as `reference_chase` rather than `crawl` (anchor label re-detected as a reference), which the exported `Notes` column reflects.
 
 ---
 
