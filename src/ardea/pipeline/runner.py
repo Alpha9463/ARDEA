@@ -15,7 +15,8 @@ from ardea.domain.models import (
     ReviewStatus,
     VerifiedMapping,
 )
-from ardea.pipeline.nodes import discover, ingest, map_documents
+from ardea.pipeline.discovery import DiscoveryAgent
+from ardea.pipeline.nodes import map_documents
 
 # Rejected mappings never reach output; everything else is exported with a status note.
 _NOTE_STATUS = {
@@ -58,10 +59,13 @@ def run_pipeline(container: Container, country: str, pillar: Pillar) -> Pipeline
         taxonomy_profile=container.registry.profile,
     )
 
-    sources = discover(container, country, pillar)
-    result.sources = sources
+    discovered = DiscoveryAgent(container).run(country, pillar)
+    result.sources = discovered.sources
 
-    documents = ingest(container, sources, country)
+    documents = discovered.documents
+    for document in documents:
+        container.store.save_document(document)
+        container.store.save_chunks(container.extractor.chunk(document))
     docs_by_id = {d.id: d for d in documents}
 
     known = load_known_provisions(country)
@@ -71,9 +75,9 @@ def run_pipeline(container: Container, country: str, pillar: Pillar) -> Pipeline
     for vm in verified:
         if vm.status is ReviewStatus.REJECTED:
             continue
-        document = docs_by_id.get(vm.document_id)
-        if document is not None:
-            result.rows.append(_row(vm, document))
+        source_doc = docs_by_id.get(vm.document_id)
+        if source_doc is not None:
+            result.rows.append(_row(vm, source_doc))
 
     elapsed = time.perf_counter() - started
     cpm = container.cost_per_mtok

@@ -33,6 +33,17 @@ class Settings(BaseSettings):
     verifier: str = Field(default="noop", validation_alias=AliasChoices("ARDEA_VERIFIER"))
     taxonomy: str = Field(default="guide", validation_alias=AliasChoices("ARDEA_TAXONOMY"))
 
+    # --- discovery agent bounds (keep the live crawl finite + cheap) ---
+    discovery_max_pages: int = Field(
+        default=40, validation_alias=AliasChoices("ARDEA_DISCOVERY_MAX_PAGES")
+    )
+    discovery_max_depth: int = Field(
+        default=3, validation_alias=AliasChoices("ARDEA_DISCOVERY_MAX_DEPTH")
+    )
+    discovery_max_documents: int = Field(
+        default=15, validation_alias=AliasChoices("ARDEA_DISCOVERY_MAX_DOCUMENTS")
+    )
+
     # --- LLM (Anthropic SDK; DeepSeek-compatible) ---
     llm_model: str | None = Field(default=None, validation_alias=AliasChoices("ARDEA_LLM_MODEL"))
     anthropic_base_url: str | None = Field(
@@ -55,6 +66,9 @@ class Settings(BaseSettings):
     )
     neo4j_user: str = Field(default="neo4j", validation_alias=AliasChoices("NEO4J_USER"))
     neo4j_password: str = Field(default="", validation_alias=AliasChoices("NEO4J_PASSWORD"))
+    # Discovery-graph projection backend: "memory" (offline default) or "neo4j"
+    # (uses the neo4j_* connection above). See ADR 0003 + adapters/graph.
+    graph: str = Field(default="memory", validation_alias=AliasChoices("ARDEA_GRAPH"))
 
     # --- paths (overridable for tests / containers) ---
     config_dir: Path | None = Field(default=None, validation_alias=AliasChoices("ARDEA_CONFIG_DIR"))

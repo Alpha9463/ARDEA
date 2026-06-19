@@ -4,7 +4,7 @@
   string-match in the domain core is always on; this just adds no extra signal.
 * ``DebertaVerifier`` — zero-shot NLI cross-check (DeBERTa-v3-MNLI) that the
   provision text *entails* the indicator definition. Disagreement with the LLM
-  routes the mapping to the CONFLICT queue. Lazy import (extra: oss).
+  routes the mapping to the CONFLICT queue. Lazy import (extra: verify).
 """
 
 from __future__ import annotations

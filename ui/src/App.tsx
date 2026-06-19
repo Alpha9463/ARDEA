@@ -1,12 +1,20 @@
 import { useState } from "react";
 import { runPipeline } from "./api";
-import type { PipelineResult } from "./types";
+import { PdfAuditView } from "./PdfAuditView";
+import type { OutputRow, PipelineResult } from "./types";
 
 const COUNTRIES = ["SG", "AU", "MY"];
+
+// "page 12" -> 12; anything else -> 0 (unknown).
+function pageOf(locationReference: string): number {
+  const m = /page\s+(\d+)/i.exec(locationReference);
+  return m ? Number(m[1]) : 0;
+}
 
 export function App() {
   const [country, setCountry] = useState("SG");
   const [pillar, setPillar] = useState(6);
+  const [audit, setAudit] = useState<OutputRow | null>(null);
   const [result, setResult] = useState<PipelineResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -59,7 +67,7 @@ export function App() {
             <thead>
               <tr>
                 <th>Indicator</th><th>Article</th><th>Tag</th>
-                <th>Verbatim snippet</th><th>Rationale</th><th>Conf.</th><th>Source</th>
+                <th>Verbatim snippet</th><th>Rationale</th><th>Conf.</th><th>Audit</th>
               </tr>
             </thead>
             <tbody>
@@ -71,12 +79,26 @@ export function App() {
                   <td className="snippet">“{r.verbatim_snippet}”</td>
                   <td>{r.mapping_rationale}</td>
                   <td>{r.confidence?.toFixed(2) ?? "—"}</td>
-                  <td><a href={r.source_url} target="_blank" rel="noreferrer">open</a></td>
+                  <td>
+                    <button className="link-btn" onClick={() => setAudit(r)}>
+                      verify ↗
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </>
+      )}
+
+      {audit && (
+        <PdfAuditView
+          url={audit.source_url}
+          snippet={audit.verbatim_snippet}
+          pageHint={pageOf(audit.location_reference)}
+          title={`${audit.law_name} · ${audit.article_section}`}
+          onClose={() => setAudit(null)}
+        />
       )}
     </div>
   );

@@ -31,3 +31,36 @@ code { background: #11141c; padding: 0.1rem 0.35rem; border-radius: 4px; }
 .tag.NEW { background: rgba(46,194,126,0.15); color: var(--new); }
 .tag.KNOWN { background: rgba(153,160,179,0.15); color: var(--muted); }
 a { color: var(--accent); }
+
+/* --- Audit / PDF.js drawer --- */
+.link-btn {
+  background: none; border: none; color: var(--accent); cursor: pointer;
+  padding: 0; font-size: 13px;
+}
+.drawer {
+  position: fixed; top: 0; right: 0; bottom: 0; width: min(620px, 92vw);
+  background: var(--panel); border-left: 1px solid var(--border);
+  box-shadow: -12px 0 40px rgba(0, 0, 0, 0.45);
+  padding: 1rem 1.25rem; overflow-y: auto; z-index: 50;
+}
+.drawer-head { display: flex; justify-content: space-between; align-items: center; }
+.drawer-title { color: var(--muted); margin-left: 0.6rem; font-size: 13px; }
+button.ghost {
+  background: transparent; border: 1px solid var(--border); color: var(--text);
+  padding: 0.3rem 0.6rem;
+}
+button.ghost:disabled { opacity: 0.4; }
+.audit-snippet {
+  margin: 0.75rem 0; padding: 0.6rem 0.8rem; border-left: 3px solid var(--accent);
+  background: #11141c; color: #d4d8e6; border-radius: 0 6px 6px 0;
+}
+.audit-fallback a { display: inline-block; margin: 0.4rem 0; }
+.muted { color: var(--muted); }
+.small { font-size: 12px; }
+.pager { display: flex; align-items: center; gap: 0.75rem; margin: 0.5rem 0; }
+.page-wrap { position: relative; margin: 0 auto; }
+.page-wrap canvas { display: block; border: 1px solid var(--border); border-radius: 4px; }
+.hl {
+  position: absolute; background: rgba(91, 140, 255, 0.32);
+  outline: 1px solid rgba(91, 140, 255, 0.7); border-radius: 2px; pointer-events: none;
+}
