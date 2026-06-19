@@ -161,7 +161,7 @@ class DiscoveryAgent:
                 self.c.trace.event("discovery.document", url=url, via=via, sections=len(chunks))
 
             if depth < self.max_depth:
-                self._expand(raw, document.text, depth, keywords, visited, enqueue)
+                self._expand(raw, document.text, depth, keywords, visited, enqueue, is_legal)
 
         return result
 
@@ -174,12 +174,18 @@ class DiscoveryAgent:
         keywords: set[str],
         visited: set[str],
         enqueue: Callable[[str, int, str], None],
+        source_is_legal: bool,
     ) -> None:
-        references = [normalize_reference(r) for r in extract_references(text)]
+        # A citation chase only makes sense FROM a legal instrument's own text. On
+        # a portal/index page the extracted "references" are just the nav links'
+        # own anchor labels, so a link followed there is a crawl, not a chase.
+        references = (
+            [normalize_reference(r) for r in extract_references(text)] if source_is_legal else []
+        )
         for link_url, anchor in extract_links(raw.text, raw.url):
             if link_url in visited:
                 continue
-            if self._matches_reference(anchor, references):
+            if source_is_legal and self._matches_reference(anchor, references):
                 enqueue(link_url, depth + 1, "reference_chase")
             elif self._is_law_link(anchor, link_url, keywords):
                 enqueue(link_url, depth + 1, "crawl")

@@ -83,6 +83,16 @@ def test_regs_reached_by_reference_chasing(agent_result) -> None:
 
 
 @pytest.mark.integration
+def test_provenance_distinguishes_crawl_from_reference_chase(agent_result) -> None:
+    # Regression for #9: a portal nav link is a crawl, not a reference chase —
+    # the chase tag is reserved for a citation followed from a legal doc's text.
+    result, _ = agent_result
+    via = {s.url: s.discovered_via for s in result.sources}
+    assert via[ACT] == "crawl"  # navigated from the portal index
+    assert via[REGS] == "reference_chase"  # cited in the Act's own text
+
+
+@pytest.mark.integration
 def test_non_government_link_is_quarantined_before_fetch(agent_result) -> None:
     result, crawler = agent_result
     blog = next((s for s in result.sources if s.domain == "www.notgov-example.com"), None)
