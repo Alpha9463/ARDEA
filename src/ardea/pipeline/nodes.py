@@ -1,8 +1,7 @@
-"""Pipeline nodes: discover -> ingest -> map.
+"""Mapping node (L4): semantic filter -> constrained LLM -> verify -> route.
 
-Each node is a plain, typed function over the container's ports. (A LangGraph
-ReAct agent wraps the discovery node for autonomous, multi-hop crawling in the
-live profile — roadmap step 6; the contract here stays the same.)
+Discovery (L1) lives in :mod:`ardea.pipeline.discovery`; this module turns the
+documents it returns into verified indicator mappings.
 """
 
 from __future__ import annotations
@@ -12,11 +11,7 @@ from ardea.container import Container
 from ardea.domain.discovery import KnownProvisionIndex
 from ardea.domain.indicators import IndicatorSpec
 from ardea.domain.models import (
-    AuthorityStatus,
-    Binding,
     Chunk,
-    DiscoveredSource,
-    DiscoveryTag,
     Document,
     Pillar,
     ProvisionMapping,
@@ -33,41 +28,6 @@ from ardea.llm_contract import (
 from ardea.ports import LlmUsage
 
 AUTO_ACCEPT_CONFIDENCE = 0.75
-
-
-def discover(container: Container, country: str, pillar: Pillar) -> list[DiscoveredSource]:
-    """L1: seed + (optionally) search, then gate to authoritative sources."""
-    sources: dict[str, DiscoveredSource] = {}
-    for seed in container.search.seeds(country):
-        verdict = container.authority.judge(seed.url, country)
-        if verdict.status is AuthorityStatus.AUTHORITATIVE:
-            seed.binding = verdict.binding if verdict.binding != Binding.UNKNOWN else seed.binding
-            sources[seed.url] = seed
-            container.trace.event("source.accepted", url=seed.url, via=seed.discovered_via)
-        else:
-            container.trace.event("source.quarantined", url=seed.url, reason=verdict.reason)
-    return list(sources.values())
-
-
-def ingest(container: Container, sources: list[DiscoveredSource], country: str) -> list[Document]:
-    """L2: fetch + type-route + normalise + chunk + persist. Returns documents.
-
-    Only binding (primary-law) sources are mapped; guidance is retained as
-    context but never cited as authority.
-    """
-    documents: list[Document] = []
-    for source in sources:
-        if source.binding is not Binding.BINDING:
-            continue
-        raw = container.crawler.fetch(source.url)
-        document = container.extractor.extract(raw, country)
-        document.binding = source.binding
-        chunks = container.extractor.chunk(document)
-        container.store.save_document(document)
-        container.store.save_chunks(chunks)
-        container.trace.event("document.ingested", url=source.url, chunks=len(chunks))
-        documents.append(document)
-    return documents
 
 
 def _candidate_indicators(
@@ -173,6 +133,7 @@ def _verify_and_route(
     )
     status = _route(confidence, conflict, classifier)
     tag = known.classify(country, document.title, chunk.article_ref)
+    notes = "" if document.discovered_via == "seed" else f"discovered_via={document.discovered_via}"
     return VerifiedMapping(
         document_id=document.id,
         mapping=mapping,
@@ -180,6 +141,7 @@ def _verify_and_route(
         verbatim_ok=True,
         classifier_agrees=classifier,
         discovery_tag=tag,
+        notes=notes,
     )
 
 
@@ -189,7 +151,3 @@ def _route(confidence: float, conflict: bool, classifier: bool | None) -> Review
     if confidence >= AUTO_ACCEPT_CONFIDENCE:
         return ReviewStatus.AUTO_ACCEPT
     return ReviewStatus.REVIEW
-
-
-def discovery_tag_default() -> DiscoveryTag:
-    return DiscoveryTag.NEW

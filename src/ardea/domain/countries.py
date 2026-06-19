@@ -38,6 +38,14 @@ class UnknownCountryError(ValueError):
     """Raised when an input cannot be resolved to a supported economy."""
 
 
+def display_name(code: str) -> str:
+    """Human-readable economy name for a code (e.g. 'SG' -> 'Singapore')."""
+    names = _ALIASES.get(code.upper())
+    if not names:
+        return code.upper()
+    return names[0].title()
+
+
 def normalize_country(raw: str) -> str:
     """Resolve ``raw`` to a canonical economy code, tolerating case/typos."""
     key = " ".join(raw.strip().lower().split())
