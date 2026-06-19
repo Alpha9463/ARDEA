@@ -15,6 +15,7 @@ ARDEA selects adapters from env vars. Two canonical profiles:
 | `ARDEA_EMBED` | `hash` | `sentencetransformers` |
 | `ARDEA_STORE` | `memory` | `postgres` |
 | `ARDEA_VERIFIER` | `noop` | `deberta` |
+| `ARDEA_GRAPH` | `memory` | `neo4j` (discovery graph) |
 
 The offline profile needs **no services and no keys** — use it for CI, tests, and
 a safe fallback if the network is flaky during the demo.

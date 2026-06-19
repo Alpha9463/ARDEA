@@ -13,6 +13,7 @@ from typing import Protocol, runtime_checkable
 
 from pydantic import BaseModel
 
+from ardea.domain.graph import DiscoveryGraph, EdgeKind, GraphEdge, GraphNode
 from ardea.domain.models import (
     AuthorityStatus,
     Binding,
@@ -147,6 +148,20 @@ class TracePort(Protocol):
     def event(self, name: str, **fields: object) -> None: ...
 
 
+@runtime_checkable
+class GraphPort(Protocol):
+    """Discovery-graph projection (ADR 0003). An in-memory adapter satisfies this,
+    so the pipeline runs and ships output even when no Neo4j is present."""
+
+    def project(self, graph: DiscoveryGraph) -> None: ...
+
+    def neighbors(self, key: str, kind: EdgeKind | None = None) -> list[GraphEdge]: ...
+
+    def chase(self, key: str, *, max_hops: int = 2) -> list[GraphNode]: ...
+
+    def close(self) -> None: ...
+
+
 __all__ = [
     "AuthorityPort",
     "AuthorityVerdict",
@@ -154,9 +169,14 @@ __all__ = [
     "Chunk",
     "CrawlerPort",
     "DiscoveredSource",
+    "DiscoveryGraph",
     "Document",
+    "EdgeKind",
     "EmbeddingPort",
     "ExtractorPort",
+    "GraphEdge",
+    "GraphNode",
+    "GraphPort",
     "LlmPort",
     "LlmUsage",
     "OcrPort",

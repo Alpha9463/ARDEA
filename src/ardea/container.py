@@ -14,6 +14,7 @@ from ardea.adapters.authority import AuthorityGate
 from ardea.adapters.crawler import FixtureCrawler, PlaywrightCrawler
 from ardea.adapters.embed import HashEmbedding, SentenceTransformerEmbedding
 from ardea.adapters.extract import RoutingExtractor
+from ardea.adapters.graph import InMemoryGraph, Neo4jGraph
 from ardea.adapters.llm import StubLlm
 from ardea.adapters.ocr import PaddleOcr, TesseractOcr
 from ardea.adapters.search import SearxngSearch, SeedSearch
@@ -34,6 +35,7 @@ from ardea.ports import (
     CrawlerPort,
     EmbeddingPort,
     ExtractorPort,
+    GraphPort,
     LlmPort,
     OcrPort,
     SearchPort,
@@ -55,6 +57,7 @@ class Container:
     llm: LlmPort
     verifier: VerifierPort
     store: StorePort
+    graph: GraphPort
     trace: TracePort
     model_version: str
     cost_per_mtok: dict[str, float]
@@ -119,6 +122,12 @@ def _build_verifier(settings: Settings) -> VerifierPort:
     return NoopVerifier()
 
 
+def _build_graph(settings: Settings) -> GraphPort:
+    if settings.graph == "neo4j":
+        return Neo4jGraph(settings.neo4j_uri, settings.neo4j_user, settings.neo4j_password)
+    return InMemoryGraph()
+
+
 def build_container(settings: Settings | None = None, *, taxonomy: str | None = None) -> Container:
     settings = settings or get_settings()
     authorities = load_authorities()
@@ -140,6 +149,7 @@ def build_container(settings: Settings | None = None, *, taxonomy: str | None = 
         llm=llm,
         verifier=_build_verifier(settings),
         store=InMemoryStore(),
+        graph=_build_graph(settings),
         trace=NoopTrace(),
         model_version=f"{llm.model_id}+ocr:{settings.ocr}+tax:{registry.profile}",
         cost_per_mtok={
