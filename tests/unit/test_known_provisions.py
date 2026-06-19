@@ -1,10 +1,12 @@
-"""SG known-provisions registry → NEW/KNOWN tagging.
+"""Known-provisions registries → NEW/KNOWN tagging.
 
-Confirms the populated `data/known_provisions/SG.yaml` makes the distinction real:
-a provision in the Round 1 Database tags KNOWN, anything beyond it tags NEW.
+Confirms the populated `data/known_provisions/<C>.yaml` files make the distinction
+real: a provision in the Round 1 Database tags KNOWN, anything beyond it tags NEW.
 """
 
 from __future__ import annotations
+
+import pytest
 
 from ardea.config import load_known_provisions
 from ardea.domain.models import DiscoveryTag
@@ -33,3 +35,54 @@ def test_unlisted_provision_tags_new() -> None:
         idx.classify("SG", "Personal Data Protection (Transfer) Regulations 2021", "Section 9")
         is DiscoveryTag.NEW
     )
+
+
+# One representative KNOWN section per distinct law, so a name-normalization
+# regression in any law is caught (not just the first one).
+_AU_KNOWN = [
+    ("My Health Records Act 2012", "Section 77"),
+    ("Privacy Act 1988", "Section 33D(1)"),
+    ("Data Availability and Transparency Act 2022", "Section 104"),
+    ("Telecommunications (Interception and Access) Act 1979", "Section 187C"),
+    ("Australian Security Intelligence Organisation Act 1979", "Section 25A"),
+]
+_MY_KNOWN = [
+    ("Personal Data Protection Act 2010", "Section 129"),
+    # 12A/12B are deliberately kept: the DB cites them (lowercase "12a"/"12b",
+    # Ind 7.1/7.4) as 2024-amendment PDPA sections; live docs cite them as PDPA.
+    ("Personal Data Protection Act 2010", "Section 12A"),
+    ("Personal Data Protection Act 2010", "Section 12B"),
+    ("Income Tax Act 1967", "Section 82"),
+    ("Services Tax Act 2018", "Section 24"),
+    ("Cyber Security Act 2024", "Section 46"),
+    ("Security Offences (Special Measures) Act 2012", "Section 6(3)"),
+    ("Criminal Procedure Code 2018", "Section 116B"),
+]
+
+
+@pytest.mark.parametrize(("law", "article"), _AU_KNOWN)
+def test_au_known(law: str, article: str) -> None:
+    assert load_known_provisions("AU").classify("AU", law, article) is DiscoveryTag.KNOWN
+
+
+@pytest.mark.parametrize(("law", "article"), _MY_KNOWN)
+def test_my_known(law: str, article: str) -> None:
+    assert load_known_provisions("MY").classify("MY", law, article) is DiscoveryTag.KNOWN
+
+
+def test_misattributed_provisions_are_not_known() -> None:
+    # Regression: sections that the DB attributes to a DIFFERENT act, or that were
+    # decimal-code mis-harvests, must NOT be tagged KNOWN under the wrong law.
+    au = load_known_provisions("AU")
+    assert (
+        au.classify("AU", "Telecommunications (Interception and Access) Act 1979", "Section 317ZH")
+        is DiscoveryTag.NEW  # 317ZH belongs to the Assistance and Access Act 2018
+    )
+    assert (
+        au.classify("AU", "Australian Security Intelligence Organisation Act 1979", "Section 6")
+        is DiscoveryTag.NEW  # s6 belongs to the Identify and Disrupt Act 2021
+    )
+    my = load_known_provisions("MY")
+    # s1/s3 were decimal Code-of-Practice refs (1.1, 3.1) mis-harvested as PDPA sections.
+    assert my.classify("MY", "Personal Data Protection Act 2010", "Section 1") is DiscoveryTag.NEW
+    assert my.classify("MY", "Personal Data Protection Act 2010", "Section 3") is DiscoveryTag.NEW
