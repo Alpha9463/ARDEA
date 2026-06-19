@@ -1,13 +1,42 @@
-# Sample-kit "known" provisions for Singapore.
+# Singapore "known" provisions for NEW/KNOWN tagging.
 #
-# Populate this from the provisions the organizers HIGHLIGHT in the sample kit so
-# ARDEA can tag finds as KNOWN; everything else it surfaces is tagged NEW (worth
-# 20 of the 40 Substantive Accuracy points). Until the exact list is in hand
-# (open item in the plan), leaving `provisions` empty means every find is NEW.
+# These are the article-level provisions the organizers already record for
+# Singapore under Pillars 6 (cross-border data) and 7 (domestic data protection)
+# in the ESCAP-RDTII 2.1 Round 1 Database. ARDEA tags a find KNOWN when it matches
+# an entry here; anything it surfaces beyond this list is tagged NEW — i.e. NEW =
+# genuinely beyond the official database (worth 20 of the 40 Substantive Accuracy
+# points). Matching is on (country, normalized law, normalized article ref), so a
+# benign "Section 26" / "s. 26" / "Art 26" difference still matches.
 #
-# Format — one entry per known provision:
-#   provisions:
-#     - country: SG
-#       law: "Personal Data Protection Act 2012"
-#       article: "Section 26"
-provisions: []
+# Source: ESCAP-RDTII-2.1 Round 1 Database, "Singapore" sheet (Pillars 6 & 7).
+# Only entries with an explicit section are listed; act-level references without a
+# section (e.g. Cybersecurity Act 2018, Telecommunications Act 1999) are omitted
+# because matching is article-level.
+provisions:
+  # Pillar 6 — cross-border data policies
+  - country: SG
+    law: "Personal Data Protection Act 2012"
+    article: "Section 26"           # 6.4 — cross-border transfer limitation
+  - country: SG
+    law: "Companies Act 1967"
+    article: "Section 199"          # 6.2 — accounting records / data localisation
+
+  # Pillar 7 — domestic data protection & privacy
+  - country: SG
+    law: "Personal Data Protection Act 2012"
+    article: "Section 25"           # 7.3 — retention limitation
+  - country: SG
+    law: "Personal Data Protection Act 2012"
+    article: "Section 11(3)"        # 7.4 — accountability (DPO)
+  - country: SG
+    law: "Income Tax Act 1947"
+    article: "Section 67"           # 7.3 — income records retention
+  - country: SG
+    law: "Employment Act 1968"
+    article: "Section 95"           # 7.3 — employment records retention
+  - country: SG
+    law: "Criminal Procedure Code 2010"
+    article: "Section 20"           # 7.5 — lawful access
+  - country: SG
+    law: "Criminal Procedure Code 2010"
+    article: "Section 39"           # 7.5 — lawful access

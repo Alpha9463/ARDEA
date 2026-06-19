@@ -44,7 +44,7 @@ It finishes in well under a second. Expected stdout (verified verbatim):
 
 ```
 ✓ SG · Pillar 6 · taxonomy=guide · model=stub-deterministic-v1+ocr:tesseract+tax:guide
-  rows=5  new_evidence=5  sources=6  cost=$0.0000  (0.00s)
+  rows=5  new_evidence=4  sources=6  cost=$0.0000  (0.00s)
   csv            -> data/outputs/SG_P6/SG_P6.csv
   json           -> data/outputs/SG_P6/SG_P6.json
   discovery_log  -> data/outputs/SG_P6/discovery_log.json
@@ -71,7 +71,9 @@ PDPA (`Section 13 / 26 / 27`, sourced at `…/Act/PDPA2012`) and **two from the
 reference-chased Transfer Regulations** (`Section 9 / 10`, sourced at
 `…/SL/PDPA2012-Transfer-Regs`). Point the panel at the live **`Verbatim Snippet`**
 cell on the Section 26 / **P6-I1** row (it begins `—(1) An organisation shall not
-transfer any personal data…`, tag **NEW**, source `…/Act/PDPA2012`). Read it
+transfer any personal data…`, source `…/Act/PDPA2012`). This row is tagged
+**KNOWN** — it's the cross-border-transfer provision already in the Round 1
+Database — while the two Transfer-Regulations rows are **NEW**. Read the snippet
 straight off the screen — don't paraphrase it; the whole thesis is that the cell
 *is* the source text.
 
@@ -114,16 +116,15 @@ cat data/outputs/SG_P6/cost_estimate.json
 
 Two numbers to land:
 
-- **NEW count** — `new_evidence=5` in stdout / `new_evidence_count` in
+- **NEW count** — `new_evidence=4` in stdout / `new_evidence_count` in
   `SG_P6.json`. A provision is **NEW** if ARDEA surfaced it independently of the
   sample kit. *"NEW evidence beyond the sample kit is **worth 20 of the 40
   Substantive Accuracy points**."* (verbatim figure —
-  `data/known_provisions/SG.yaml:4-5`; `src/ardea/domain/discovery.py:3-5,47-50`.)
-  **Be candid if asked:** the SG "known" registry is intentionally empty today
-  (`data/known_provisions/SG.yaml:13`, an acknowledged open item), so right now
-  *every* find tags NEW. Frame it as *"the NEW/KNOWN machinery is live; we
-  populate the known list from the organizers' sample kit"* — don't imply the
-  current 5/5 is discovery beyond a populated baseline.
+  `data/known_provisions/SG.yaml`; `src/ardea/domain/discovery.py:3-5,47-50`.)
+  The SG "known" registry is populated from the Round 1 Database, so the split is
+  real: **1 KNOWN** (PDPA Section 26, already in the database) + **4 NEW** (the
+  other PDPA sections and the reference-chased Transfer Regs). Say *"NEW means
+  beyond the official database, not just beyond an empty list."*
 - **Cost** — `"usd": 0.0`, with real `input_tokens` / `output_tokens` accounting.
   *"Token + USD accounting per run; the rubric rewards cost-efficiency, and we
   measure it."* (`README.md:44`; `docs/adr/0005-llm-strategy.md:6-8`.)
@@ -206,14 +207,14 @@ bounded frontier crawler: an authority gate whitelists government domains and a
 evidence beyond the seeds (`src/ardea/pipeline/discovery.py`;
 `src/ardea/domain/references.py`). The proof is in this run: the two
 **Transfer-Regulations** rows (`Section 9 / 10`) were reached by chasing a
-citation out of the PDPA — provisions no seed pointed at — and all five rows tag
-**NEW**, making the 20-of-40-points argument concrete
-(`src/ardea/domain/discovery.py:47-50`).
+citation out of the PDPA — provisions no seed pointed at — and they tag **NEW**
+against a populated baseline (PDPA Section 26 tags **KNOWN**), making the
+20-of-40-points argument concrete (`src/ardea/domain/discovery.py:47-50`).
 
-> **Honest framing:** the SG "known" registry is still empty, so *every* find
-> tags NEW (see §3 NEW-count note). The reference-chaser genuinely surfaced the
-> Transfer-Regs beyond the seeds — lead with *that* as the discovery story, not
-> with the raw 5/5 NEW count.
+> **Framing:** the SG "known" registry is populated from the Round 1 Database, so
+> "NEW" means *beyond the official database*. Lead with the reference-chase —
+> ARDEA followed a citation to subsidiary regs the seeds never named — as the
+> discovery story.
 
 ### Beat D — Audit UI (FastAPI backend + React shell)
 
