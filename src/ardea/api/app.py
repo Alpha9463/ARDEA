@@ -45,18 +45,41 @@ def indicators(taxonomy: str = "guide") -> list[dict[str, object]]:
     return [s.model_dump() for s in registry.all()]
 
 
-@app.post("/api/run")
-def run(req: RunRequest) -> PipelineResult:
+def _resolve(req: RunRequest) -> str:
+    """Validate the request and return the canonical economy code (or 422)."""
+    from fastapi import HTTPException
+
     try:
         code = normalize_country(req.country)
     except UnknownCountryError as exc:
-        from fastapi import HTTPException
-
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     if req.pillar not in (6, 7):
-        from fastapi import HTTPException
-
         raise HTTPException(status_code=422, detail="pillar must be 6 or 7")
+    return code
+
+
+@app.post("/api/discover")
+def discover_only(req: RunRequest) -> dict[str, object]:
+    """Fast phase: discover + extract only (no LLM), so the UI can show sources
+    and documents immediately while the slow mapping runs separately."""
+    from ardea.pipeline.discovery import DiscoveryAgent
+
+    code = _resolve(req)
+    container = build_container(get_settings(), taxonomy=req.taxonomy)
+    discovered = DiscoveryAgent(container).run(code, Pillar(req.pillar))
+    sources, documents = discovered.sources, discovered.documents
+    return {
+        "sources": [s.model_dump(mode="json") for s in sources],
+        "documents": [
+            {"title": d.title, "source_url": d.source_url, "binding": d.binding.value}
+            for d in documents
+        ],
+    }
+
+
+@app.post("/api/run")
+def run(req: RunRequest) -> PipelineResult:
+    code = _resolve(req)
     settings = get_settings()
     if req.llm:
         # Live keys (GEMINI_API_KEY / ANTHROPIC_API_KEY) come from the API process env.

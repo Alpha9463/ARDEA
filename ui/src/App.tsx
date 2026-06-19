@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { runPipeline } from "./api";
+import { discoverPhase, runPipeline } from "./api";
 import { PdfAuditView } from "./PdfAuditView";
-import type { DiscoveredSource, OutputRow, PipelineResult, VerifiedMapping } from "./types";
+import type {
+  DiscoverResult,
+  DiscoveredSource,
+  OutputRow,
+  PipelineResult,
+  VerifiedMapping,
+} from "./types";
 
 const COUNTRIES = ["SG", "AU", "MY"];
 const STAGES = ["Discover", "Extract", "Map", "Verify", "Export"] as const;
@@ -114,7 +120,9 @@ export function App() {
   const [country, setCountry] = useState("SG");
   const [pillar, setPillar] = useState(6);
   const [result, setResult] = useState<PipelineResult | null>(null);
-  const [busy, setBusy] = useState(false); // calling the API
+  const [discover, setDiscover] = useState<DiscoverResult | null>(null);
+  const [busy, setBusy] = useState(false); // phase-1 (discover) API call in flight
+  const [thinking, setThinking] = useState(false); // waiting on the model at the Map stage
   const [stage, setStage] = useState(-1); // -1 idle · 0..4 the active pipeline stage
   const [shownSources, setShownSources] = useState(0);
   const [shownMappings, setShownMappings] = useState(0);
@@ -127,47 +135,67 @@ export function App() {
 
   // Follow the run: keep the newest revealed step in view as it appears.
   useEffect(() => {
-    if (stage >= 0) endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [stage, shownSources, shownMappings]);
+    if (stage >= 0 || thinking) endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [stage, shownSources, shownMappings, thinking]);
 
   async function onRun() {
     setError(null);
     setResult(null);
+    setDiscover(null);
     setShownSources(0);
     setShownMappings(0);
+    setThinking(false);
     setStage(-1);
+
+    // Phase 1 — discover + extract (fast, no LLM).
     setBusy(true);
-    let res: PipelineResult;
+    let disc: DiscoverResult;
     try {
-      res = await runPipeline(country, pillar, engine === "live" ? "gemini" : "stub");
+      disc = await discoverPhase(country, pillar);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setBusy(false);
       return;
     }
-    setResult(res);
+    setDiscover(disc);
+
+    // Phase 2 — kick the mapping (full run) off in the background while we animate
+    // Discover + Extract; we await it at the Map stage.
+    const runPromise = runPipeline(country, pillar, engine === "live" ? "gemini" : "stub");
+    runPromise.catch(() => undefined); // avoid an unhandled rejection; re-awaited below
     setBusy(false);
 
-    // Deliberately paced so each step is readable on stage.
     // 0 · Discover: stream the gated sources in
     setStage(0);
-    for (let i = 1; i <= res.sources.length; i++) {
+    for (let i = 1; i <= disc.sources.length; i++) {
       setShownSources(i);
       await sleep(450);
     }
-    await sleep(900);
+    await sleep(700);
 
     // 1 · Extract: fetch + chunk the binding sources
     setStage(1);
-    await sleep(1700);
+    await sleep(1500);
 
-    // 2 · Map: the model maps each provision to an indicator
+    // 2 · Map: wait for the model (shows "thinking" until it returns)
     setStage(2);
+    setThinking(true);
+    let res: PipelineResult;
+    try {
+      res = await runPromise;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      setThinking(false);
+      setStage(-1);
+      return;
+    }
+    setThinking(false);
+    setResult(res);
     for (let i = 1; i <= res.verified.length; i++) {
       setShownMappings(i);
       await sleep(620);
     }
-    await sleep(800);
+    await sleep(700);
 
     // 3 · Verify: the verbatim check flips each card to its verdict
     setStage(3);
@@ -177,7 +205,6 @@ export function App() {
     setStage(4);
   }
 
-  const docs = result?.cost.documents ?? 0;
   const reviewN = result?.verified.filter((v) => v.status === "review").length ?? 0;
   const rejectedN = result?.verified.filter((v) => v.status === "rejected").length ?? 0;
 
@@ -354,14 +381,14 @@ export function App() {
           )}
 
           {/* 0 · Discover */}
-          {result && stage >= 0 && shownSources > 0 && (
+          {discover && stage >= 0 && shownSources > 0 && (
             <section className="panel">
               <h2>
                 <span className="num">1</span> Discover{" "}
                 <span className="hint">seed + crawl + reference-chase, gated to authoritative gov sources</span>
               </h2>
               <div className="sources">
-                {result.sources.slice(0, shownSources).map((s, i) => (
+                {discover.sources.slice(0, shownSources).map((s, i) => (
                   <SourceCard key={i} s={s} />
                 ))}
               </div>
@@ -369,42 +396,62 @@ export function App() {
           )}
 
           {/* 1 · Extract */}
-          {result && stage >= 1 && (
+          {discover && stage >= 1 && (
             <section className="panel">
               <h2>
                 <span className="num">2</span> Extract{" "}
                 <span className="hint">fetch → type-route (HTML / PDF / OCR) → chunk at article boundaries</span>
               </h2>
               <div className="extract-line">
-                📄 <b>{docs}</b> binding document{docs === 1 ? "" : "s"} fetched and chunked into{" "}
-                <b>{result.verified.length}</b> candidate provisions. Guidance &amp; quarantined sources
-                are kept for context but never mapped.
+                📄 <b>{discover.documents.length}</b> binding document
+                {discover.documents.length === 1 ? "" : "s"} fetched and chunked at article boundaries.
+                Guidance &amp; quarantined sources are kept for context but never mapped.
               </div>
             </section>
           )}
 
           {/* 2 · Map  &  3 · Verify (same cards; the verdict appears at Verify) */}
-          {result && stage >= 2 && shownMappings > 0 && (
+          {stage >= 2 && (
             <section className="panel">
               <h2>
                 <span className="num">{stage >= 3 ? "3" : "2"}</span> {stage >= 3 ? "Verify" : "Map"}{" "}
                 <span className="hint">
                   {stage >= 3
                     ? "deterministic verbatim string-match; a citation that isn’t in the source is rejected"
-                    : "schema-constrained LLM maps each provision to an indicator"}
+                    : "schema-constrained model maps each provision to an indicator"}
                 </span>
               </h2>
-              {stage >= 3 && (
-                <div className="extract-line verify-line">
-                  🔒 <b>{result.verified.length}</b> citations checked against the source text ·{" "}
-                  <b>{reviewN}</b> queued for review · <b>{rejectedN}</b> rejected. No paraphrase survives.
+              {thinking && (
+                <div className="thinking">
+                  <span className="spinner" />
+                  <span>
+                    {engine === "live"
+                      ? "The model is reading the provisions and mapping them to indicators"
+                      : "Mapping provisions to indicators"}
+                    <span className="dots">
+                      <i>.</i>
+                      <i>.</i>
+                      <i>.</i>
+                    </span>
+                  </span>
                 </div>
               )}
-              <div className="mappings">
-                {result.verified.slice(0, shownMappings).map((v, i) => (
-                  <MappingCard key={i} v={v} verified={stage >= 3} />
-                ))}
-              </div>
+              {!thinking && result && (
+                <>
+                  {stage >= 3 && (
+                    <div className="extract-line verify-line">
+                      🔒 <b>{result.verified.length}</b> citations checked against the source text ·{" "}
+                      <b>{reviewN}</b> queued for review · <b>{rejectedN}</b> rejected. No paraphrase
+                      survives.
+                    </div>
+                  )}
+                  <div className="mappings">
+                    {result.verified.slice(0, shownMappings).map((v, i) => (
+                      <MappingCard key={i} v={v} verified={stage >= 3} />
+                    ))}
+                  </div>
+                </>
+              )}
             </section>
           )}
 

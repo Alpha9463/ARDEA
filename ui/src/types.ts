@@ -55,6 +55,11 @@ export interface VerifiedMapping {
   notes: string;
 }
 
+export interface DiscoverResult {
+  sources: DiscoveredSource[];
+  documents: { title: string; source_url: string; binding: string }[];
+}
+
 export interface PipelineResult {
   country: string;
   pillar: number;
