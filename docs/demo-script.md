@@ -96,12 +96,15 @@ shape of the discovery:
 
 - **3 seeds** — `sso.agc.gov.sg` (`binding`, **gets mapped**); `www.pdpc.gov.sg`,
   `www.csa.gov.sg` (`guidance` → context, **never cited as authority**).
-- **2 reference-chased binding laws** (`discovered_via: reference_chase`) — the
-  PDPA Act and the **Transfer Regulations** the engine reached by following
-  in-text citations. This is the autonomous reference-chaser surfacing NEW
-  evidence beyond the seeds.
-- **1 quarantined** non-government link (`www.notgov-example.com`,
-  `authority_status: quarantined`) — gated out **before fetch**.
+- **1 crawl** (`discovered_via: crawl`) — the **PDPA Act**, reached by navigating
+  a link on the SSO portal index.
+- **1 reference-chase** (`discovered_via: reference_chase`) — the **Transfer
+  Regulations**, reached by following an in-text citation *out of the PDPA's own
+  text*. This is the autonomous reference-chaser surfacing evidence beyond the
+  seeds.
+- **1 quarantined** non-government link (`www.notgov-example.com`, found on the
+  portal so `discovered_via: crawl`, then `authority_status: quarantined`) —
+  gated out **before fetch**.
 
 Say: *"Only binding primary law is mapped; guidance is retained but never cited;
 non-government domains are quarantined before we ever fetch them — and the engine

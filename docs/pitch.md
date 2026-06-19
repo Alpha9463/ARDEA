@@ -180,7 +180,7 @@ Honest accounting of what is **shipped on `main`** versus **next**.
 
 ### Next
 
-Per the architecture roadmap ([`docs/architecture.md`](architecture.md)): widen the SG×P6 slice to **AU/MY + Pillar 7** (including their known-provision registries); land the **OCR scanned-PDF demo**; wire the graph's **REFERENCES** edges from the reference-chaser + the runner projection hook; **Zone-3 scoring** refinement; then **eval hardening**. A known small follow-up: the `discovered_via` provenance tags the portal→Act navigation as `reference_chase` rather than `crawl` (anchor label re-detected as a reference), which the exported `Notes` column reflects.
+Per the architecture roadmap ([`docs/architecture.md`](architecture.md)): widen the SG×P6 slice to **AU/MY + Pillar 7** (including their known-provision registries); land the **OCR scanned-PDF demo**; wire the graph's **REFERENCES** edges from the reference-chaser + the runner projection hook; **Zone-3 scoring** refinement; then **eval hardening**.
 
 ---
 
