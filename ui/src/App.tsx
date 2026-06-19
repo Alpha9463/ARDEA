@@ -139,7 +139,7 @@ export function App() {
     setBusy(true);
     let res: PipelineResult;
     try {
-      res = await runPipeline(country, pillar, engine === "live" ? "deepseek" : "stub");
+      res = await runPipeline(country, pillar, engine === "live" ? "gemini" : "stub");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setBusy(false);
@@ -229,9 +229,9 @@ export function App() {
               className={`seg-btn${engine === "live" ? " on" : ""}`}
               onClick={() => setEngine("live")}
               disabled={running}
-              title="Real LLM (DeepSeek / Claude) — requires an API key on the server"
+              title="Real model — Google Gemini (requires GEMINI_API_KEY on the server)"
             >
-              AI
+              AI · Gemini
             </button>
           </div>
         </label>

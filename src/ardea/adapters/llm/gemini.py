@@ -1,0 +1,71 @@
+"""Google Gemini LLM adapter.
+
+Uses the google-genai SDK with schema-constrained JSON output
+(``response_mime_type=application/json`` + ``response_schema``), so the model
+returns schema-valid indicator mappings. The quoted verbatim excerpt is still
+re-verified deterministically downstream, so a hallucinated citation is rejected
+regardless of the provider. Lazy import (extra: ``gemini``).
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Any, cast
+
+from pydantic import BaseModel
+
+from ardea.ports import LlmUsage
+
+
+class GeminiLlm:
+    """LlmPort backed by Google Gemini (e.g. gemini-2.0-flash / -pro)."""
+
+    def __init__(
+        self,
+        *,
+        model: str,
+        api_key: str | None = None,
+        max_tokens: int = 2048,
+        temperature: float = 0.0,
+    ):
+        self._model = model
+        self._api_key = api_key
+        self._max_tokens = max_tokens
+        self._temperature = temperature
+        self._client: Any = None
+
+    @property
+    def model_id(self) -> str:
+        return self._model
+
+    def _client_(self) -> Any:
+        if self._client is None:
+            from google import genai  # lazy (extra: gemini)
+
+            self._client = genai.Client(api_key=self._api_key)
+        return self._client
+
+    def structured_generate(
+        self, *, system: str, prompt: str, schema: type[BaseModel]
+    ) -> tuple[dict[str, object], LlmUsage]:
+        from google.genai import types  # lazy
+
+        resp = self._client_().models.generate_content(
+            model=self._model,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                system_instruction=system,
+                response_mime_type="application/json",
+                response_schema=schema,
+                max_output_tokens=self._max_tokens,
+                temperature=self._temperature,
+            ),
+        )
+        payload = cast("dict[str, object]", json.loads(resp.text or "{}"))
+        um = getattr(resp, "usage_metadata", None)
+        usage = LlmUsage(
+            input_tokens=getattr(um, "prompt_token_count", 0) or 0,
+            output_tokens=getattr(um, "candidates_token_count", 0) or 0,
+            model=self._model,
+        )
+        return payload, usage

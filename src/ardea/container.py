@@ -98,9 +98,19 @@ def _build_llm(settings: Settings, models_cfg: dict[str, Any]) -> LlmPort:
             temperature=float(profile.get("temperature", 0.0)),
         )
 
+    if adapter == "gemini":
+        from ardea.adapters.llm.gemini import GeminiLlm
+
+        return GeminiLlm(
+            model=settings.llm_model or profile.get("model", "gemini-2.0-flash"),
+            api_key=settings.google_api_key,
+            max_tokens=int(profile.get("max_tokens", 2048)),
+            temperature=float(profile.get("temperature", 0.0)),
+        )
+
     raise NotImplementedError(
         f"LLM adapter {adapter!r} (profile {settings.llm!r}) is not wired yet. "
-        "Use 'stub', 'deepseek', or 'anthropic'."
+        "Use 'stub', 'deepseek', 'anthropic', or 'gemini'."
     )
 
 
