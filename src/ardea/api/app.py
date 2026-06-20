@@ -20,7 +20,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from ardea import __version__
-from ardea.config import find_repo_root, get_settings, load_indicator_registry
+from ardea.config import Settings, find_repo_root, get_settings, load_indicator_registry
 from ardea.container import build_container
 from ardea.domain.countries import UnknownCountryError, normalize_country
 from ardea.domain.models import Document, Pillar, PipelineResult
@@ -40,6 +40,16 @@ class RunRequest(BaseModel):
     pillar: int = 6
     taxonomy: str | None = None
     llm: str | None = None  # override the LLM profile, e.g. "stub" (offline) or "deepseek" (live)
+    crawler: str | None = None  # override the crawler: "fixture" (offline) or "playwright" (live)
+
+
+def _settings_for(req: RunRequest) -> Settings:
+    """Per-request settings: apply the UI's engine (llm) and source (crawler)
+    overrides on top of the process defaults, so the toggles work without a
+    server restart. Live keys (GEMINI_API_KEY, etc.) come from the API env."""
+    settings = get_settings()
+    overrides = {k: v for k, v in (("llm", req.llm), ("crawler", req.crawler)) if v}
+    return settings.model_copy(update=overrides) if overrides else settings
 
 
 @app.get("/api/health")
@@ -128,7 +138,7 @@ def discover_only(req: RunRequest) -> dict[str, object]:
     from ardea.pipeline.discovery import DiscoveryAgent
 
     code = _resolve(req)
-    container = build_container(get_settings(), taxonomy=req.taxonomy)
+    container = build_container(_settings_for(req), taxonomy=req.taxonomy)
     discovered = DiscoveryAgent(container).run(code, Pillar(req.pillar))
     sources, documents = discovered.sources, discovered.documents
     return {
@@ -158,14 +168,19 @@ def source(url: str) -> Response:
 
 @app.get("/api/run/stream")
 async def run_stream(
-    country: str, pillar: int = 6, taxonomy: str | None = None, llm: str | None = None
+    country: str,
+    pillar: int = 6,
+    taxonomy: str | None = None,
+    llm: str | None = None,
+    crawler: str | None = None,
 ) -> StreamingResponse:
     """Server-Sent Events: stream a full pipeline run so the UI shows the crawl as
     it happens. Each gated source, extracted document and verified mapping is
     pushed the moment discovery/mapping produces it; a final ``result`` event
     carries the complete PipelineResult, then a ``done`` event closes the stream.
     """
-    code = _resolve(RunRequest(country=country, pillar=pillar, taxonomy=taxonomy, llm=llm))
+    req = RunRequest(country=country, pillar=pillar, taxonomy=taxonomy, llm=llm, crawler=crawler)
+    code = _resolve(req)
     events: queue.Queue[object] = queue.Queue()
     done = object()
 
@@ -175,10 +190,7 @@ async def run_stream(
 
     def worker() -> None:
         try:
-            settings = get_settings()
-            if llm:
-                settings = settings.model_copy(update={"llm": llm})
-            container = build_container(settings, taxonomy=taxonomy)
+            container = build_container(_settings_for(req), taxonomy=taxonomy)
             container.trace = _StreamTrace()
             result = run_pipeline(container, code, Pillar(pillar))
             events.put({"type": "result", "result": json.loads(result.model_dump_json())})
@@ -208,12 +220,8 @@ async def run_stream(
 @app.post("/api/run")
 def run(req: RunRequest) -> PipelineResult:
     code = _resolve(req)
-    settings = get_settings()
-    if req.llm:
-        # Live keys (GEMINI_API_KEY / ANTHROPIC_API_KEY) come from the API process env.
-        settings = settings.model_copy(update={"llm": req.llm})
     try:
-        container = build_container(settings, taxonomy=req.taxonomy)
+        container = build_container(_settings_for(req), taxonomy=req.taxonomy)
         return run_pipeline(container, code, Pillar(req.pillar))
     except Exception as exc:  # surface live-adapter errors (bad key/model/etc.) to the UI
         raise HTTPException(status_code=502, detail=f"{type(exc).__name__}: {exc}") from exc

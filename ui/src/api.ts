@@ -7,11 +7,13 @@ export function streamRun(
   country: string,
   pillar: number,
   llm: string | undefined,
+  crawler: string | undefined,
   onEvent: (ev: StreamEvent) => void,
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     const params = new URLSearchParams({ country, pillar: String(pillar) });
     if (llm) params.set("llm", llm);
+    if (crawler) params.set("crawler", crawler);
     const es = new EventSource(`/api/run/stream?${params.toString()}`);
     let settled = false;
     const finish = (err?: Error) => {

@@ -69,3 +69,13 @@ def test_run_stream_emits_live_events_then_result() -> None:
     assert "mapping.verified" in types
     result = next(e["result"] for e in events if e["type"] == "result")
     assert result["rows"]  # the final event carries the complete PipelineResult
+
+
+def test_run_accepts_source_crawler_override() -> None:
+    # the UI's Offline/Live toggle sends crawler=fixture|playwright per request;
+    # fixture (offline) must work without touching the network.
+    r = client.post(
+        "/api/run", json={"country": "SG", "pillar": 6, "llm": "stub", "crawler": "fixture"}
+    )
+    assert r.status_code == 200
+    assert r.json()["rows"]

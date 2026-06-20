@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
-import { getConfig, getGold, streamRun } from "./api";
+import { getGold, streamRun } from "./api";
 import { HtmlAuditView } from "./HtmlAuditView";
 import { OcrView } from "./OcrView";
 import { PdfAuditView } from "./PdfAuditView";
@@ -10,7 +10,6 @@ import type {
   GoldResult,
   OutputRow,
   PipelineResult,
-  RunConfig,
   StreamEvent,
   VerifiedMapping,
 } from "./types";
@@ -189,20 +188,13 @@ export function App() {
   const [ocrDoc, setOcrDoc] = useState<ExtractedDoc | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [engine, setEngine] = useState<"stub" | "live">("stub");
-  const [config, setConfig] = useState<RunConfig | null>(null);
+  const [source, setSource] = useState<"offline" | "live">("offline");
   const [gold, setGold] = useState<GoldResult | null>(null);
   const [openRow, setOpenRow] = useState<number | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
   const running = busy || (stage >= 0 && stage < 4);
-  const live = config?.crawler === "playwright";
-
-  // Backend wiring (offline fixtures vs live crawl, gold availability) for the badges.
-  useEffect(() => {
-    getConfig()
-      .then(setConfig)
-      .catch(() => undefined);
-  }, []);
+  const live = source === "live";
 
   // Follow the run: keep the newest revealed step in view as it appears.
   useEffect(() => {
@@ -258,7 +250,13 @@ export function App() {
     }
 
     try {
-      await streamRun(country, pillar, engine === "live" ? "gemini" : "stub", onEvent);
+      await streamRun(
+        country,
+        pillar,
+        engine === "live" ? "gemini" : "stub",
+        source === "live" ? "playwright" : "fixture",
+        onEvent,
+      );
     } catch (e) {
       setBusy(false);
       setThinking(false);
@@ -316,13 +314,9 @@ export function App() {
           <h1>ARDEA</h1>
           <span
             className={`badge-offline${live ? " live" : ""}`}
-            title={
-              config
-                ? `crawler: ${config.crawler} · search: ${config.search} · mapper: ${engine === "live" ? config.llm_default : "stub"}`
-                : ""
-            }
+            title={`source: ${live ? "live crawl (real gov portals)" : "offline fixtures"} · mapper: ${engine === "live" ? "AI" : "stub"}`}
           >
-            {config ? (live ? "● live crawl" : "offline fixtures") : "…"}
+            {live ? "● live crawl" : "offline fixtures · $0.00"}
           </span>
         </div>
         <p className="tagline">Autonomous Regulatory Discovery &amp; Evidence Analyser</p>
@@ -350,6 +344,27 @@ export function App() {
             <option value={6}>Pillar 6: Cross-border data</option>
             <option value={7}>Pillar 7: Domestic data protection</option>
           </select>
+        </label>
+        <label className="field">
+          <span className="lab">Source</span>
+          <div className="seg">
+            <button
+              className={`seg-btn${source === "offline" ? " on" : ""}`}
+              onClick={() => setSource("offline")}
+              disabled={running}
+              title="Bundled fixtures — instant, fully offline, $0.00"
+            >
+              Offline
+            </button>
+            <button
+              className={`seg-btn${source === "live" ? " on" : ""}`}
+              onClick={() => setSource("live")}
+              disabled={running}
+              title="Crawl the real SG/AU/MY government portals live (needs Playwright on the server)"
+            >
+              Live
+            </button>
+          </div>
         </label>
         <label className="field">
           <span className="lab">Engine</span>
