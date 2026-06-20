@@ -33,7 +33,7 @@ jobs:
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
 
       - name: Install (dev + light extras)
-        run: uv pip install -e ".[dev,eval]"
+        run: uv pip install -e ".[dev,eval,api]"
 
       - name: Ruff lint
         run: ruff check src tests eval

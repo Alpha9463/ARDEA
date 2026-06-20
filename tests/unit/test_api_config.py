@@ -7,9 +7,13 @@ fields (issue #17) that the per-row detail panel surfaces.
 
 from __future__ import annotations
 
-from fastapi.testclient import TestClient
+import pytest
 
-from ardea.api.app import app
+pytest.importorskip("fastapi")  # the API surface needs the `api` extra; skip if absent
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from ardea.api.app import app  # noqa: E402
 
 client = TestClient(app)
 
