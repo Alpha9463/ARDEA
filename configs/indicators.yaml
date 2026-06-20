@@ -40,8 +40,11 @@ profiles:
               Measures applied to GOVERNMENT data are NOT scored — the indicator
               targets commercial transactions. Personal-data and horizontal
               (cross-sector) measures score higher than non-personal / sectoral.
-            keywords: [prohibit transfer, shall not transfer, ban, local processing,
-                       process locally, processed in, data localisation]
+            # Tightened against real drafting: "processed in" matched "processed in
+            # accordance with"; bare "ban" matched "urban" etc. Cover the "must not
+            # transfer" variant (Singapore PDPA) alongside "shall not transfer".
+            keywords: [prohibit transfer, shall not transfer, must not transfer, ban on transfer,
+                       local processing, process locally, must be processed in, data localisation]
             scoring:
               "1": "Ban and/or local processing covers personal data OR applies horizontally across sectors; or two+ requirements on non-personal/specific data or across multiple economies."
               "0.5": "Ban/local-processing applies to non-personal data, a specific data set, or a single economy."
@@ -100,8 +103,12 @@ profiles:
               consent, controller assessment, or government approval — that must be
               satisfied before data may be transferred.
             scope_notes: "Differentiated by type of data and scope, NOT by deciding entity. Government data not listed."
-            keywords: [consent, adequate protection, comparable standard, adequacy,
-                       binding corporate rules, standard contractual clauses, prior authorisation,
+            # "consent" alone is too broad (it appears in most data-protection
+            # sections); P6-I4 is cross-border conditional flow, so require a
+            # transfer-specific consent phrase plus the adequacy/SCC/BCR signals.
+            keywords: [consent to the transfer, consents to the transfer, adequate protection,
+                       comparable standard, adequacy, binding corporate rules,
+                       standard contractual clauses, prior authorisation,
                        cross-border transfer subject to]
             scoring:
               "1": "Regime covers personal data (any scope) OR applies horizontally across all sectors."
