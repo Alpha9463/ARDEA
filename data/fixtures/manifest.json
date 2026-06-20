@@ -38,5 +38,10 @@
     "file": "my_pdpa_2010.html",
     "content_type": "text/html",
     "note": "PDPA 2010 (Act 709) — s129 cross-border transfer ('shall not transfer ... outside Malaysia')."
+  },
+  "https://lom.agc.gov.my/akta/PUA-335-2013": {
+    "file": "my_pdpa_regulations_2013.html",
+    "content_type": "text/html",
+    "note": "Personal Data Protection Regulations 2013 (P.U.(A) 335/2013) — subsidiary legislation reached by reference-chasing from the PDPA; NEW evidence (security policy + retention) beyond the Round 1 Database."
   }
 }
