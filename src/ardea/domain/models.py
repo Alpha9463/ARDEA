@@ -97,6 +97,10 @@ class Document(BaseModel):
     language: str = "en"
     discovered_via: str = "seed"  # seed | searxng | crawl | reference_chase
     retrieved_at: datetime = Field(default_factory=_utcnow)
+    # HTML deep-link map: section number ("26", "16C") -> the id of the element
+    # that introduces it, so an HTML citation resolves to "path#id" (issue #18).
+    # Empty for non-HTML sources, which locate by page number instead.
+    anchors: dict[str, str] = Field(default_factory=dict)
 
 
 class Chunk(BaseModel):

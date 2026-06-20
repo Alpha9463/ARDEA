@@ -98,3 +98,15 @@ def test_scanned_source_skipped_when_ocr_unavailable() -> None:
     assert result.rows, "the HTML provisions should still map"
     assert not any(r.source_url.endswith(".pdf") for r in result.rows)
     assert any((s.quarantine_reason or "").startswith("extract_failed") for s in result.sources)
+
+
+@pytest.mark.integration
+def test_html_rows_carry_anchored_location_reference() -> None:
+    """Issue #18: HTML provisions deep-link to the cited clause (path#anchor)."""
+    container = build_container(get_settings())
+    result = run_pipeline(container, "SG", Pillar.CROSS_BORDER)
+
+    html_rows = [r for r in result.rows if not r.source_url.endswith(".pdf")]
+    assert html_rows, "expected HTML-sourced provisions"
+    s26 = next(r for r in html_rows if r.article_section == "Section 26")
+    assert s26.location_reference == "/Act/PDPA2012#pr26"
