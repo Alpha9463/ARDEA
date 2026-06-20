@@ -98,21 +98,43 @@ class PlaywrightCrawler:
             raise PermissionError(f"robots.txt disallows fetching: {url}")
         self._throttle(urlparse(url).netloc.lower())
         if url.lower().endswith(".pdf"):
-            import httpx
+            return self._fetch_pdf(url)
+        # Server-side fetch first: government legislation text endpoints are
+        # server-rendered, so a plain GET is both faster and more complete than a
+        # headless browser (the browser actually under-fetched legislation.gov.au's
+        # /text). Fall back to a real browser only when the GET fails (blocked UA,
+        # JS-gated content, etc.).
+        try:
+            return self._fetch_http(url)
+        except Exception:
+            return self._fetch_browser(url)
 
-            headers = {"User-Agent": self.user_agent}
-            with httpx.Client(timeout=30.0, follow_redirects=True, headers=headers) as client:
-                resp = client.get(url)
-                resp.raise_for_status()
-                return RawContent(url=url, content_type="application/pdf", data=resp.content)
+    def _fetch_pdf(self, url: str) -> RawContent:
+        import httpx
 
+        headers = {"User-Agent": self.user_agent}
+        with httpx.Client(timeout=30.0, follow_redirects=True, headers=headers) as client:
+            resp = client.get(url)
+            resp.raise_for_status()
+            return RawContent(url=url, content_type="application/pdf", data=resp.content)
+
+    def _fetch_http(self, url: str) -> RawContent:
+        import httpx
+
+        headers = {"User-Agent": self.user_agent}
+        with httpx.Client(timeout=30.0, follow_redirects=True, headers=headers) as client:
+            resp = client.get(url)
+            resp.raise_for_status()
+        return RawContent(url=url, content_type="text/html", text=resp.text)
+
+    def _fetch_browser(self, url: str) -> RawContent:
         from playwright.sync_api import sync_playwright  # lazy (extra: crawl)
 
         with sync_playwright() as pw:
             browser = pw.chromium.launch(headless=True)
             context = browser.new_context(user_agent=self.user_agent)
             page = context.new_page()
-            page.goto(url, wait_until="networkidle", timeout=self.timeout_ms)
+            page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
             html = page.content()
             browser.close()
         return RawContent(url=url, content_type="text/html", text=html)

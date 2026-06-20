@@ -45,6 +45,26 @@ _LAW_WORD_RE = re.compile(
 _LAW_PATH_HINTS = ("/act/", "/sl/", "/ld/", "/acts/", "/legislation/", "/details/")
 _SKIP_SCHEMES = ("mailto:", "javascript:", "tel:")
 
+# legislation.gov.au registration IDs, e.g. /C2004A03712/latest .
+_FRL_LANDING_RE = re.compile(r"^(/[A-Z]\d{4}[A-Z]\d+/latest)/?$")
+
+
+def text_endpoints(url: str) -> list[str]:
+    """Full-text endpoints for portals whose landing page is a JS shell.
+
+    legislation.gov.au serves the rendered Act text at ``<landing>/text``, not on
+    the SPA landing page, so a live crawl that only sees the landing HTML gets
+    portal chrome. Surfacing the ``/text`` URL lets discovery reach the actual
+    provisions. Offline this resolves to a URL with no fixture (skipped cleanly),
+    so the fixtures are unaffected.
+    """
+    parsed = urlparse(url)
+    if parsed.netloc.endswith("legislation.gov.au"):
+        match = _FRL_LANDING_RE.match(parsed.path)
+        if match:
+            return [f"{parsed.scheme}://{parsed.netloc}{match.group(1)}/text"]
+    return []
+
 
 @dataclass
 class DiscoveryResult:
@@ -109,6 +129,12 @@ class DiscoveryAgent:
                 return
             enqueued.add(url)
             frontier.append((url, depth, via))
+            # Also reach the portal's full-text endpoint (e.g. legislation.gov.au
+            # serves the Act text at <landing>/text, not on the SPA landing page).
+            for variant in text_endpoints(url):
+                if variant not in visited and variant not in enqueued:
+                    enqueued.add(variant)
+                    frontier.append((variant, depth, via))
 
         for seed in self.c.search.seeds(country):
             enqueue(seed.url, 0, "seed")

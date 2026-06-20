@@ -52,3 +52,42 @@ def test_no_headers_falls_back_to_whole() -> None:
     chunks = ArticleBoundaryChunker().chunk(doc)
     assert len(chunks) == 1
     assert chunks[0].article_ref == "(document)"
+
+
+def _au_doc(text: str) -> Document:
+    return Document(
+        id="au",
+        country="AU",
+        source_url="https://www.legislation.gov.au/C2004A03712/latest/text",
+        doc_type=DocumentType.HTML,
+        text=text,
+        binding=Binding.BINDING,
+    )
+
+
+def test_chunker_segments_australian_section_headings() -> None:
+    # legislation.gov.au writes sections as "12A Title" (no period); the chunker
+    # must split on the number + Title-cased heading, not just the SG "26.—(1)" form.
+    refs = [
+        c.article_ref
+        for c in ArticleBoundaryChunker().chunk(
+            _au_doc(
+                "12A Act not to apply in relation to State banking or insurance matters here.\n"
+                "33D Commissioner may direct an agency to give a privacy impact assessment now.\n"
+            )
+        )
+    ]
+    assert "Section 12A" in refs and "Section 33D" in refs
+
+
+def test_chunker_ignores_dates_and_non_headings() -> None:
+    # the month-name guard + the 1-3 digit cap keep it off "20 December" and years.
+    refs = [
+        c.article_ref
+        for c in ArticleBoundaryChunker().chunk(
+            _au_doc(
+                "20 December 2023 the amending Act commenced and applied for years thereafter.\n"
+            )
+        )
+    ]
+    assert refs == ["(document)"]  # no spurious "Section 20" from a date
