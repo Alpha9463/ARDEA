@@ -53,21 +53,32 @@ def test_ocr_cer_gate_downgrades_confident_mapping_on_poor_scan() -> None:
     spec = container.registry.regulatory_for_pillar(Pillar.CROSS_BORDER)[0]
     text = "26. An organisation shall not transfer personal data overseas without consent."
     chunk = Chunk(
-        id="c", document_id="d", article_ref="Section 26",
-        text=text, char_start=0, char_end=len(text),
+        id="c",
+        document_id="d",
+        article_ref="Section 26",
+        text=text,
+        char_start=0,
+        char_end=len(text),
     )
     prov = SimpleNamespace(
         verbatim_excerpt="shall not transfer personal data overseas",
         mapping_rationale="cross-border transfer restriction",
-        conflict_detected=False, reasoning_trace="", confidence=0.95,
+        conflict_detected=False,
+        reasoning_trace="",
+        confidence=0.95,
     )
     known = KnownProvisionIndex()
 
     def _doc(cer: float, did: str) -> Document:
         return Document(
-            id=did, country="SG", source_url="https://sso.agc.gov.sg/scan.pdf",
-            doc_type=DocumentType.PDF_SCANNED, title="Scanned Regs",
-            text=text, page_count=1, ocr_cer=cer,
+            id=did,
+            country="SG",
+            source_url="https://sso.agc.gov.sg/scan.pdf",
+            doc_type=DocumentType.PDF_SCANNED,
+            title="Scanned Regs",
+            text=text,
+            page_count=1,
+            ocr_cer=cer,
         )
 
     clean = _verify_and_route(container, _doc(0.01, "d1"), chunk, prov, spec, "SG", known)

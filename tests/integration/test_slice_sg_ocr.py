@@ -68,8 +68,7 @@ def test_scanned_pdf_flows_through_ocr_to_verbatim_citation() -> None:
     vms = [
         v
         for v in result.verified
-        if v.mapping.source_span
-        and v.mapping.source_span.verbatim_excerpt == row.verbatim_snippet
+        if v.mapping.source_span and v.mapping.source_span.verbatim_excerpt == row.verbatim_snippet
     ]
     assert vms
     for vm in vms:

@@ -149,10 +149,15 @@ class DiscoveryAgent:
                 continue
 
             pages += 1
-            document = self.c.extractor.extract(raw, country)
-            document.binding = verdict.binding
-            document.discovered_via = via
-            chunks = self.c.extractor.chunk(document)
+            try:
+                document = self.c.extractor.extract(raw, country)
+                document.binding = verdict.binding
+                document.discovered_via = via
+                chunks = self.c.extractor.chunk(document)
+            except Exception as exc:  # unparseable doc (e.g. a scan but no OCR backend) — skip
+                source.quarantine_reason = f"extract_failed:{type(exc).__name__}"
+                self.c.trace.event("discovery.extract_failed", url=url, error=str(exc))
+                continue
             is_legal = any(ch.article_ref != "(document)" for ch in chunks)
             relevant = self._is_relevant(document.text, keywords)
 

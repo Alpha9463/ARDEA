@@ -76,3 +76,25 @@ def test_cli_runs_offline(tmp_path: Path) -> None:
     )
     assert result.exit_code == 0, result.output
     assert (tmp_path / "SG_P6" / "SG_P6.csv").exists()
+
+
+@pytest.mark.integration
+def test_scanned_source_skipped_when_ocr_unavailable() -> None:
+    """A scanned PDF in the corpus must never crash a machine without an OCR
+    backend: discovery skips the unprocessable document and the run proceeds.
+
+    Simulates the offline CI profile (no ocr/extract extras) by making the OCR
+    engine raise the way a missing dependency would.
+    """
+    container = build_container(get_settings())
+
+    class _NoOcr:
+        def ocr(self, data: bytes) -> tuple[str, float]:
+            raise ImportError("No module named 'pytesseract'")
+
+    container.extractor._ocr = _NoOcr()
+    result = run_pipeline(container, "SG", Pillar.CROSS_BORDER)
+
+    assert result.rows, "the HTML provisions should still map"
+    assert not any(r.source_url.endswith(".pdf") for r in result.rows)
+    assert any((s.quarantine_reason or "").startswith("extract_failed") for s in result.sources)
