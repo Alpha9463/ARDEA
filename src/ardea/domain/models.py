@@ -94,6 +94,7 @@ class Document(BaseModel):
     text: str  # canonical full text used for citation char offsets
     page_count: int | None = None
     ocr_cer: float | None = None  # OCR character error rate, when applicable
+    source_path: str | None = None  # local file the document was read from, when applicable
     language: str = "en"
     discovered_via: str = "seed"  # seed | searxng | crawl | reference_chase
     retrieved_at: datetime = Field(default_factory=_utcnow)
@@ -189,6 +190,12 @@ class OutputRow(BaseModel):
     source_url: str
     confidence: float | None = None
     notes: str = ""
+    # --- technical-judge metadata (issue #17): present in the JSON export, never
+    # in the CSV (as_ordered emits only OUTPUT_COLUMNS). ---
+    ocr_quality_cer: float | None = None  # source document's CER, if it was OCR'd
+    source_pdf_path: str | None = None  # local path to the retrieved PDF, when applicable
+    raw_context: str = ""  # source text window the mapping was drawn from (hallucination check)
+    reasoning_trace: str = ""  # model's mapping rationale trace, when provided
 
     def as_ordered(self) -> list[str]:
         """Return cell values in the exact OUTPUT_COLUMNS order."""

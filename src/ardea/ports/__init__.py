@@ -32,6 +32,7 @@ class RawContent:
     content_type: str
     data: bytes = b""
     text: str | None = None  # set when the fetcher already has decoded text
+    source_path: str | None = None  # local file the bytes came from (fixtures / saved PDFs)
 
 
 @dataclass
