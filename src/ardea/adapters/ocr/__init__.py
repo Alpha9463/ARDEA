@@ -13,6 +13,25 @@ from typing import Any
 
 _WORD_RE = re.compile(r"[A-Za-z]{2,}")
 
+# Post-OCR repair. Tesseract/Paddle routinely mis-read the section-numbering
+# em-dash of Commonwealth drafting ("3.—(1)") as a stray glyph ('?', '~', '=',
+# '*', '¬') — which stops the section chunker from segmenting OCR'd legislation,
+# so the whole statute collapses into one un-mappable blob. Restoring the em-dash
+# at line-leading section markers lets a scanned Act chunk exactly like its clean
+# text twin. Deliberately narrow (anchored to "<num>." then a stray glyph then
+# "(") so it never rewrites ordinary prose, and idempotent on clean text.
+_OCR_SECTION_DASH_RE = re.compile(r"(?m)^([ \t]*\d{1,3}[A-Z]?\.)[ \t]*[?~=*¬]+[ \t]*(?=\()")
+
+
+def normalize_ocr_text(text: str) -> str:
+    """Repair common scan artifacts that would block downstream legal segmentation.
+
+    Confined to the OCR path; clean HTML / native-PDF extraction never sees it.
+    CER is computed on the raw OCR output (before this), so the quality signal
+    stays honest while downstream chunking gets repaired section markers.
+    """
+    return _OCR_SECTION_DASH_RE.sub(r"\1—", text)
+
 
 def estimate_cer(text: str) -> float:
     """Cheap CER proxy: fraction of alphabetic tokens that look like OCR garble.
@@ -42,7 +61,7 @@ class TesseractOcr:
         images = convert_from_bytes(data, dpi=self.dpi)
         pages = [pytesseract.image_to_string(img, lang=self.lang) for img in images]
         text = "\n".join(pages)
-        return text, estimate_cer(text)
+        return normalize_ocr_text(text), estimate_cer(text)
 
 
 class PaddleOcr:
@@ -68,4 +87,4 @@ class PaddleOcr:
                 for _box, (txt, _conf) in page or []:
                     lines.append(txt)
         text = "\n".join(lines)
-        return text, estimate_cer(text)
+        return normalize_ocr_text(text), estimate_cer(text)

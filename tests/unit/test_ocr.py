@@ -11,12 +11,71 @@ from __future__ import annotations
 
 import pytest
 
-from ardea.adapters.ocr import estimate_cer
+from ardea.adapters.ocr import estimate_cer, normalize_ocr_text
 from ardea.ports import RawContent
 
 
 def test_estimate_cer_low_for_clean_text() -> None:
     assert estimate_cer("An organisation shall not transfer personal data") < 0.2
+
+
+def test_normalize_ocr_repairs_section_em_dash() -> None:
+    # Tesseract reads the drafting em-dash in "3.—(1)" as "3.?(1)"; without the
+    # dash back, the section chunker cannot segment the OCR'd provision.
+    assert "3.—(1)" in normalize_ocr_text("3.?(1) An organisation must not transfer data.")
+    # the dash degrades into several glyphs across engines/scans — repair them all
+    assert "12A.—(" in normalize_ocr_text("12A.~(2) text")
+    assert "5.—(" in normalize_ocr_text("5.=(3) text")
+
+
+def test_normalize_ocr_is_idempotent_on_clean_text() -> None:
+    clean = "26.—(1) An organisation shall not transfer personal data overseas."
+    assert normalize_ocr_text(clean) == clean
+
+
+def test_normalize_ocr_leaves_ordinary_prose_untouched() -> None:
+    # A stray "?" that is not a line-leading section marker must not be rewritten.
+    prose = "Is consent required? The transfer rules in regulation 8 then apply."
+    assert normalize_ocr_text(prose) == prose
+
+
+def test_ocr_cer_gate_downgrades_confident_mapping_on_poor_scan() -> None:
+    """A poor scan (high CER) can never auto-accept, however confident the mapper."""
+    from types import SimpleNamespace
+
+    from ardea.config import get_settings
+    from ardea.container import build_container
+    from ardea.domain.discovery import KnownProvisionIndex
+    from ardea.domain.models import Chunk, Document, DocumentType, Pillar, ReviewStatus
+    from ardea.pipeline.nodes import _verify_and_route
+
+    container = build_container(get_settings())
+    spec = container.registry.regulatory_for_pillar(Pillar.CROSS_BORDER)[0]
+    text = "26. An organisation shall not transfer personal data overseas without consent."
+    chunk = Chunk(
+        id="c", document_id="d", article_ref="Section 26",
+        text=text, char_start=0, char_end=len(text),
+    )
+    prov = SimpleNamespace(
+        verbatim_excerpt="shall not transfer personal data overseas",
+        mapping_rationale="cross-border transfer restriction",
+        conflict_detected=False, reasoning_trace="", confidence=0.95,
+    )
+    known = KnownProvisionIndex()
+
+    def _doc(cer: float, did: str) -> Document:
+        return Document(
+            id=did, country="SG", source_url="https://sso.agc.gov.sg/scan.pdf",
+            doc_type=DocumentType.PDF_SCANNED, title="Scanned Regs",
+            text=text, page_count=1, ocr_cer=cer,
+        )
+
+    clean = _verify_and_route(container, _doc(0.01, "d1"), chunk, prov, spec, "SG", known)
+    dirty = _verify_and_route(container, _doc(0.20, "d2"), chunk, prov, spec, "SG", known)
+
+    assert clean.verbatim_ok and dirty.verbatim_ok
+    assert clean.status is ReviewStatus.AUTO_ACCEPT  # clean scan + confident -> auto-accept
+    assert dirty.status is ReviewStatus.REVIEW  # poor scan -> forced human review
 
 
 def test_estimate_cer_high_for_garble() -> None:
