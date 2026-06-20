@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { discoverPhase, runPipeline } from "./api";
+import { OcrView } from "./OcrView";
 import { PdfAuditView } from "./PdfAuditView";
 import type {
   DiscoverResult,
   DiscoveredSource,
+  ExtractedDoc,
   OutputRow,
   PipelineResult,
   VerifiedMapping,
@@ -127,6 +129,7 @@ export function App() {
   const [shownSources, setShownSources] = useState(0);
   const [shownMappings, setShownMappings] = useState(0);
   const [audit, setAudit] = useState<OutputRow | null>(null);
+  const [ocrDoc, setOcrDoc] = useState<ExtractedDoc | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [engine, setEngine] = useState<"stub" | "live">("stub");
   const endRef = useRef<HTMLDivElement>(null);
@@ -407,6 +410,30 @@ export function App() {
                 {discover.documents.length === 1 ? "" : "s"} fetched and chunked at article boundaries.
                 Guidance &amp; quarantined sources are kept for context but never mapped.
               </div>
+              {(() => {
+                const scanned = discover.documents.find((d) => d.doc_type === "pdf_scanned");
+                if (!scanned) return null;
+                return (
+                  <div className="ocr-spotlight">
+                    <div className="ocr-spotlight-main">
+                      <span className="ocr-badge">scanned PDF</span>
+                      <span>
+                        <b>{scanned.title}</b> is an <b>image-only</b> scan with no text layer
+                        {scanned.ocr_cer != null && (
+                          <>
+                            {" "}
+                            — recovered by OCR at <b>CER {(scanned.ocr_cer * 100).toFixed(2)}%</b>
+                          </>
+                        )}
+                        .
+                      </span>
+                    </div>
+                    <button className="ghost-sm" onClick={() => setOcrDoc(scanned)}>
+                      See the OCR ↗
+                    </button>
+                  </div>
+                );
+              })()}
             </section>
           )}
 
@@ -537,6 +564,10 @@ export function App() {
           title={`${audit.law_name} · ${audit.article_section}`}
           onClose={() => setAudit(null)}
         />
+      )}
+
+      {ocrDoc && (
+        <OcrView doc={ocrDoc} rows={result?.rows ?? []} onClose={() => setOcrDoc(null)} />
       )}
     </div>
   );

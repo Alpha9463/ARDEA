@@ -28,6 +28,10 @@ from ardea.llm_contract import (
 from ardea.ports import LlmUsage
 
 AUTO_ACCEPT_CONFIDENCE = 0.75
+# A scan dirtier than this CER proxy cannot be auto-accepted: the text it yields
+# is too unreliable to trust as final without a human glance, even when the
+# mapper is confident. Matches the note threshold the runner surfaces.
+OCR_CER_REVIEW_THRESHOLD = 0.05
 
 
 def _candidate_indicators(
@@ -132,6 +136,16 @@ def _verify_and_route(
         outcome.canonical_excerpt or excerpt, spec.code, spec.definition
     )
     status = _route(confidence, conflict, classifier)
+    # OCR quality gate: a poor scan (CER above the proxy threshold) is never
+    # auto-accepted, however confident the mapper is — downgrade to human review
+    # so a garbled source cannot slip through as final. The runner surfaces the
+    # CER value in the row notes.
+    if (
+        status is ReviewStatus.AUTO_ACCEPT
+        and document.ocr_cer is not None
+        and document.ocr_cer > OCR_CER_REVIEW_THRESHOLD
+    ):
+        status = ReviewStatus.REVIEW
     tag = known.classify(country, document.title, chunk.article_ref)
     notes = "" if document.discovered_via == "seed" else f"discovered_via={document.discovered_via}"
     return VerifiedMapping(

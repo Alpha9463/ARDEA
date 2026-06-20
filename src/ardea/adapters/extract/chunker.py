@@ -33,9 +33,14 @@ class ArticleBoundaryChunker:
 
     def chunk(self, document: Document) -> list[Chunk]:
         text = document.text
+        # Page provenance: a single-page document (typical of a scanned subsidiary
+        # instrument or a one-page native PDF) has every provision on page 1. We
+        # only claim a page when it is unambiguous; multi-page char->page mapping
+        # is tracked separately. HTML carries no page_count, so this stays None.
+        page = 1 if document.page_count == 1 else None
         anchors = [(m.start(), m.group(1)) for m in _SECTION_RE.finditer(text)]
         if not anchors:
-            return [self._whole(document)]
+            return [self._whole(document, page)]
 
         chunks: list[Chunk] = []
         for i, (start, num) in enumerate(anchors):
@@ -53,11 +58,12 @@ class ArticleBoundaryChunker:
                     text=body,
                     char_start=start,
                     char_end=end,
+                    page=page,
                 )
             )
-        return chunks or [self._whole(document)]
+        return chunks or [self._whole(document, page)]
 
-    def _whole(self, document: Document) -> Chunk:
+    def _whole(self, document: Document, page: int | None = None) -> Chunk:
         return Chunk(
             id=f"{document.id}::whole",
             document_id=document.id,
@@ -65,4 +71,5 @@ class ArticleBoundaryChunker:
             text=document.text,
             char_start=0,
             char_end=len(document.text),
+            page=page,
         )
