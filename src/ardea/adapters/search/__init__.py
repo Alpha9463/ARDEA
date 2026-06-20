@@ -67,4 +67,18 @@ class SearxngSearch:
             resp.raise_for_status()
             data = resp.json()
         urls = [r["url"] for r in data.get("results", []) if r.get("url")]
-        return urls[:limit]
+        # Keep the live crawl on official sources: prefer the country's authority
+        # domains and government TLDs. Fall back to the raw results if that filter
+        # is empty, so a portal on an unusual domain is still reachable (the
+        # AuthorityGate makes the final call before anything is fetched/mapped).
+        authoritative = {s.domain for s in self.seeds(country)}
+        preferred = [u for u in urls if _is_government(_domain(u), authoritative)]
+        return (preferred or urls)[:limit]
+
+
+def _is_government(domain: str, authoritative: set[str]) -> bool:
+    return (
+        any(domain == a or domain.endswith("." + a) for a in authoritative)
+        or ".gov." in domain
+        or domain.endswith((".gov", ".int"))
+    )
