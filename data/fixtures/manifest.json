@@ -43,5 +43,30 @@
     "file": "my_pdpa_regulations_2013.html",
     "content_type": "text/html",
     "note": "Personal Data Protection Regulations 2013 (P.U.(A) 335/2013) — subsidiary legislation reached by reference-chasing from the PDPA; NEW evidence (security policy + retention) beyond the Round 1 Database."
+  },
+  "https://sso.agc.gov.sg/Act/CoA1967": {
+    "file": "sg_companies_act_1967.html",
+    "content_type": "text/html",
+    "note": "Companies Act 1967 — s199 accounting records 'kept in Singapore' (local-storage gold provision, P6 indicator 6.2)."
+  },
+  "https://sso.agc.gov.sg/Act/CA2018": {
+    "file": "sg_cybersecurity_act_2018.html",
+    "content_type": "text/html",
+    "note": "Cybersecurity Act 2018 — s7 critical information infrastructure designation (dedicated cybersecurity-law gold provision, P7 indicator 7.2)."
+  },
+  "https://www.legislation.gov.au/C2012A00063/latest": {
+    "file": "au_my_health_records_act_2012.html",
+    "content_type": "text/html",
+    "note": "My Health Records Act 2012 — s77 prohibition on holding/processing records outside Australia (AU data-localisation gold provision, P6)."
+  },
+  "https://lom.agc.gov.my/akta/Act53": {
+    "file": "my_income_tax_act_1967.html",
+    "content_type": "text/html",
+    "note": "Income Tax Act 1967 (Act 53) — s82 seven-year minimum record-retention (MY retention gold provision, P7 indicator 7.3)."
+  },
+  "https://lom.agc.gov.my/akta/Act854": {
+    "file": "my_cyber_security_act_2024.html",
+    "content_type": "text/html",
+    "note": "Cyber Security Act 2024 (Act 854) — dedicated cybersecurity law for national critical information infrastructure (MY cybersecurity gold provision, P7 indicator 7.2)."
   }
 }
