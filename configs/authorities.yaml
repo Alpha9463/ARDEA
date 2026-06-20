@@ -85,6 +85,10 @@ countries:
         kind: legislation_portal
         binding: true
         note: "Laws of Malaysia (AGC) — official consolidated Acts (PDF-heavy)."
+      - url: "https://lom.agc.gov.my/ilims/upload/portal/akta/LOM/EN/Act%20709%2014%206%202016.pdf"
+        kind: legislation
+        binding: true
+        note: "PDPA 2010 (Act 709) — official English PDF (the /akta/ HTML route 500s; this is the canonical text)."
       - url: "https://www.pdp.gov.my/"
         kind: data_protection_authority
         binding: true

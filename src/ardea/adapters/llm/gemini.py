@@ -45,6 +45,30 @@ class GeminiLlm:
             self._client = genai.Client(api_key=self._api_key)
         return self._client
 
+    def _generate(self, *, contents: str, config: Any) -> Any:
+        """Call Gemini, backing off on 429 RESOURCE_EXHAUSTED rather than failing.
+
+        Free-tier keys cap requests per minute; on a quota error we wait for the
+        window to reset (capped exponential backoff) and retry, so a long run
+        degrades to "slow" instead of crashing. Other errors propagate.
+        """
+        import time
+
+        from google.genai import errors as genai_errors  # lazy
+
+        delay = 8.0
+        for attempt in range(5):
+            try:
+                return self._client_().models.generate_content(
+                    model=self._model, contents=contents, config=config
+                )
+            except genai_errors.ClientError as exc:
+                if getattr(exc, "code", None) != 429 or attempt == 4:
+                    raise
+                time.sleep(delay)
+                delay = min(delay * 2, 60.0)
+        raise RuntimeError("unreachable")  # pragma: no cover
+
     def structured_generate(
         self, *, system: str, prompt: str, schema: type[BaseModel]
     ) -> tuple[dict[str, object], LlmUsage]:
@@ -57,8 +81,7 @@ class GeminiLlm:
             f"{prompt}\n\nReturn ONLY a JSON object conforming to this JSON Schema "
             f"(no markdown, no commentary):\n{json.dumps(schema.model_json_schema())}"
         )
-        resp = self._client_().models.generate_content(
-            model=self._model,
+        resp = self._generate(
             contents=contents,
             config=types.GenerateContentConfig(
                 system_instruction=system,
