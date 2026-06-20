@@ -50,3 +50,22 @@ def test_run_rows_carry_technical_judge_fields() -> None:
         "reasoning_trace",
     ):
         assert key in row
+
+
+def test_run_stream_emits_live_events_then_result() -> None:
+    import json
+
+    r = client.get("/api/run/stream", params={"country": "SG", "pillar": 6, "llm": "stub"})
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("text/event-stream")
+    events = [
+        json.loads(line[6:])
+        for line in r.text.splitlines()
+        if line.startswith("data: ") and line[6:].strip() not in ("", "{}")
+    ]
+    types = {e["type"] for e in events}
+    assert "discovery.source" in types  # streamed as the crawl gates each source
+    assert "discovery.document" in types
+    assert "mapping.verified" in types
+    result = next(e["result"] for e in events if e["type"] == "result")
+    assert result["rows"]  # the final event carries the complete PipelineResult

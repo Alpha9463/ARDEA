@@ -163,6 +163,9 @@ class DiscoveryAgent:
                 else verdict.reason,
             )
             result.sources.append(source)
+            # Stream each gated source the moment it is judged, so a live crawl can
+            # show what it is finding in real time (the SSE run endpoint relays this).
+            self.c.trace.event("discovery.source", **source.model_dump(mode="json"))
             if verdict.status is not AuthorityStatus.AUTHORITATIVE:
                 self.c.trace.event("discovery.quarantined", url=url, reason=verdict.reason)
                 continue
@@ -189,7 +192,18 @@ class DiscoveryAgent:
 
             if is_legal and relevant and verdict.binding is Binding.BINDING:
                 result.documents.append(document)
-                self.c.trace.event("discovery.document", url=url, via=via, sections=len(chunks))
+                self.c.trace.event(
+                    "discovery.document",
+                    source_url=document.source_url,
+                    title=document.title,
+                    binding=document.binding.value,
+                    doc_type=document.doc_type.value,
+                    ocr_cer=document.ocr_cer,
+                    page_count=document.page_count,
+                    text=document.text,
+                    sections=len(chunks),
+                    via=via,
+                )
 
             if depth < self.max_depth:
                 self._expand(raw, document.text, depth, keywords, visited, enqueue, is_legal)
