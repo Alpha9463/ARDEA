@@ -104,8 +104,8 @@ jobs:
           uv venv --python 3.12
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
 
-      - name: Install (extract + ocr)
-        run: uv pip install -e ".[extract,ocr,eval]"
+      - name: Install (dev + extract + ocr)
+        run: uv pip install -e ".[dev,extract,ocr]"
 
       - name: Run the OCR unit + scanned-PDF integration slice
         run: pytest tests/unit/test_ocr.py tests/integration/test_slice_sg_ocr.py -q
