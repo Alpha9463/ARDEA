@@ -36,6 +36,7 @@ extract = [
 crawl = ["playwright==1.48.0"]
 ocr = ["pytesseract==0.3.13", "pdf2image==1.17.0", "Pillow==11.0.0"]
 llm = ["anthropic==0.39.0"]
+gemini = ["google-genai==2.9.0"]
 embed = ["sentence-transformers==3.3.1"]
 store = ["SQLAlchemy==2.0.36", "psycopg[binary]==3.2.3", "pgvector==0.3.6"]
 graph = ["neo4j==5.26.0"]
@@ -56,7 +57,7 @@ dev = [
 ]
 # Convenience meta-extra installing everything needed for a full live run.
 all = [
-  "ardea[extract,crawl,ocr,llm,embed,store,graph,api,eval,orchestration,oss,verify]",
+  "ardea[extract,crawl,ocr,llm,gemini,embed,store,graph,api,eval,orchestration,oss,verify]",
 ]
 
 [project.scripts]
@@ -111,6 +112,7 @@ module = [
   "sentence_transformers.*", "sqlalchemy.*", "psycopg.*", "pgvector.*",
   "neo4j.*", "langgraph.*", "outlines.*", "ollama.*", "pandas.*", "openpyxl.*",
   "transformers.*", "paddleocr.*", "fastapi.*", "starlette.*", "uvicorn.*",
+  "google.*", "google.genai.*",
 ]
 ignore_missing_imports = true
 

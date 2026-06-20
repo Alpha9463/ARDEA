@@ -79,7 +79,7 @@ export function PdfAuditView({ url, snippet, pageHint, title, onClose }: Props) 
       {status === "error" && (
         <div className="audit-fallback">
           <p>
-            Couldn’t render this document inline — it’s likely served from another
+            Couldn’t render this document inline; it’s likely served from another
             origin without CORS, or isn’t a PDF.
           </p>
           <a href={url} target="_blank" rel="noreferrer">
