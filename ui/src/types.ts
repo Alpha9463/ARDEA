@@ -55,9 +55,21 @@ export interface VerifiedMapping {
   notes: string;
 }
 
+export type DocType = "html" | "pdf_native" | "pdf_scanned";
+
+export interface ExtractedDoc {
+  title: string;
+  source_url: string;
+  binding: string;
+  doc_type: DocType;
+  ocr_cer: number | null; // character-error-rate estimate; non-null only when OCR'd
+  page_count: number | null;
+  text: string; // the extracted (for a scan: OCR-recovered) text
+}
+
 export interface DiscoverResult {
   sources: DiscoveredSource[];
-  documents: { title: string; source_url: string; binding: string }[];
+  documents: ExtractedDoc[];
 }
 
 export interface PipelineResult {
