@@ -85,8 +85,17 @@ def map_documents(
                 spec = by_code.get(prov.indicator_code)
                 if spec is None:  # model invented an out-of-set code -> drop
                     continue
-                verified.append(
-                    _verify_and_route(container, document, chunk, prov, spec, country, known)
+                vm = _verify_and_route(container, document, chunk, prov, spec, country, known)
+                verified.append(vm)
+                # Stream each verified mapping so a live run reveals provisions as
+                # they are mapped (the SSE run endpoint relays this).
+                container.trace.event(
+                    "mapping.verified",
+                    indicator=vm.mapping.indicator_code,
+                    article=vm.mapping.source_span.article_ref,
+                    status=vm.status.value,
+                    tag=vm.discovery_tag.value,
+                    verbatim_ok=vm.verbatim_ok,
                 )
     return verified, total
 

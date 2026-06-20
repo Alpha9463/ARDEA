@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
-import { discoverPhase, getConfig, getGold, runPipeline } from "./api";
+import { getConfig, getGold, streamRun } from "./api";
 import { HtmlAuditView } from "./HtmlAuditView";
 import { OcrView } from "./OcrView";
 import { PdfAuditView } from "./PdfAuditView";
@@ -11,6 +11,7 @@ import type {
   OutputRow,
   PipelineResult,
   RunConfig,
+  StreamEvent,
   VerifiedMapping,
 } from "./types";
 
@@ -177,9 +178,10 @@ export function App() {
   const [country, setCountry] = useState("SG");
   const [pillar, setPillar] = useState(6);
   const [result, setResult] = useState<PipelineResult | null>(null);
-  const [discover, setDiscover] = useState<DiscoverResult | null>(null);
-  const [busy, setBusy] = useState(false); // phase-1 (discover) API call in flight
+  const [discover, setDiscover] = useState<DiscoverResult>({ sources: [], documents: [] });
+  const [busy, setBusy] = useState(false); // a streamed run is in flight
   const [thinking, setThinking] = useState(false); // waiting on the model at the Map stage
+  const [liveMaps, setLiveMaps] = useState(0); // provisions mapped so far (live)
   const [stage, setStage] = useState(-1); // -1 idle · 0..4 the active pipeline stage
   const [shownSources, setShownSources] = useState(0);
   const [shownMappings, setShownMappings] = useState(0);
@@ -210,73 +212,86 @@ export function App() {
   async function onRun() {
     setError(null);
     setResult(null);
-    setDiscover(null);
+    setDiscover({ sources: [], documents: [] });
     setGold(null);
     setOpenRow(null);
     setShownSources(0);
     setShownMappings(0);
+    setLiveMaps(0);
     setThinking(false);
-    setStage(-1);
-
-    // Phase 1 — discover + extract (fast, no LLM).
     setBusy(true);
-    let disc: DiscoverResult;
+    setStage(0); // Discover
+
+    // Live stream: the backend pushes each gated source, extracted document and
+    // verified mapping as the crawl produces it, then a final `result` event.
+    const sources: DiscoveredSource[] = [];
+    const documents: ExtractedDoc[] = [];
+    let finalResult: PipelineResult | null = null;
+    let streamError: string | null = null;
+    let mapped = 0;
+
+    function onEvent(ev: StreamEvent) {
+      switch (ev.type) {
+        case "discovery.source":
+          sources.push(ev as unknown as DiscoveredSource);
+          setDiscover({ sources: [...sources], documents: [...documents] });
+          setShownSources(sources.length);
+          break;
+        case "discovery.document":
+          documents.push(ev as unknown as ExtractedDoc);
+          setDiscover({ sources: [...sources], documents: [...documents] });
+          setStage((s) => Math.max(s, 1)); // Extract
+          break;
+        case "mapping.verified":
+          mapped += 1;
+          setLiveMaps(mapped);
+          setStage((s) => Math.max(s, 2)); // Map
+          setThinking(true);
+          break;
+        case "result":
+          finalResult = ev.result as PipelineResult;
+          break;
+        case "error":
+          streamError = String(ev.detail ?? "run failed");
+          break;
+      }
+    }
+
     try {
-      disc = await discoverPhase(country, pillar);
+      await streamRun(country, pillar, engine === "live" ? "gemini" : "stub", onEvent);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
       setBusy(false);
-      return;
-    }
-    setDiscover(disc);
-
-    // Phase 2 — kick the mapping (full run) off in the background while we animate
-    // Discover + Extract; we await it at the Map stage.
-    const runPromise = runPipeline(country, pillar, engine === "live" ? "gemini" : "stub");
-    runPromise.catch(() => undefined); // avoid an unhandled rejection; re-awaited below
-    setBusy(false);
-
-    // 0 · Discover: stream the gated sources in
-    setStage(0);
-    for (let i = 1; i <= disc.sources.length; i++) {
-      setShownSources(i);
-      await sleep(450);
-    }
-    await sleep(700);
-
-    // 1 · Extract: fetch + chunk the binding sources
-    setStage(1);
-    await sleep(1500);
-
-    // 2 · Map: wait for the model (shows "thinking" until it returns)
-    setStage(2);
-    setThinking(true);
-    let res: PipelineResult;
-    try {
-      res = await runPromise;
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
       setThinking(false);
+      setError(e instanceof Error ? e.message : String(e));
       setStage(-1);
       return;
     }
+
+    setBusy(false);
     setThinking(false);
+    if (streamError) {
+      setError(streamError);
+      setStage(-1);
+      return;
+    }
+    if (!finalResult) {
+      setStage(-1);
+      return;
+    }
+    const res: PipelineResult = finalResult;
     setResult(res);
     getGold(country, pillar)
       .then(setGold)
       .catch(() => undefined); // recall readout is best-effort (needs the gold DB)
+
+    // reveal the verified mapping cards, then flip to Verify + Export
     for (let i = 1; i <= res.verified.length; i++) {
       setShownMappings(i);
-      await sleep(620);
+      await sleep(140);
     }
-    await sleep(700);
-
-    // 3 · Verify: the verbatim check flips each card to its verdict
-    setStage(3);
-    await sleep(1900);
-
-    // 4 · Export
-    setStage(4);
+    setStage(3); // Verify
+    await sleep(900);
+    setStage(4); // Export
   }
 
   const reviewN = result?.verified.filter((v) => v.status === "review").length ?? 0;
@@ -501,6 +516,12 @@ export function App() {
               <h2>
                 <span className="num">1</span> Discover{" "}
                 <span className="hint">seed + crawl + reference-chase, gated to authoritative gov sources</span>
+                <span className="spacer" />
+                {busy && stage < 2 && (
+                  <span className="live-tag">
+                    <span className="live-dot" /> crawling · {discover.sources.length} found
+                  </span>
+                )}
               </h2>
               <div className="sources">
                 {discover.sources.slice(0, shownSources).map((s, i) => (
@@ -572,6 +593,7 @@ export function App() {
                       <i>.</i>
                       <i>.</i>
                     </span>
+                    {liveMaps > 0 && <span className="live-count"> · {liveMaps} mapped</span>}
                   </span>
                 </div>
               )}

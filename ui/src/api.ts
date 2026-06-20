@@ -1,4 +1,36 @@
-import type { DiscoverResult, GoldResult, PipelineResult, RunConfig } from "./types";
+import type { DiscoverResult, GoldResult, PipelineResult, RunConfig, StreamEvent } from "./types";
+
+// Stream a full pipeline run over Server-Sent Events, calling `onEvent` for each
+// source/document/mapping/result event as the crawl produces it. Resolves when
+// the server sends `done`; rejects on a transport error.
+export function streamRun(
+  country: string,
+  pillar: number,
+  llm: string | undefined,
+  onEvent: (ev: StreamEvent) => void,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const params = new URLSearchParams({ country, pillar: String(pillar) });
+    if (llm) params.set("llm", llm);
+    const es = new EventSource(`/api/run/stream?${params.toString()}`);
+    let settled = false;
+    const finish = (err?: Error) => {
+      if (settled) return;
+      settled = true;
+      es.close();
+      err ? reject(err) : resolve();
+    };
+    es.onmessage = (e) => {
+      try {
+        onEvent(JSON.parse(e.data) as StreamEvent);
+      } catch {
+        // ignore malformed keep-alive / partial frames
+      }
+    };
+    es.addEventListener("done", () => finish());
+    es.onerror = () => finish(new Error("stream connection failed"));
+  });
+}
 
 // Render a discovered document's bytes through the backend's manifest-gated proxy
 // (e.g. to display the scanned PDF in the OCR view). Returns a same-origin URL the

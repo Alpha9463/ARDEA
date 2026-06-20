@@ -7,10 +7,16 @@ review + conflict queues. Run with: ``make api`` (uvicorn).
 
 from __future__ import annotations
 
+import asyncio
+import json
+import queue
+import threading
+from collections.abc import AsyncIterator
 from functools import lru_cache
 
 from fastapi import FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from ardea import __version__
@@ -148,6 +154,55 @@ def source(url: str) -> Response:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     data = raw.data if raw.data is not None else (raw.text or "").encode("utf-8")
     return Response(content=data, media_type=raw.content_type)
+
+
+@app.get("/api/run/stream")
+async def run_stream(
+    country: str, pillar: int = 6, taxonomy: str | None = None, llm: str | None = None
+) -> StreamingResponse:
+    """Server-Sent Events: stream a full pipeline run so the UI shows the crawl as
+    it happens. Each gated source, extracted document and verified mapping is
+    pushed the moment discovery/mapping produces it; a final ``result`` event
+    carries the complete PipelineResult, then a ``done`` event closes the stream.
+    """
+    code = _resolve(RunRequest(country=country, pillar=pillar, taxonomy=taxonomy, llm=llm))
+    events: queue.Queue[object] = queue.Queue()
+    done = object()
+
+    class _StreamTrace:
+        def event(self, name: str, **fields: object) -> None:
+            events.put({"type": name, **fields})
+
+    def worker() -> None:
+        try:
+            settings = get_settings()
+            if llm:
+                settings = settings.model_copy(update={"llm": llm})
+            container = build_container(settings, taxonomy=taxonomy)
+            container.trace = _StreamTrace()
+            result = run_pipeline(container, code, Pillar(pillar))
+            events.put({"type": "result", "result": json.loads(result.model_dump_json())})
+        except Exception as exc:  # surface live-adapter / crawl errors to the UI
+            events.put({"type": "error", "detail": f"{type(exc).__name__}: {exc}"})
+        finally:
+            events.put(done)
+
+    threading.Thread(target=worker, daemon=True).start()
+
+    async def gen() -> AsyncIterator[str]:
+        loop = asyncio.get_running_loop()
+        while True:
+            event = await loop.run_in_executor(None, events.get)
+            if event is done:
+                yield "event: done\ndata: {}\n\n"
+                break
+            yield f"data: {json.dumps(event)}\n\n"
+
+    return StreamingResponse(
+        gen(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
 
 
 @app.post("/api/run")

@@ -40,6 +40,13 @@ export interface GoldResult {
   codes: string[];
 }
 
+// Live run events streamed by GET /api/run/stream (Server-Sent Events). `type`
+// discriminates; source/document events mirror the model shapes above.
+export interface StreamEvent {
+  type: string;
+  [key: string]: unknown;
+}
+
 export interface DiscoveredSource {
   url: string;
   domain: string;
