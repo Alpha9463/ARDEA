@@ -7,6 +7,7 @@ government sources, the robots User-Agent token, and per-host rate limiting.
 
 from __future__ import annotations
 
+from typing import ClassVar
 from urllib import robotparser
 
 import httpx
@@ -72,28 +73,41 @@ def test_searxng_falls_back_to_raw_results_when_no_gov_match(monkeypatch) -> Non
     assert urls == ["https://example.com/a", "https://example.org/b"]  # never returns empty
 
 
-def test_crawler_matches_robots_against_its_named_agent(monkeypatch) -> None:
-    seen: dict[str, str] = {}
+def _robots(text: str):
+    rp = robotparser.RobotFileParser()
+    rp.parse(text.splitlines())
+    return rp
 
-    class _FakeRP:
-        def set_url(self, _: str) -> None:
-            pass
 
-        def read(self) -> None:
-            pass
+def test_crawler_obeys_robots_rules_under_its_named_agent(monkeypatch) -> None:
+    crawler = PlaywrightCrawler()
+    # SSO-style: everything allowed except /search, matched against "*".
+    monkeypatch.setattr(
+        crawler, "_robots_for", lambda url: _robots("user-agent: *\ndisallow: /search")
+    )
+    assert crawler._allowed("https://sso.agc.gov.sg/Act/PDPA2012")
+    assert not crawler._allowed("https://sso.agc.gov.sg/search?q=x")
+    assert _ROBOTS_AGENT in _USER_AGENT  # the HTTP UA still names the bot
 
-        def can_fetch(self, agent: str, url: str) -> bool:
-            seen["agent"] = agent
-            return True
 
-    monkeypatch.setattr(robotparser, "RobotFileParser", _FakeRP)
-    assert PlaywrightCrawler()._allowed("https://www.legislation.gov.au/x")
-    assert seen["agent"] == _ROBOTS_AGENT
-    assert _ROBOTS_AGENT in _USER_AGENT  # the HTTP UA carries the same product token
+def test_crawler_treats_blocked_robots_as_allowed(monkeypatch) -> None:
+    # A WAF that 403s robots.txt (None parser) must not be read as "disallow all".
+    crawler = PlaywrightCrawler()
+    monkeypatch.setattr(crawler, "_robots_for", lambda url: None)
+    assert crawler._allowed("https://sso.agc.gov.sg/Act/PDPA2012")
 
 
 def test_crawler_respects_robots_disabled() -> None:
     assert PlaywrightCrawler(respect_robots=False)._allowed("https://anything/x")
+
+
+def test_crawler_honours_robots_crawl_delay(monkeypatch) -> None:
+    crawler = PlaywrightCrawler(crawl_delay_s=1.0)
+    monkeypatch.setattr(
+        crawler, "_robots_for", lambda url: _robots("user-agent: *\ncrawl-delay: 6")
+    )
+    # the site asks 6s, our floor is 1s -> the larger wins
+    assert crawler._crawl_delay("https://sso.agc.gov.sg/Act/PDPA2012") == 6.0
 
 
 def test_crawler_rate_limits_repeated_hits_to_same_host(monkeypatch) -> None:
@@ -103,12 +117,12 @@ def test_crawler_rate_limits_repeated_hits_to_same_host(monkeypatch) -> None:
     monkeypatch.setattr(crawler_mod.time, "sleep", lambda s: slept.append(s))
     monkeypatch.setattr(crawler_mod.time, "monotonic", lambda: 100.0)  # freeze the clock
 
-    crawler = PlaywrightCrawler(crawl_delay_s=1.0)
-    crawler._throttle("sso.agc.gov.sg")  # first hit: records, no wait
+    crawler = PlaywrightCrawler(crawl_delay_s=1.0, respect_robots=False)  # no robots fetch
+    crawler._throttle("https://sso.agc.gov.sg/a")  # first hit: records, no wait
     assert slept == []
-    crawler._throttle("sso.agc.gov.sg")  # same host, no time passed: must wait the full delay
+    crawler._throttle("https://sso.agc.gov.sg/b")  # same host, no time passed: waits the delay
     assert slept == [1.0]
-    crawler._throttle("lom.agc.gov.my")  # a different host is not penalised by the first
+    crawler._throttle("https://lom.agc.gov.my/a")  # a different host is not penalised
     assert slept == [1.0]
 
 
@@ -119,13 +133,55 @@ def test_text_endpoints_resolves_legislation_gov_au_landing() -> None:
         "https://www.legislation.gov.au/C2004A03712/latest/text"
     ]
     assert text_endpoints("https://www.legislation.gov.au/") == []  # homepage, no /text
-    assert text_endpoints("https://sso.agc.gov.sg/Act/PDPA2012") == []  # other portal
+
+
+def test_text_endpoints_resolves_sso_act_to_pdf_view() -> None:
+    from ardea.pipeline.discovery import text_endpoints
+
+    # SSO's HTML drops the provisions; the ?ViewType=Pdf view is the clean source.
+    assert text_endpoints("https://sso.agc.gov.sg/Act/PDPA2012") == [
+        "https://sso.agc.gov.sg/Act/PDPA2012?ViewType=Pdf"
+    ]
+    assert text_endpoints("https://sso.agc.gov.sg/Act/PDPA2012?ViewType=Pdf") == []  # already pdf
+    assert text_endpoints("https://sso.agc.gov.sg/") == []  # homepage, not an Act path
+
+
+def test_crawler_routes_pdf_response_by_content_type(monkeypatch) -> None:
+    from ardea.adapters.crawler import PlaywrightCrawler
+
+    class _Resp:
+        status_code = 200
+        content = b"%PDF-1.7 fake"
+        text = "<html>not used</html>"
+        headers: ClassVar[dict[str, str]] = {"content-type": "application/pdf"}
+
+        def raise_for_status(self) -> None:
+            pass
+
+    class _Client:
+        def __init__(self, **_: object) -> None:
+            pass
+
+        def __enter__(self) -> _Client:
+            return self
+
+        def __exit__(self, *_: object) -> bool:
+            return False
+
+        def get(self, url: str) -> _Resp:
+            return _Resp()
+
+    monkeypatch.setattr(httpx, "Client", _Client)
+    crawler = PlaywrightCrawler(respect_robots=False, crawl_delay_s=0)
+    raw = crawler._fetch_http("https://sso.agc.gov.sg/Act/PDPA2012?ViewType=Pdf")
+    assert raw.content_type == "application/pdf"  # routed by response type, not URL suffix
+    assert raw.data == b"%PDF-1.7 fake"
 
 
 def test_crawler_prefers_http_and_skips_browser_when_it_succeeds(monkeypatch) -> None:
     from ardea.ports import RawContent
 
-    crawler = PlaywrightCrawler(crawl_delay_s=0)
+    crawler = PlaywrightCrawler(crawl_delay_s=0, respect_robots=False)
     monkeypatch.setattr(crawler, "_allowed", lambda url: True)
     monkeypatch.setattr(
         crawler, "_fetch_http", lambda url: RawContent(url=url, content_type="text/html", text="OK")
@@ -141,7 +197,7 @@ def test_crawler_prefers_http_and_skips_browser_when_it_succeeds(monkeypatch) ->
 def test_crawler_falls_back_to_browser_when_http_fails(monkeypatch) -> None:
     from ardea.ports import RawContent
 
-    crawler = PlaywrightCrawler(crawl_delay_s=0)
+    crawler = PlaywrightCrawler(crawl_delay_s=0, respect_robots=False)
     monkeypatch.setattr(crawler, "_allowed", lambda url: True)
 
     def _boom(url: str) -> RawContent:

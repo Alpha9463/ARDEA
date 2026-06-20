@@ -63,6 +63,15 @@ def text_endpoints(url: str) -> list[str]:
         match = _FRL_LANDING_RE.match(parsed.path)
         if match:
             return [f"{parsed.scheme}://{parsed.netloc}{match.group(1)}/text"]
+    # Singapore Statutes Online: the Act page's provisions are JS/structured HTML
+    # that boilerplate-removal drops, but ?ViewType=Pdf is the official, clean,
+    # section-numbered PDF — fetch that instead.
+    if (
+        parsed.netloc.endswith("sso.agc.gov.sg")
+        and parsed.path.startswith(("/Act/", "/SL/"))
+        and "viewtype" not in parsed.query.lower()
+    ):
+        return [f"{parsed.scheme}://{parsed.netloc}{parsed.path}?ViewType=Pdf"]
     return []
 
 

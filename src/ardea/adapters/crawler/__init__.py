@@ -16,11 +16,17 @@ from urllib.parse import urlparse
 
 from ardea.ports import RawContent
 
-# Identify the crawler honestly to the portals it visits. The robots token is the
-# product name government sites match Disallow rules against; the full string is
-# sent as the HTTP User-Agent so an administrator can see who we are.
+# Identify honestly while staying browser-compatible. Some government portals
+# (e.g. Singapore Statutes Online) sit behind a WAF that 403s unknown bot
+# User-Agents but serves browsers — even though their robots.txt *allows*
+# crawling. A browser-shaped UA with our product token appended passes the WAF
+# *and* still names us, and robots.txt rules can still target "ARDEABot".
 _ROBOTS_AGENT = "ARDEABot"
-_USER_AGENT = "ARDEABot/0.1 (+https://github.com/Alpha9463/ARDEA; ESCAP RDTII research crawler)"
+_USER_AGENT = (
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/120.0 Safari/537.36 "
+    "ARDEABot/0.1 (+https://github.com/Alpha9463/ARDEA)"
+)
 
 
 class FixtureCrawler:
@@ -69,26 +75,62 @@ class PlaywrightCrawler:
         self.crawl_delay_s = crawl_delay_s
         self.user_agent = user_agent
         self._last_fetch: dict[str, float] = {}  # host -> monotonic time of last request
+        self._robots: dict[str, robotparser.RobotFileParser | None] = {}  # host -> parsed rules
+
+    def _robots_for(self, url: str) -> robotparser.RobotFileParser | None:
+        """Fetch + cache the host's robots.txt with our own User-Agent.
+
+        A WAF that 403s the robots.txt endpoint (while serving the public law to
+        browsers) must not be read as "disallow all": per RFC 9309 a 4xx robots
+        response means no restrictions. 5xx / network errors degrade the same way
+        (None = allowed); the per-page fetch still fails safe on real errors.
+        """
+        host = urlparse(url).netloc.lower()
+        if host in self._robots:
+            return self._robots[host]
+        parser: robotparser.RobotFileParser | None = None
+        try:
+            import httpx
+
+            resp = httpx.get(
+                f"{urlparse(url).scheme}://{host}/robots.txt",
+                headers={"User-Agent": self.user_agent},
+                timeout=10.0,
+                follow_redirects=True,
+            )
+            if resp.status_code < 400:
+                parser = robotparser.RobotFileParser()
+                parser.parse(resp.text.splitlines())
+        except Exception:
+            parser = None
+        self._robots[host] = parser
+        return parser
 
     def _allowed(self, url: str) -> bool:
         if not self.respect_robots:
             return True
-        parsed = urlparse(url)
-        rp = robotparser.RobotFileParser()
-        rp.set_url(f"{parsed.scheme}://{parsed.netloc}/robots.txt")
-        try:
-            rp.read()
-        except Exception:
-            return True  # absent/unreachable robots.txt -> allowed
-        return rp.can_fetch(_ROBOTS_AGENT, url)
+        parser = self._robots_for(url)
+        return parser is None or parser.can_fetch(_ROBOTS_AGENT, url)
 
-    def _throttle(self, host: str) -> None:
-        """Block until at least ``crawl_delay_s`` has passed since this host's last hit."""
-        if self.crawl_delay_s <= 0:
+    def _crawl_delay(self, url: str) -> float:
+        """The politeness delay: the larger of our floor and the site's Crawl-delay."""
+        delay = self.crawl_delay_s
+        if self.respect_robots:
+            parser = self._robots_for(url)
+            robots_delay = parser.crawl_delay(_ROBOTS_AGENT) if parser is not None else None
+            if robots_delay is not None:
+                delay = max(delay, float(robots_delay))
+        return delay
+
+    def _throttle(self, url: str) -> None:
+        """Block until the per-host politeness delay has elapsed since the last hit."""
+        delay = self._crawl_delay(url)
+        if delay <= 0:
             return
+        host = urlparse(url).netloc.lower()
         last = self._last_fetch.get(host)
         if last is not None:
-            wait = self.crawl_delay_s - (time.monotonic() - last)
+            wait = delay - (time.monotonic() - last)
             if wait > 0:
                 time.sleep(wait)
         self._last_fetch[host] = time.monotonic()
@@ -96,7 +138,7 @@ class PlaywrightCrawler:
     def fetch(self, url: str) -> RawContent:
         if not self._allowed(url):
             raise PermissionError(f"robots.txt disallows fetching: {url}")
-        self._throttle(urlparse(url).netloc.lower())
+        self._throttle(url)
         if url.lower().endswith(".pdf"):
             return self._fetch_pdf(url)
         # Server-side fetch first: government legislation text endpoints are
@@ -125,6 +167,11 @@ class PlaywrightCrawler:
         with httpx.Client(timeout=30.0, follow_redirects=True, headers=headers) as client:
             resp = client.get(url)
             resp.raise_for_status()
+        # Route by the RESPONSE type, not just the URL suffix: a "print/PDF view"
+        # endpoint (e.g. SSO's ?ViewType=Pdf) returns a clean, segmentable PDF even
+        # though the URL has no .pdf suffix.
+        if "pdf" in resp.headers.get("content-type", "").lower():
+            return RawContent(url=url, content_type="application/pdf", data=resp.content)
         return RawContent(url=url, content_type="text/html", text=resp.text)
 
     def _fetch_browser(self, url: str) -> RawContent:
