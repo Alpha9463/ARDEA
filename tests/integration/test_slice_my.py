@@ -36,15 +36,18 @@ def test_my_p6_surfaces_new_evidence() -> None:
 
 @pytest.mark.integration
 def test_my_subsidiary_regs_reached_by_reference_chase() -> None:
-    result = run_pipeline(build_container(get_settings()), "MY", Pillar.CROSS_BORDER)
-
-    # the Regulations 2013 were discovered by following the PDPA's own cross-reference
+    # The reference-chaser reaches the Regulations 2013 from the PDPA's cross-reference
+    # (visible in any pillar's discovery log).
+    p6 = run_pipeline(build_container(get_settings()), "MY", Pillar.CROSS_BORDER)
     assert any(
-        s.discovered_via == "reference_chase" and "PUA-335" in s.url for s in result.sources
+        s.discovered_via == "reference_chase" and "PUA-335" in s.url for s in p6.sources
     ), "expected the reference-chaser to reach the Regulations 2013"
 
-    # and they contributed a NEW, reference-chased provision row
+    # The Regulations are a security/retention instrument, so their NEW contribution
+    # is Pillar 7 (domestic protection), not cross-border — a precise mapper must not
+    # force them into a P6 indicator.
+    p7 = run_pipeline(build_container(get_settings()), "MY", Pillar.DOMESTIC)
     chased_new = [
-        r for r in result.rows if r.discovery_tag is DiscoveryTag.NEW and "PUA-335" in r.source_url
+        r for r in p7.rows if r.discovery_tag is DiscoveryTag.NEW and "PUA-335" in r.source_url
     ]
-    assert chased_new, "expected a NEW provision mapped from the reference-chased Regulations"
+    assert chased_new, "expected a NEW provision mapped from the reference-chased Regulations (P7)"

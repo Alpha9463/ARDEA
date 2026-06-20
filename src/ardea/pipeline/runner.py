@@ -108,12 +108,22 @@ def run_pipeline(container: Container, country: str, pillar: Pillar) -> Pipeline
     verified, usage = map_documents(container, country, pillar, documents, known)
     result.verified = verified
 
+    seen: set[tuple[str, str, str]] = set()
     for vm in verified:
         if vm.status is ReviewStatus.REJECTED:
             continue
         source_doc = docs_by_id.get(vm.document_id)
-        if source_doc is not None:
-            result.rows.append(_row(vm, source_doc))
+        if source_doc is None:
+            continue
+        row = _row(vm, source_doc)
+        # Dedup: the same Act reached via two URLs (e.g. a landing page and its
+        # /text or PDF view) yields the same provision twice. Key on the citation
+        # itself so genuine distinct mappings are kept.
+        key = (row.indicator_id, row.article_section, " ".join(row.verbatim_snippet.split()))
+        if key in seen:
+            continue
+        seen.add(key)
+        result.rows.append(row)
 
     elapsed = time.perf_counter() - started
     cpm = container.cost_per_mtok
