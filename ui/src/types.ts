@@ -17,6 +17,27 @@ export interface OutputRow {
   source_url: string;
   confidence: number | null;
   notes: string;
+  // technical-judge metadata (issue #17) — present in the JSON, surfaced in the row detail
+  ocr_quality_cer: number | null;
+  source_pdf_path: string | null;
+  raw_context: string;
+  reasoning_trace: string;
+}
+
+// Backend adapter wiring (GET /api/config) — drives the source-mode badge + recall.
+export interface RunConfig {
+  version: string;
+  crawler: string; // fixture | playwright
+  search: string; // seed | searxng
+  llm_default: string;
+  taxonomy: string;
+  gold_available: boolean;
+}
+
+// Round 1 gold indicator codes (GET /api/gold) for the recall readout.
+export interface GoldResult {
+  available: boolean;
+  codes: string[];
 }
 
 export interface DiscoveredSource {

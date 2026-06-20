@@ -7,6 +7,8 @@ review + conflict queues. Run with: ``make api`` (uvicorn).
 
 from __future__ import annotations
 
+from functools import lru_cache
+
 from fastapi import FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -43,6 +45,48 @@ def health() -> dict[str, str]:
 def indicators(taxonomy: str = "guide") -> list[dict[str, object]]:
     registry = load_indicator_registry(taxonomy)
     return [s.model_dump() for s in registry.all()]
+
+
+@lru_cache(maxsize=1)
+def _gold_available() -> bool:
+    """Whether the Round 1 gold Database (+ eval extra) is present for recall."""
+    try:
+        from eval.gold import load_gold
+
+        load_gold("SG")
+        return True
+    except Exception:
+        return False
+
+
+@app.get("/api/config")
+def config() -> dict[str, object]:
+    """The backend's adapter wiring, so the UI can show whether a run is served
+    from offline fixtures or a live crawl, and whether the recall readout is
+    available."""
+    s = get_settings()
+    return {
+        "version": __version__,
+        "crawler": s.crawler,  # fixture | playwright
+        "search": s.search,  # seed | searxng
+        "llm_default": s.llm,  # stub | gemini | ...
+        "taxonomy": s.taxonomy,
+        "gold_available": _gold_available(),
+    }
+
+
+@app.get("/api/gold")
+def gold(country: str, pillar: int = 6) -> dict[str, object]:
+    """Round 1 gold indicator codes for an economy x pillar, so the UI can show
+    recall (covered vs gold) against the result. ``available`` is false when the
+    Round 1 Database / eval extra is absent (e.g. a deployed instance)."""
+    code = _resolve(RunRequest(country=country, pillar=pillar))
+    try:
+        from eval.gold import load_gold
+
+        return {"available": True, "codes": sorted(load_gold(code).codes_for_pillar(pillar))}
+    except Exception as exc:
+        return {"available": False, "codes": [], "reason": type(exc).__name__}
 
 
 def _resolve(req: RunRequest) -> str:
