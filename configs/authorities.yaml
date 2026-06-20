@@ -58,6 +58,10 @@ countries:
         kind: legislation_portal
         binding: true
         note: "Federal Register of Legislation — Acts, compilations, instruments (HTML + PDF)."
+      - url: "https://www.legislation.gov.au/C2004A03712/latest"
+        kind: legislation
+        binding: true
+        note: "Privacy Act 1988 — principal data-protection Act (full text at /latest/text)."
       - url: "https://www.oaic.gov.au/"
         kind: data_protection_authority
         binding: false

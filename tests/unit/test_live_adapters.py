@@ -110,3 +110,47 @@ def test_crawler_rate_limits_repeated_hits_to_same_host(monkeypatch) -> None:
     assert slept == [1.0]
     crawler._throttle("lom.agc.gov.my")  # a different host is not penalised by the first
     assert slept == [1.0]
+
+
+def test_text_endpoints_resolves_legislation_gov_au_landing() -> None:
+    from ardea.pipeline.discovery import text_endpoints
+
+    assert text_endpoints("https://www.legislation.gov.au/C2004A03712/latest") == [
+        "https://www.legislation.gov.au/C2004A03712/latest/text"
+    ]
+    assert text_endpoints("https://www.legislation.gov.au/") == []  # homepage, no /text
+    assert text_endpoints("https://sso.agc.gov.sg/Act/PDPA2012") == []  # other portal
+
+
+def test_crawler_prefers_http_and_skips_browser_when_it_succeeds(monkeypatch) -> None:
+    from ardea.ports import RawContent
+
+    crawler = PlaywrightCrawler(crawl_delay_s=0)
+    monkeypatch.setattr(crawler, "_allowed", lambda url: True)
+    monkeypatch.setattr(
+        crawler, "_fetch_http", lambda url: RawContent(url=url, content_type="text/html", text="OK")
+    )
+
+    def _no_browser(url: str) -> RawContent:
+        raise AssertionError("browser must not be used when the server-side GET succeeds")
+
+    monkeypatch.setattr(crawler, "_fetch_browser", _no_browser)
+    assert crawler.fetch("https://www.legislation.gov.au/x/text").text == "OK"
+
+
+def test_crawler_falls_back_to_browser_when_http_fails(monkeypatch) -> None:
+    from ardea.ports import RawContent
+
+    crawler = PlaywrightCrawler(crawl_delay_s=0)
+    monkeypatch.setattr(crawler, "_allowed", lambda url: True)
+
+    def _boom(url: str) -> RawContent:
+        raise RuntimeError("blocked / JS-gated")
+
+    monkeypatch.setattr(crawler, "_fetch_http", _boom)
+    monkeypatch.setattr(
+        crawler,
+        "_fetch_browser",
+        lambda url: RawContent(url=url, content_type="text/html", text="VIA_BROWSER"),
+    )
+    assert crawler.fetch("https://x/y").text == "VIA_BROWSER"

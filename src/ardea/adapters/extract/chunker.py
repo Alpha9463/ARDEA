@@ -13,11 +13,16 @@ import re
 from ardea.domain.models import Chunk, Document
 
 # Section starts: an optional "Section "/"Art."/"Regulation " label, then a number
-# (optionally a trailing letter, e.g. 26A), a dot, then a sub-paragraph marker,
-# em dash, or whitespace. Anchored at line start (MULTILINE).
+# (optionally a trailing letter, e.g. 26A), then EITHER a dot + sub-paragraph
+# marker ("26.—(1)", SG/MY/SSO drafting) OR whitespace + a Title-cased heading
+# word ("12A Act not to apply", "33D Commissioner may direct" — Australian
+# legislation.gov.au drafting). The month-name guard keeps it off dates like
+# "20 December"; the 1-3 digit cap keeps it off years. Anchored at line start.
 _SECTION_RE = re.compile(
     r"(?m)^[ \t]*(?:Section|Sec\.?|Article|Art\.?|Regulation|Reg\.?|Clause)?\s*"
-    r"(\d{1,3}[A-Z]?)\.(?=\s|—|\(|—)"
+    r"(\d{1,3}[A-Z]?)"
+    r"(?:\.(?=\s|—|\(|—)"
+    r"|\s+(?=[A-Z][a-z])(?!(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)))"
 )
 
 
