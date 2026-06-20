@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { discoverPhase, runPipeline } from "./api";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { discoverPhase, getConfig, getGold, runPipeline } from "./api";
 import { HtmlAuditView } from "./HtmlAuditView";
 import { OcrView } from "./OcrView";
 import { PdfAuditView } from "./PdfAuditView";
@@ -7,8 +7,10 @@ import type {
   DiscoverResult,
   DiscoveredSource,
   ExtractedDoc,
+  GoldResult,
   OutputRow,
   PipelineResult,
+  RunConfig,
   VerifiedMapping,
 } from "./types";
 
@@ -119,6 +121,58 @@ function MappingCard({ v, verified }: { v: VerifiedMapping; verified: boolean })
   );
 }
 
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="rd-field">
+      <span className="rd-label">{label}</span>
+      <span className="rd-val">{children}</span>
+    </div>
+  );
+}
+
+// Everything the backend knows about one provision — the full OutputRow, including
+// the technical-judge metadata that the CSV can't hold.
+function RowDetail({ r, onAudit }: { r: OutputRow; onAudit: () => void }) {
+  return (
+    <div className="row-detail">
+      <div className="rd-grid">
+        <Field label="Law">
+          {r.law_name}
+          {r.law_number ? ` (${r.law_number})` : ""}
+        </Field>
+        <Field label="Indicator">{r.indicator_id}</Field>
+        <Field label="Article / Section">{r.article_section}</Field>
+        <Field label="Discovery tag">{r.discovery_tag}</Field>
+        <Field label="Location reference">
+          {r.location_reference ? (
+            <button className="loc-link" onClick={onAudit} title="open the cited clause in source">
+              {r.location_reference}
+            </button>
+          ) : (
+            "—"
+          )}
+        </Field>
+        <Field label="Confidence">{r.confidence?.toFixed(2) ?? "n/a"}</Field>
+        <Field label="Source URL">{r.source_url}</Field>
+        {r.ocr_quality_cer != null && (
+          <Field label="OCR quality (CER)">
+            {(r.ocr_quality_cer * 100).toFixed(2)}%
+            {r.source_pdf_path ? ` · ${r.source_pdf_path.split("/").pop()}` : ""}
+          </Field>
+        )}
+        {r.notes && <Field label="Status / notes">{r.notes}</Field>}
+        {r.reasoning_trace && <Field label="Reasoning">{r.reasoning_trace}</Field>}
+      </div>
+      {r.raw_context && (
+        <details className="rd-context">
+          <summary>raw source context (the window the mapping was drawn from)</summary>
+          <pre>{r.raw_context}</pre>
+        </details>
+      )}
+    </div>
+  );
+}
+
 export function App() {
   const [country, setCountry] = useState("SG");
   const [pillar, setPillar] = useState(6);
@@ -133,9 +187,20 @@ export function App() {
   const [ocrDoc, setOcrDoc] = useState<ExtractedDoc | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [engine, setEngine] = useState<"stub" | "live">("stub");
+  const [config, setConfig] = useState<RunConfig | null>(null);
+  const [gold, setGold] = useState<GoldResult | null>(null);
+  const [openRow, setOpenRow] = useState<number | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
   const running = busy || (stage >= 0 && stage < 4);
+  const live = config?.crawler === "playwright";
+
+  // Backend wiring (offline fixtures vs live crawl, gold availability) for the badges.
+  useEffect(() => {
+    getConfig()
+      .then(setConfig)
+      .catch(() => undefined);
+  }, []);
 
   // Follow the run: keep the newest revealed step in view as it appears.
   useEffect(() => {
@@ -146,6 +211,8 @@ export function App() {
     setError(null);
     setResult(null);
     setDiscover(null);
+    setGold(null);
+    setOpenRow(null);
     setShownSources(0);
     setShownMappings(0);
     setThinking(false);
@@ -195,6 +262,9 @@ export function App() {
     }
     setThinking(false);
     setResult(res);
+    getGold(country, pillar)
+      .then(setGold)
+      .catch(() => undefined); // recall readout is best-effort (needs the gold DB)
     for (let i = 1; i <= res.verified.length; i++) {
       setShownMappings(i);
       await sleep(620);
@@ -212,12 +282,33 @@ export function App() {
   const reviewN = result?.verified.filter((v) => v.status === "review").length ?? 0;
   const rejectedN = result?.verified.filter((v) => v.status === "rejected").length ?? 0;
 
+  // Recall: gold indicators (Round 1 DB) covered by the run's rows.
+  const goldCodes = gold?.available ? gold.codes : [];
+  const coveredCodes = result
+    ? goldCodes.filter((c) => result.rows.some((r) => r.indicator_id === c))
+    : [];
+  const missingCodes = result
+    ? goldCodes.filter((c) => !result.rows.some((r) => r.indicator_id === c))
+    : [];
+  const recallPct = goldCodes.length
+    ? Math.round((coveredCodes.length / goldCodes.length) * 100)
+    : null;
+
   return (
     <div className="app">
       <header>
         <div className="brand">
           <h1>ARDEA</h1>
-          <span className="badge-offline">offline · $0.00</span>
+          <span
+            className={`badge-offline${live ? " live" : ""}`}
+            title={
+              config
+                ? `crawler: ${config.crawler} · search: ${config.search} · mapper: ${engine === "live" ? config.llm_default : "stub"}`
+                : ""
+            }
+          >
+            {config ? (live ? "● live crawl" : "offline fixtures") : "…"}
+          </span>
         </div>
         <p className="tagline">Autonomous Regulatory Discovery &amp; Evidence Analyser</p>
         <p className="sub">
@@ -347,10 +438,30 @@ export function App() {
                 label="quarantined"
                 accent="bad"
               />
+              {recallPct !== null && (
+                <div className="stat">
+                  <b className="accent-new">
+                    {coveredCodes.length}/{goldCodes.length}
+                  </b>
+                  <span>gold recall · {recallPct}%</span>
+                </div>
+              )}
+              <div className="stat">
+                <b>{result.cost.seconds.toFixed(1)}s</b>
+                <span>processing time</span>
+              </div>
               <div className="stat">
                 <b>${result.cost.usd.toFixed(4)}</b>
                 <span>cost · {result.cost.model_version.split("+")[0]}</span>
               </div>
+            </div>
+          )}
+
+          {result && recallPct !== null && missingCodes.length > 0 && (
+            <div className="muted small coverage-missing">
+              Gold indicators for Pillar {result.pillar} with no provision yet:{" "}
+              <b>{missingCodes.join(", ")}</b> — the remaining recall gap (the live full-Act crawl
+              closes more of it).
             </div>
           )}
 
@@ -488,7 +599,7 @@ export function App() {
             <section className="panel">
               <h2>
                 <span className="num">4</span> Export{" "}
-                <span className="hint">official submission rows · click verify to see the citation in source</span>
+                <span className="hint">official submission rows · click a row for full detail, or verify to see the citation in source</span>
                 <span className="spacer" />
                 {result.rows.length > 0 && (
                   <>
@@ -530,22 +641,41 @@ export function App() {
                 </thead>
                 <tbody>
                   {result.rows.map((r, i) => (
-                    <tr key={i}>
-                      <td>
-                        <code>{r.indicator_id}</code>
-                      </td>
-                      <td>{r.article_section}</td>
-                      <td>
-                        <span className={`tag ${r.discovery_tag}`}>{r.discovery_tag}</span>
-                      </td>
-                      <td className="snippet">“{r.verbatim_snippet}”</td>
-                      <td>{r.confidence?.toFixed(2) ?? "n/a"}</td>
-                      <td>
-                        <button className="link-btn" onClick={() => setAudit(r)}>
-                          verify ↗
-                        </button>
-                      </td>
-                    </tr>
+                    <Fragment key={i}>
+                      <tr
+                        className={`prov-row${openRow === i ? " open" : ""}`}
+                        onClick={() => setOpenRow(openRow === i ? null : i)}
+                      >
+                        <td>
+                          <code>{r.indicator_id}</code>
+                        </td>
+                        <td>{r.article_section}</td>
+                        <td>
+                          <span className={`tag ${r.discovery_tag}`}>{r.discovery_tag}</span>
+                        </td>
+                        <td className="snippet">“{r.verbatim_snippet}”</td>
+                        <td>{r.confidence?.toFixed(2) ?? "n/a"}</td>
+                        <td className="audit-cell">
+                          <button
+                            className="link-btn"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setAudit(r);
+                            }}
+                          >
+                            verify ↗
+                          </button>
+                          <span className="chev">{openRow === i ? "▾" : "▸"}</span>
+                        </td>
+                      </tr>
+                      {openRow === i && (
+                        <tr className="detail-row">
+                          <td colSpan={6}>
+                            <RowDetail r={r} onAudit={() => setAudit(r)} />
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
                   ))}
                 </tbody>
               </table>
