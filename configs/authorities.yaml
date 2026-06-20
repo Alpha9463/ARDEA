@@ -40,6 +40,10 @@ countries:
         kind: legislation_portal
         binding: true
         note: "Singapore Statutes Online — consolidated Acts + subsidiary legislation (HTML + PDF)."
+      - url: "https://sso.agc.gov.sg/Act/PDPA2012"
+        kind: legislation
+        binding: true
+        note: "Personal Data Protection Act 2012 — principal data-protection Act (server-rendered HTML)."
       - url: "https://www.pdpc.gov.sg/"
         kind: data_protection_authority
         binding: false

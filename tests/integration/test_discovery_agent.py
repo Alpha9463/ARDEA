@@ -18,13 +18,20 @@ PORTAL = "https://sso.agc.gov.sg/"
 ACT = "https://sso.agc.gov.sg/Act/PDPA2012"
 REGS = "https://sso.agc.gov.sg/SL/PDPA2012-Transfer-Regs"
 BLOG = "https://www.notgov-example.com/pdpa-act"
+COMPANIES = "https://sso.agc.gov.sg/Act/CompaniesAct1967"  # not a seed -> reached by portal crawl
 
 SITE = {
     PORTAL: (
         "<h1>Singapore Statutes Online</h1>"
         f'<p><a href="{ACT}">Personal Data Protection Act 2012</a></p>'
+        f'<p><a href="{COMPANIES}">Companies Act 1967</a></p>'
         '<p><a href="/login">Login</a></p>'
         f'<p><a href="{BLOG}">PDPA Act third-party commentary</a></p>'
+    ),
+    COMPANIES: (
+        "<h1>Companies Act 1967</h1>"
+        "<p>199. A company shall keep accounting records, and the records shall be kept "
+        "in Singapore.</p>"
     ),
     ACT: (
         "<h1>Personal Data Protection Act 2012</h1>"
@@ -88,7 +95,7 @@ def test_provenance_distinguishes_crawl_from_reference_chase(agent_result) -> No
     # the chase tag is reserved for a citation followed from a legal doc's text.
     result, _ = agent_result
     via = {s.url: s.discovered_via for s in result.sources}
-    assert via[ACT] == "crawl"  # navigated from the portal index
+    assert via[COMPANIES] == "crawl"  # navigated from the portal index (not a seed)
     assert via[REGS] == "reference_chase"  # cited in the Act's own text
 
 
