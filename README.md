@@ -32,6 +32,22 @@ For a **live** run, set the profiles in `.env` (DeepSeek is the cheap default; C
 ARDEA_LLM=deepseek ARDEA_SEARCH=searxng ARDEA_CRAWLER=playwright python run.py --country SG --pillar 6
 ```
 
+### Live portal crawl (SG / AU / MY)
+
+The live discovery path navigates the **real** government portals — `sso.agc.gov.sg`, `legislation.gov.au`, `lom.agc.gov.my` — with a headless browser, retrieves the full statutes, and reference-chases amending/subsidiary law. The crawler honours `robots.txt`, identifies itself with a descriptive User-Agent (`ARDEABot`), and rate-limits per host; the crawl is bounded by `ARDEA_DISCOVERY_MAX_*`.
+
+```bash
+pip install -e ".[extract,crawl,ocr]"
+playwright install --with-deps chromium
+docker compose -f infra/docker-compose.yml up -d searxng   # JSON API metasearch
+
+cp .env.live.example .env                                  # live adapter profile
+ARDEA_CRAWLER=playwright ARDEA_SEARCH=searxng SEARXNG_URL=http://localhost:8888 \
+  python scripts/live_smoke.py --countries SG,AU,MY --pillar 6
+```
+
+This is a **manual / demo-day** check, not a CI gate: live portals change, rate-limit and render with JavaScript, so the run is non-deterministic. The offline fixtures keep the deterministic test suite green; this proves the same pipeline runs end-to-end against the real sources. `live_smoke.py` exits non-zero unless every economy yields citation-verified rows.
+
 ## Outputs
 
 Written to `data/outputs/<COUNTRY>_P<n>/`:
