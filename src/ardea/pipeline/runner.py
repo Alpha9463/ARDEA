@@ -11,6 +11,7 @@ from ardea.container import Container
 from ardea.domain.models import (
     CostEstimate,
     Document,
+    DocumentType,
     OutputRow,
     Pillar,
     PipelineResult,
@@ -27,6 +28,8 @@ _NOTE_STATUS = {
     ReviewStatus.CONFLICT: "conflict_needs_legal_review",
 }
 
+_PDF_TYPES = (DocumentType.PDF_NATIVE, DocumentType.PDF_SCANNED)
+_CONTEXT_PAD = 160  # chars of source text on each side of the cited span (raw_context)
 _SECTION_NUM_RE = re.compile(r"(\d{1,3}[A-Z]?)")
 
 
@@ -58,6 +61,11 @@ def _row(vm: VerifiedMapping, document: Document) -> OutputRow:
         notes.append(_NOTE_STATUS[vm.status])
     if vm.notes:
         notes.append(vm.notes)
+    # raw_context: the source-text window the mapping was drawn from, so the
+    # technical judge can confirm the verbatim snippet against its surroundings.
+    raw_context = document.text[
+        max(0, span.char_start - _CONTEXT_PAD) : span.char_end + _CONTEXT_PAD
+    ].strip()
     return OutputRow(
         economy=document.country,
         law_name=document.title,
@@ -72,6 +80,10 @@ def _row(vm: VerifiedMapping, document: Document) -> OutputRow:
         source_url=document.source_url,
         confidence=vm.mapping.confidence,
         notes="; ".join(notes),
+        ocr_quality_cer=document.ocr_cer,
+        source_pdf_path=document.source_path if document.doc_type in _PDF_TYPES else None,
+        raw_context=raw_context,
+        reasoning_trace=vm.mapping.reasoning_trace,
     )
 
 

@@ -32,10 +32,13 @@ class FixtureCrawler:
             raise FileNotFoundError(f"No fixture registered for URL: {url}")
         path = self._dir / entry["file"]
         content_type = entry.get("content_type", "text/plain")
+        source_path = str(path)
         if "pdf" in content_type or path.suffix == ".pdf":
-            return RawContent(url=url, content_type=content_type, data=path.read_bytes())
+            return RawContent(
+                url=url, content_type=content_type, data=path.read_bytes(), source_path=source_path
+            )
         text = path.read_text(encoding="utf-8")
-        return RawContent(url=url, content_type=content_type, text=text)
+        return RawContent(url=url, content_type=content_type, text=text, source_path=source_path)
 
 
 class PlaywrightCrawler:

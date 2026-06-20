@@ -40,6 +40,8 @@ def write_outputs(result: PipelineResult, out_dir: Path) -> dict[str, Path]:
                 "pillar": int(result.pillar),
                 "taxonomy_profile": result.taxonomy_profile,
                 "model_version": result.cost.model_version,
+                "processing_time_seconds": round(result.cost.seconds, 3),
+                "documents": result.cost.documents,
                 "new_evidence_count": result.new_evidence_count,
                 "provisions": [row.model_dump(mode="json") for row in result.rows],
             },

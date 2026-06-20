@@ -81,6 +81,7 @@ class RoutingExtractor:
             text=text,
             page_count=page_count,
             ocr_cer=ocr_cer,
+            source_path=raw.source_path,
             binding=Binding.UNKNOWN,
             anchors=anchors,
         )
