@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { discoverPhase, runPipeline } from "./api";
+import { HtmlAuditView } from "./HtmlAuditView";
 import { OcrView } from "./OcrView";
 import { PdfAuditView } from "./PdfAuditView";
 import type {
@@ -556,15 +557,24 @@ export function App() {
         </div>
       )}
 
-      {audit && (
-        <PdfAuditView
-          url={audit.source_url}
-          snippet={audit.verbatim_snippet}
-          pageHint={pageOf(audit.location_reference)}
-          title={`${audit.law_name} · ${audit.article_section}`}
-          onClose={() => setAudit(null)}
-        />
-      )}
+      {audit &&
+        (audit.source_url.endsWith(".pdf") ? (
+          <PdfAuditView
+            url={audit.source_url}
+            snippet={audit.verbatim_snippet}
+            pageHint={pageOf(audit.location_reference)}
+            title={`${audit.law_name} · ${audit.article_section}`}
+            onClose={() => setAudit(null)}
+          />
+        ) : (
+          <HtmlAuditView
+            url={audit.source_url}
+            snippet={audit.verbatim_snippet}
+            locationReference={audit.location_reference}
+            title={`${audit.law_name} · ${audit.article_section}`}
+            onClose={() => setAudit(null)}
+          />
+        ))}
 
       {ocrDoc && (
         <OcrView doc={ocrDoc} rows={result?.rows ?? []} onClose={() => setOcrDoc(null)} />

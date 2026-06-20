@@ -21,6 +21,15 @@ from ardea.ports import OcrPort, RawContent
 # OCR is flagged for review above this character-error-rate (RDTII brief: 5%).
 OCR_CER_GATE = 0.05
 
+# Section-number -> anchor id, parsed from the RAW html (trafilatura strips ids,
+# so the deep-link map must be read from the source markup). Match any element
+# carrying an id whose visible text opens with a section marker, and key on the
+# number in the TEXT — so the map is agnostic to each portal's id scheme
+# (sso `pr26`, frl `sec16C`, lom `seksyen-129`). The leading whitespace before
+# `id=` keeps it from matching `data-id`/`aria-*` style attributes.
+_ID_ELEMENT_RE = re.compile(r"""(?is)<(\w+)\b[^>]*?\sid=["']([^"']+)["'][^>]*>(.*?)</\1>""")
+_SECTION_LEAD_RE = re.compile(r"^\s*(?:Section\s+|Regulation\s+|Reg\.?\s+)?(\d{1,3}[A-Z]?)\b")
+
 
 def _normalise_whitespace(text: str) -> str:
     # De-hyphenate words broken across line ends, then collapse runs of blank lines.
@@ -57,6 +66,12 @@ class RoutingExtractor:
         doc_type = _doc_type(raw)
         text, page_count, ocr_cer, resolved_type = self._to_text(raw, doc_type)
         text = _normalise_whitespace(text)
+        anchors: dict[str, str] = {}
+        if resolved_type is DocumentType.HTML:
+            html = (
+                raw.text if raw.text is not None else (raw.data or b"").decode("utf-8", "replace")
+            )
+            anchors = self._html_anchors(html)
         return Document(
             id=uuid.uuid5(uuid.NAMESPACE_URL, raw.url).hex,
             country=country,
@@ -67,6 +82,7 @@ class RoutingExtractor:
             page_count=page_count,
             ocr_cer=ocr_cer,
             binding=Binding.UNKNOWN,
+            anchors=anchors,
         )
 
     def chunk(self, document: Document) -> list[Chunk]:
@@ -147,6 +163,18 @@ class RoutingExtractor:
             if len(line) > 8:
                 return line[:160]
         return raw.url
+
+    def _html_anchors(self, html: str) -> dict[str, str]:
+        """Map a section number to the id of the element that introduces it, so an
+        HTML citation can deep-link to the exact clause. First id per number wins."""
+        anchors: dict[str, str] = {}
+        for _tag, el_id, inner in _ID_ELEMENT_RE.findall(html):
+            text = re.sub(r"(?s)<[^>]+>", " ", inner)
+            text = re.sub(r"\s+", " ", text).strip()
+            match = _SECTION_LEAD_RE.match(text)
+            if match:
+                anchors.setdefault(match.group(1), el_id)
+        return anchors
 
     def _html_heading(self, html: str) -> str | None:
         for tag in ("h1", "title"):

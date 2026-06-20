@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import re
 import time
+from urllib.parse import urlparse
 
 from ardea.config import load_known_provisions
 from ardea.container import Container
@@ -13,6 +15,7 @@ from ardea.domain.models import (
     Pillar,
     PipelineResult,
     ReviewStatus,
+    SourceSpan,
     VerifiedMapping,
 )
 from ardea.pipeline.discovery import DiscoveryAgent
@@ -23,6 +26,27 @@ _NOTE_STATUS = {
     ReviewStatus.REVIEW: "queued_for_review",
     ReviewStatus.CONFLICT: "conflict_needs_legal_review",
 }
+
+_SECTION_NUM_RE = re.compile(r"(\d{1,3}[A-Z]?)")
+
+
+def _location_reference(document: Document, span: SourceSpan) -> str:
+    """Slide-15 Location Reference: ``page N`` for PDFs, a deep link for HTML.
+
+    For HTML the reference is ``path#anchor`` when the source markup carries an
+    id for the cited section (so a reviewer jumps straight to the clause), and
+    degrades to ``path · Section N`` when it does not — never a fabricated anchor.
+    """
+    if span.page:
+        return f"page {span.page}"
+    path = urlparse(document.source_url).path or document.source_url
+    match = _SECTION_NUM_RE.search(span.article_ref or "")
+    anchor = document.anchors.get(match.group(1)) if match else None
+    if anchor:
+        return f"{path}#{anchor}"
+    if span.article_ref and span.article_ref != "(document)":
+        return f"{path} · {span.article_ref}"
+    return path
 
 
 def _row(vm: VerifiedMapping, document: Document) -> OutputRow:
@@ -42,7 +66,7 @@ def _row(vm: VerifiedMapping, document: Document) -> OutputRow:
         indicator_id=vm.mapping.indicator_code,
         article_section=span.article_ref,
         discovery_tag=vm.discovery_tag,
-        location_reference=(f"page {span.page}" if span.page else ""),
+        location_reference=_location_reference(document, span),
         verbatim_snippet=span.verbatim_excerpt,
         mapping_rationale=vm.mapping.mapping_rationale,
         source_url=document.source_url,
