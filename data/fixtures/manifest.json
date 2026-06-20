@@ -18,5 +18,25 @@
     "file": "sg_pdpa_transfer_scanned.pdf",
     "content_type": "application/pdf",
     "note": "Transfer Regulations — image-only SCANNED PDF (no text layer). The portal serves this as a downloadable print copy; the extractor must OCR it. Exercises the scanned-PDF path end-to-end (discover -> OCR -> map -> verbatim cite)."
+  },
+  "https://www.legislation.gov.au/": {
+    "file": "au_legislation_portal.html",
+    "content_type": "text/html",
+    "note": "Federal Register of Legislation portal — links to the Privacy Act 1988."
+  },
+  "https://www.legislation.gov.au/C2004A03712/latest": {
+    "file": "au_privacy_act_1988.html",
+    "content_type": "text/html",
+    "note": "Privacy Act 1988 — APP 8 / s16C cross-border disclosure + s33D privacy impact assessment."
+  },
+  "https://lom.agc.gov.my/": {
+    "file": "my_lom_portal.html",
+    "content_type": "text/html",
+    "note": "Laws of Malaysia portal — links to the Personal Data Protection Act 2010."
+  },
+  "https://lom.agc.gov.my/akta/Act709": {
+    "file": "my_pdpa_2010.html",
+    "content_type": "text/html",
+    "note": "PDPA 2010 (Act 709) — s129 cross-border transfer ('shall not transfer ... outside Malaysia')."
   }
 }

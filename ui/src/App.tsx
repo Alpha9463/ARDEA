@@ -1,94 +1,532 @@
-import { useState } from "react";
-import { runPipeline } from "./api";
+import { useEffect, useRef, useState } from "react";
+import { discoverPhase, runPipeline } from "./api";
 import { PdfAuditView } from "./PdfAuditView";
-import type { OutputRow, PipelineResult } from "./types";
+import type {
+  DiscoverResult,
+  DiscoveredSource,
+  OutputRow,
+  PipelineResult,
+  VerifiedMapping,
+} from "./types";
 
 const COUNTRIES = ["SG", "AU", "MY"];
+const STAGES = ["Discover", "Extract", "Map", "Verify", "Export"] as const;
 
-// "page 12" -> 12; anything else -> 0 (unknown).
-function pageOf(locationReference: string): number {
-  const m = /page\s+(\d+)/i.exec(locationReference);
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+function pageOf(loc: string): number {
+  const m = /page\s+(\d+)/i.exec(loc);
   return m ? Number(m[1]) : 0;
+}
+
+const VIA: Record<string, string> = {
+  seed: "seed",
+  searxng: "search",
+  crawl: "portal-crawl",
+  reference_chase: "reference-chase",
+};
+const STATUS_LABEL: Record<string, string> = {
+  auto_accept: "auto-accept",
+  review: "review",
+  conflict: "conflict",
+  rejected: "rejected",
+};
+
+// Official RDTII submission columns (mirror ardea.domain.models.OUTPUT_COLUMNS).
+const CSV_COLS = [
+  "Economy", "Law Name", "Law Number / Ref", "Last Amended", "Indicator ID",
+  "Article / Section", "Discovery Tag", "Location Reference", "Verbatim Snippet",
+  "Mapping Rationale", "Source URL", "Confidence", "Notes",
+];
+
+function toCsv(r: PipelineResult): string {
+  const esc = (v: string) => `"${String(v).replace(/"/g, '""')}"`;
+  const rows = r.rows.map((o) => [
+    o.economy, o.law_name, o.law_number, o.last_amended, o.indicator_id,
+    o.article_section, o.discovery_tag, o.location_reference, o.verbatim_snippet,
+    o.mapping_rationale, o.source_url, o.confidence == null ? "" : o.confidence.toFixed(2), o.notes,
+  ]);
+  return [CSV_COLS, ...rows].map((row) => row.map(esc).join(",")).join("\n");
+}
+
+function download(name: string, text: string, type: string) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function Stat({ n, label, accent }: { n: number; label: string; accent?: string }) {
+  return (
+    <div className="stat">
+      <b className={accent ? `accent-${accent}` : ""}>{n}</b>
+      <span>{label}</span>
+    </div>
+  );
+}
+
+function SourceCard({ s }: { s: DiscoveredSource }) {
+  const quarantined = s.authority_status === "quarantined";
+  return (
+    <div className={`src ${quarantined ? "bad" : ""}`}>
+      <div className="src-top">
+        <span className="dom">{s.domain}</span>
+        <span className={`via via-${s.discovered_via}`}>{VIA[s.discovered_via] ?? s.discovered_via}</span>
+      </div>
+      <div className="src-tags">
+        <span className={quarantined ? "pill bad" : "pill ok"}>
+          {quarantined ? "⛔ quarantined" : "✓ authoritative"}
+        </span>
+        {!quarantined && <span className={`pill ${s.binding === "binding" ? "bind" : "guide"}`}>{s.binding}</span>}
+      </div>
+    </div>
+  );
+}
+
+// `verified` = false during the Map stage (citation not yet checked), true at Verify.
+function MappingCard({ v, verified }: { v: VerifiedMapping; verified: boolean }) {
+  const m = v.mapping;
+  return (
+    <div className={`map ${verified ? `status-${v.status}` : "mapping"}`}>
+      <div className="map-head">
+        <code className="ind">{m.indicator_code}</code>
+        <span className="art">{m.source_span.article_ref}</span>
+        <span className={`tag ${v.discovery_tag}`}>{v.discovery_tag}</span>
+        <span className="spacer" />
+        {verified ? (
+          <span className={`pill st st-${v.status}`}>{STATUS_LABEL[v.status] ?? v.status}</span>
+        ) : (
+          <span className="pill st st-mapping">mapping…</span>
+        )}
+      </div>
+      <blockquote className="excerpt">“{m.source_span.verbatim_excerpt}”</blockquote>
+      <div className="conf">
+        <div className="conf-bar">
+          <div
+            className={`conf-fill ${verified ? `st-${v.status}` : "st-mapping"}`}
+            style={{ width: `${Math.round(m.confidence * 100)}%` }}
+          />
+        </div>
+        <span className="conf-num">conf {m.confidence.toFixed(2)}</span>
+        {verified && v.verbatim_ok && <span className="verified-chip">✓ verbatim verified in source</span>}
+      </div>
+    </div>
+  );
 }
 
 export function App() {
   const [country, setCountry] = useState("SG");
   const [pillar, setPillar] = useState(6);
-  const [audit, setAudit] = useState<OutputRow | null>(null);
   const [result, setResult] = useState<PipelineResult | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [discover, setDiscover] = useState<DiscoverResult | null>(null);
+  const [busy, setBusy] = useState(false); // phase-1 (discover) API call in flight
+  const [thinking, setThinking] = useState(false); // waiting on the model at the Map stage
+  const [stage, setStage] = useState(-1); // -1 idle · 0..4 the active pipeline stage
+  const [shownSources, setShownSources] = useState(0);
+  const [shownMappings, setShownMappings] = useState(0);
+  const [audit, setAudit] = useState<OutputRow | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [engine, setEngine] = useState<"stub" | "live">("stub");
+  const endRef = useRef<HTMLDivElement>(null);
+
+  const running = busy || (stage >= 0 && stage < 4);
+
+  // Follow the run: keep the newest revealed step in view as it appears.
+  useEffect(() => {
+    if (stage >= 0 || thinking) endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [stage, shownSources, shownMappings, thinking]);
 
   async function onRun() {
-    setLoading(true);
     setError(null);
+    setResult(null);
+    setDiscover(null);
+    setShownSources(0);
+    setShownMappings(0);
+    setThinking(false);
+    setStage(-1);
+
+    // Phase 1 — discover + extract (fast, no LLM).
+    setBusy(true);
+    let disc: DiscoverResult;
     try {
-      setResult(await runPipeline(country, pillar));
+      disc = await discoverPhase(country, pillar);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setLoading(false);
+      setBusy(false);
+      return;
     }
+    setDiscover(disc);
+
+    // Phase 2 — kick the mapping (full run) off in the background while we animate
+    // Discover + Extract; we await it at the Map stage.
+    const runPromise = runPipeline(country, pillar, engine === "live" ? "gemini" : "stub");
+    runPromise.catch(() => undefined); // avoid an unhandled rejection; re-awaited below
+    setBusy(false);
+
+    // 0 · Discover: stream the gated sources in
+    setStage(0);
+    for (let i = 1; i <= disc.sources.length; i++) {
+      setShownSources(i);
+      await sleep(450);
+    }
+    await sleep(700);
+
+    // 1 · Extract: fetch + chunk the binding sources
+    setStage(1);
+    await sleep(1500);
+
+    // 2 · Map: wait for the model (shows "thinking" until it returns)
+    setStage(2);
+    setThinking(true);
+    let res: PipelineResult;
+    try {
+      res = await runPromise;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      setThinking(false);
+      setStage(-1);
+      return;
+    }
+    setThinking(false);
+    setResult(res);
+    for (let i = 1; i <= res.verified.length; i++) {
+      setShownMappings(i);
+      await sleep(620);
+    }
+    await sleep(700);
+
+    // 3 · Verify: the verbatim check flips each card to its verdict
+    setStage(3);
+    await sleep(1900);
+
+    // 4 · Export
+    setStage(4);
   }
+
+  const reviewN = result?.verified.filter((v) => v.status === "review").length ?? 0;
+  const rejectedN = result?.verified.filter((v) => v.status === "rejected").length ?? 0;
 
   return (
     <div className="app">
       <header>
-        <h1>ARDEA · Audit UI</h1>
-        <p className="sub">Citation-verified RDTII Pillar 6/7 evidence — every row is auditable.</p>
+        <div className="brand">
+          <h1>ARDEA</h1>
+          <span className="badge-offline">offline · $0.00</span>
+        </div>
+        <p className="tagline">Autonomous Regulatory Discovery &amp; Evidence Analyser</p>
+        <p className="sub">
+          Maps a country&rsquo;s data-protection law to the official RDTII Pillar 6 &amp; 7
+          indicators, with a verbatim, auditable citation behind every result.
+        </p>
       </header>
 
       <div className="controls">
-        <select value={country} onChange={(e) => setCountry(e.target.value)}>
-          {COUNTRIES.map((c) => (
-            <option key={c} value={c}>{c}</option>
-          ))}
-        </select>
-        <select value={pillar} onChange={(e) => setPillar(Number(e.target.value))}>
-          <option value={6}>Pillar 6 — Cross-border data</option>
-          <option value={7}>Pillar 7 — Domestic data protection</option>
-        </select>
-        <button onClick={onRun} disabled={loading}>
-          {loading ? "Running…" : "Run engine"}
+        <label className="field">
+          <span className="lab">Economy</span>
+          <input
+            className="country-in"
+            value={country}
+            onChange={(e) => setCountry(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && !running && onRun()}
+            placeholder="e.g. SG, Singapore, australia…"
+            disabled={running}
+          />
+        </label>
+        <label className="field">
+          <span className="lab">RDTII pillar</span>
+          <select value={pillar} onChange={(e) => setPillar(Number(e.target.value))} disabled={running}>
+            <option value={6}>Pillar 6: Cross-border data</option>
+            <option value={7}>Pillar 7: Domestic data protection</option>
+          </select>
+        </label>
+        <label className="field">
+          <span className="lab">Engine</span>
+          <div className="seg">
+            <button
+              className={`seg-btn${engine === "stub" ? " on" : ""}`}
+              onClick={() => setEngine("stub")}
+              disabled={running}
+              title="Deterministic offline model, instant and $0.00"
+            >
+              Stub
+            </button>
+            <button
+              className={`seg-btn${engine === "live" ? " on" : ""}`}
+              onClick={() => setEngine("live")}
+              disabled={running}
+              title="Live AI model (requires an API key on the server)"
+            >
+              AI
+            </button>
+          </div>
+        </label>
+        <button className="run" onClick={onRun} disabled={running}>
+          {running ? "Running…" : "▶ Run engine"}
         </button>
+      </div>
+      <div className="chips-row">
+        <span className="lab">quick pick</span>
+        {COUNTRIES.map((c) => (
+          <button
+            key={c}
+            className={`chip${country.trim().toUpperCase() === c ? " on" : ""}`}
+            onClick={() => setCountry(c)}
+            disabled={running}
+          >
+            {c}
+          </button>
+        ))}
+        <span className="forgiving">
+          inputs are forgiving: <code>Singapore</code>, <code>sg</code>, even a typo resolve correctly
+        </span>
       </div>
 
       {error && <div className="error">{error}</div>}
 
-      {result && (
-        <>
-          <div className="summary">
-            <span><strong>{result.rows.length}</strong> provisions</span>
-            <span><strong>{result.rows.filter((r) => r.discovery_tag === "NEW").length}</strong> NEW</span>
-            <span><strong>{result.sources.length}</strong> sources</span>
-            <span>model: <code>{result.cost.model_version}</code></span>
-          </div>
-          <table>
-            <thead>
-              <tr>
-                <th>Indicator</th><th>Article</th><th>Tag</th>
-                <th>Verbatim snippet</th><th>Rationale</th><th>Conf.</th><th>Audit</th>
-              </tr>
-            </thead>
-            <tbody>
-              {result.rows.map((r, i) => (
-                <tr key={i}>
-                  <td><code>{r.indicator_id}</code></td>
-                  <td>{r.article_section}</td>
-                  <td><span className={`tag ${r.discovery_tag}`}>{r.discovery_tag}</span></td>
-                  <td className="snippet">“{r.verbatim_snippet}”</td>
-                  <td>{r.mapping_rationale}</td>
-                  <td>{r.confidence?.toFixed(2) ?? "—"}</td>
-                  <td>
-                    <button className="link-btn" onClick={() => setAudit(r)}>
-                      verify ↗
-                    </button>
-                  </td>
-                </tr>
+      {!result && !running && (
+        <section className="intro">
+          <h2>New here? Here’s what this does.</h2>
+          <p>
+            ARDEA reads a country’s data-protection &amp; digital-trade laws and pinpoints the exact
+            legal clause that answers each official <b>RDTII</b> indicator, attaching a
+            <b> word-for-word quote</b> to every answer, so nothing is invented.
+          </p>
+          <ol className="how">
+            <li>
+              <b>Pick an economy</b> above (start with the <b>SG</b> chip · Pillar 6) and press
+              <b> ▶ Run engine</b>.
+            </li>
+            <li>
+              <b>Watch it work:</b> it finds official government sources, reads the law, maps clauses
+              to indicators, and checks every quote against the real document.
+            </li>
+            <li>
+              <b>Get the result:</b> a table you can <b>download as CSV/JSON</b>, where every row’s
+              quote is guaranteed to exist in the source.
+            </li>
+          </ol>
+          <p className="muted small">
+            Runs <b>fully offline</b> on your machine: no API keys, no internet, <b>$0.00</b>.
+          </p>
+        </section>
+      )}
+
+      {(result || running) && (
+        <div className="run-layout">
+          <aside className="pipeline-side">
+            <div className="pipeline">
+              {STAGES.map((s, i) => (
+                <div
+                  key={s}
+                  className={`stage${i <= stage ? " active" : ""}${i === stage && stage < 4 ? " current" : ""}`}
+                >
+                  <span className="dot" />
+                  <span>{s}</span>
+                </div>
               ))}
-            </tbody>
-          </table>
-        </>
+            </div>
+          </aside>
+          <div className="run-content">
+          {result && (
+            <div className="statbar">
+              <Stat n={result.rows.length} label="provisions" />
+              <Stat
+                n={result.rows.filter((r) => r.discovery_tag === "NEW").length}
+                label="NEW evidence"
+                accent="new"
+              />
+              <Stat n={result.sources.length} label="sources" />
+              <Stat
+                n={result.sources.filter((s) => s.authority_status === "quarantined").length}
+                label="quarantined"
+                accent="bad"
+              />
+              <div className="stat">
+                <b>${result.cost.usd.toFixed(4)}</b>
+                <span>cost · {result.cost.model_version.split("+")[0]}</span>
+              </div>
+            </div>
+          )}
+
+          {result && (
+            <details className="legend">
+              <summary>What do the labels mean?</summary>
+              <ul>
+                <li>
+                  <span className="tag NEW">NEW</span> a clause ARDEA found <b>beyond</b> the official
+                  sample database (these earn the most points) ·{" "}
+                  <span className="tag KNOWN">KNOWN</span> already in the database.
+                </li>
+                <li>
+                  <span className="pill ok">✓ authoritative</span> an official government source ·{" "}
+                  <span className="pill bad">⛔ quarantined</span> a non-government link, blocked
+                  before it’s even read.
+                </li>
+                <li>
+                  how each source was found: <span className="via via-seed">seed</span> a starting URL
+                  · <span className="via via-crawl">portal-crawl</span> followed a link ·{" "}
+                  <span className="via via-reference_chase">reference-chase</span> followed a citation
+                  inside one law to another law.
+                </li>
+                <li>
+                  <span className="pill st st-review">review</span> /{" "}
+                  <span className="pill st st-auto_accept">auto-accept</span> = how confident the
+                  match is. Either way, <b>every quote is verbatim-checked against the source</b>; a
+                  paraphrase is rejected.
+                </li>
+              </ul>
+            </details>
+          )}
+
+          {/* 0 · Discover */}
+          {discover && stage >= 0 && shownSources > 0 && (
+            <section className="panel">
+              <h2>
+                <span className="num">1</span> Discover{" "}
+                <span className="hint">seed + crawl + reference-chase, gated to authoritative gov sources</span>
+              </h2>
+              <div className="sources">
+                {discover.sources.slice(0, shownSources).map((s, i) => (
+                  <SourceCard key={i} s={s} />
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* 1 · Extract */}
+          {discover && stage >= 1 && (
+            <section className="panel">
+              <h2>
+                <span className="num">2</span> Extract{" "}
+                <span className="hint">fetch → type-route (HTML / PDF / OCR) → chunk at article boundaries</span>
+              </h2>
+              <div className="extract-line">
+                📄 <b>{discover.documents.length}</b> binding document
+                {discover.documents.length === 1 ? "" : "s"} fetched and chunked at article boundaries.
+                Guidance &amp; quarantined sources are kept for context but never mapped.
+              </div>
+            </section>
+          )}
+
+          {/* 2 · Map  &  3 · Verify (same cards; the verdict appears at Verify) */}
+          {stage >= 2 && (
+            <section className="panel">
+              <h2>
+                <span className="num">{stage >= 3 ? "3" : "2"}</span> {stage >= 3 ? "Verify" : "Map"}{" "}
+                <span className="hint">
+                  {stage >= 3
+                    ? "deterministic verbatim string-match; a citation that isn’t in the source is rejected"
+                    : "schema-constrained model maps each provision to an indicator"}
+                </span>
+              </h2>
+              {thinking && (
+                <div className="thinking">
+                  <span className="spinner" />
+                  <span>
+                    {engine === "live"
+                      ? "The model is reading the provisions and mapping them to indicators"
+                      : "Mapping provisions to indicators"}
+                    <span className="dots">
+                      <i>.</i>
+                      <i>.</i>
+                      <i>.</i>
+                    </span>
+                  </span>
+                </div>
+              )}
+              {!thinking && result && (
+                <>
+                  {stage >= 3 && (
+                    <div className="extract-line verify-line">
+                      🔒 <b>{result.verified.length}</b> citations checked against the source text ·{" "}
+                      <b>{reviewN}</b> queued for review · <b>{rejectedN}</b> rejected. No paraphrase
+                      survives.
+                    </div>
+                  )}
+                  <div className="mappings">
+                    {result.verified.slice(0, shownMappings).map((v, i) => (
+                      <MappingCard key={i} v={v} verified={stage >= 3} />
+                    ))}
+                  </div>
+                </>
+              )}
+            </section>
+          )}
+
+          {/* 4 · Export */}
+          {stage >= 4 && result && (
+            <section className="panel">
+              <h2>
+                <span className="num">4</span> Export{" "}
+                <span className="hint">official submission rows · click verify to see the citation in source</span>
+                <span className="spacer" />
+                {result.rows.length > 0 && (
+                  <>
+                    <button
+                      className="ghost-sm"
+                      onClick={() => download(`${result.country}_P${result.pillar}.csv`, toCsv(result), "text/csv")}
+                    >
+                      ↓ CSV
+                    </button>
+                    <button
+                      className="ghost-sm"
+                      onClick={() =>
+                        download(`${result.country}_P${result.pillar}.json`, JSON.stringify(result, null, 2), "application/json")
+                      }
+                    >
+                      ↓ JSON
+                    </button>
+                  </>
+                )}
+              </h2>
+              {result.rows.length === 0 ? (
+                <div className="empty-note">
+                  No mappable provisions were found for <b>{result.country}</b> · Pillar {result.pillar}{" "}
+                  in the bundled offline corpus. The offline demo ships authoritative-source fixtures
+                  for <b>SG, AU and MY</b>; other economies run in live mode (SearXNG + Playwright + an
+                  LLM key).
+                </div>
+              ) : (
+                <table>
+                <thead>
+                  <tr>
+                    <th>Indicator</th>
+                    <th>Article</th>
+                    <th>Tag</th>
+                    <th>Verbatim snippet</th>
+                    <th>Conf.</th>
+                    <th>Audit</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {result.rows.map((r, i) => (
+                    <tr key={i}>
+                      <td>
+                        <code>{r.indicator_id}</code>
+                      </td>
+                      <td>{r.article_section}</td>
+                      <td>
+                        <span className={`tag ${r.discovery_tag}`}>{r.discovery_tag}</span>
+                      </td>
+                      <td className="snippet">“{r.verbatim_snippet}”</td>
+                      <td>{r.confidence?.toFixed(2) ?? "n/a"}</td>
+                      <td>
+                        <button className="link-btn" onClick={() => setAudit(r)}>
+                          verify ↗
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              )}
+            </section>
+          )}
+          <div ref={endRef} />
+          </div>
+        </div>
       )}
 
       {audit && (
