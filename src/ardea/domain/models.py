@@ -128,10 +128,12 @@ class Document(BaseModel):
     page_offsets: list[int] | None = None
 
     def page_for_offset(self, char_start: int) -> int | None:
-        """1-based page containing ``char_start`` in ``text``; None if unmapped."""
+        """1-based page containing ``char_start`` in ``text``; None if unmapped.
+
+        Clamped to >= 1 so a non-positive offset still resolves to the first page."""
         if not self.page_offsets:
             return None
-        return bisect.bisect_right(self.page_offsets, char_start)
+        return max(1, bisect.bisect_right(self.page_offsets, char_start))
 
 
 class Chunk(BaseModel):
