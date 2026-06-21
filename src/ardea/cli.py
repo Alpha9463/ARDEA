@@ -16,7 +16,7 @@ from ardea.config import get_settings
 from ardea.container import build_container
 from ardea.domain.countries import UnknownCountryError, normalize_country
 from ardea.domain.models import Pillar
-from ardea.pipeline import run_pipeline, run_pipeline_text, write_outputs
+from ardea.pipeline import MAX_PROVISION_CHARS, run_pipeline, run_pipeline_text, write_outputs
 
 app = typer.Typer(add_completion=False, help="ARDEA — RDTII Pillar 6/7 evidence engine.")
 
@@ -48,6 +48,10 @@ def run(
         raise typer.Exit(code=2)
     if text is not None and not text.strip():
         typer.secho("--text was empty", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=2)
+    # Bound the paste so an oversized clause can't drive uncapped per-chunk LLM calls.
+    if text is not None and len(text) > MAX_PROVISION_CHARS:
+        typer.secho(f"--text exceeds {MAX_PROVISION_CHARS} chars", fg=typer.colors.RED, err=True)
         raise typer.Exit(code=2)
 
     settings = get_settings()

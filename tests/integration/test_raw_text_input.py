@@ -61,6 +61,30 @@ def test_cli_rejects_empty_text() -> None:
     assert result.exit_code == 2  # graceful exit on blank input
 
 
+def test_cli_rejects_oversized_text() -> None:
+    from typer.testing import CliRunner
+
+    from ardea.cli import app
+    from ardea.pipeline import MAX_PROVISION_CHARS
+
+    result = CliRunner().invoke(app, ["--country", "SG", "--text", "x" * (MAX_PROVISION_CHARS + 1)])
+    assert result.exit_code == 2  # bounded so a huge paste can't fan out unbounded LLM calls
+
+
+def test_api_rejects_oversized_provision_text() -> None:
+    from fastapi.testclient import TestClient
+
+    from ardea.api.app import app
+    from ardea.pipeline import MAX_PROVISION_CHARS
+
+    client = TestClient(app)
+    huge = "x" * (MAX_PROVISION_CHARS + 1)
+    r = client.post(
+        "/api/run", json={"country": "SG", "pillar": 6, "llm": "stub", "provision_text": huge}
+    )
+    assert r.status_code == 422  # pydantic max_length rejects before any LLM call
+
+
 @pytest.mark.integration
 def test_api_run_accepts_provision_text() -> None:
     from fastapi.testclient import TestClient

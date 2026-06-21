@@ -39,6 +39,11 @@ _PILLAR_RE = re.compile(r"P(\d+)")
 # Statuses that mean a human should look before this row is trusted as final.
 _FLAG_STATUSES = (ReviewStatus.REVIEW, ReviewStatus.CONFLICT)
 
+# Upper bound on a pasted raw provision (≈ a long statute chapter). Bounds the
+# per-chunk LLM fan-out of the raw-text path so an oversized paste can't drive
+# uncapped model calls on a live key; enforced at both entry points (CLI + API).
+MAX_PROVISION_CHARS = 50_000
+
 
 def _pillar_of(indicator_code: str) -> int:
     """6 from 'P6-I1'; 0 if the code is malformed."""
