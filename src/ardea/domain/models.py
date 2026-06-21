@@ -196,6 +196,14 @@ class VerifiedMapping(BaseModel):
     # and the raw structured response it returned.
     llm_prompt: str = ""
     llm_response: str = ""
+    # Pass-1 ranking sub-scores for the indicator this mapping was drawn from
+    # (semantics dominate keyword overlap, #45) — surfaced so the demo reveals WHY
+    # this indicator was a candidate, not just that it matched.
+    semantic_score: float | None = None
+    keyword_score: float | None = None
+    # Which model actually produced this mapping — the primary, or the open-weights
+    # fallback if the primary errored (#37). Per-call provenance, not run-level.
+    served_by: str = ""
 
 
 # ----------------------------------------------------------------------------
@@ -311,6 +319,9 @@ class OutputRow(BaseModel):
     source_pdf_path: str | None = None  # local path to the retrieved PDF, when applicable
     raw_context: str = ""  # source text window the mapping was drawn from (hallucination check)
     reasoning_trace: str = ""  # model's mapping rationale trace, when provided
+    semantic_score: float | None = None  # Pass-1 cosine similarity for the mapped indicator
+    keyword_score: float | None = None  # Pass-1 keyword-overlap fraction
+    served_by: str = ""  # model that produced this mapping (primary or open-weights fallback)
 
     def all_urls(self) -> list[str]:
         return self.source_urls or ([self.source_url] if self.source_url else [])

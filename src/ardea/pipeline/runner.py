@@ -104,6 +104,9 @@ def _row(vm: VerifiedMapping, document: Document) -> OutputRow:
         source_pdf_path=document.source_path if document.doc_type in _PDF_TYPES else None,
         raw_context=raw_context,
         reasoning_trace=m.reasoning_trace,
+        semantic_score=vm.semantic_score,
+        keyword_score=vm.keyword_score,
+        served_by=vm.served_by,
     )
 
 
