@@ -906,11 +906,11 @@ export function App() {
                   <li className="doc" key={i}>
                     <span className={`pill doc-type ${d.doc_type}`}>{DOC_TYPE_LABEL[d.doc_type] ?? d.doc_type}</span>
                     <SourceLink url={d.source_url}>{d.title}</SourceLink>
-                    <span className="doc-meta">
-                      {d.page_count != null && d.doc_type !== "html"
-                        ? `${d.page_count} page${d.page_count === 1 ? "" : "s"}`
-                        : null}
-                    </span>
+                    {d.page_count != null && d.doc_type !== "html" && (
+                      <span className="doc-meta">
+                        {d.page_count} page{d.page_count === 1 ? "" : "s"}
+                      </span>
+                    )}
                     {d.doc_type === "pdf_scanned" && d.ocr_cer != null && (
                       <CerBadge cer={d.ocr_cer} />
                     )}
