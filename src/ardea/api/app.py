@@ -41,14 +41,23 @@ class RunRequest(BaseModel):
     taxonomy: str | None = None
     llm: str | None = None  # override the LLM profile, e.g. "stub" (offline) or "deepseek" (live)
     crawler: str | None = None  # override the crawler: "fixture" (offline) or "playwright" (live)
+    no_cache: bool = False  # run fresh: bypass BOTH the crawl cache and the LLM-response cache
 
 
 def _settings_for(req: RunRequest) -> Settings:
     """Per-request settings: apply the UI's engine (llm) and source (crawler)
     overrides on top of the process defaults, so the toggles work without a
-    server restart. Live keys (GEMINI_API_KEY, etc.) come from the API env."""
+    server restart. Live keys (GEMINI_API_KEY, etc.) come from the API env.
+
+    ``no_cache`` forces a fresh run by zeroing both cache TTLs, so the live crawl
+    re-fetches and the AI re-maps (no cached responses) for this request only."""
     settings = get_settings()
-    overrides = {k: v for k, v in (("llm", req.llm), ("crawler", req.crawler)) if v}
+    overrides: dict[str, object] = {
+        k: v for k, v in (("llm", req.llm), ("crawler", req.crawler)) if v
+    }
+    if req.no_cache:
+        overrides["cache_ttl_s"] = 0.0
+        overrides["llm_cache_ttl_s"] = 0.0
     return settings.model_copy(update=overrides) if overrides else settings
 
 
@@ -177,13 +186,21 @@ async def run_stream(
     taxonomy: str | None = None,
     llm: str | None = None,
     crawler: str | None = None,
+    no_cache: bool = False,
 ) -> StreamingResponse:
     """Server-Sent Events: stream a full pipeline run so the UI shows the crawl as
     it happens. Each gated source, extracted document and verified mapping is
     pushed the moment discovery/mapping produces it; a final ``result`` event
     carries the complete PipelineResult, then a ``done`` event closes the stream.
     """
-    req = RunRequest(country=country, pillar=pillar, taxonomy=taxonomy, llm=llm, crawler=crawler)
+    req = RunRequest(
+        country=country,
+        pillar=pillar,
+        taxonomy=taxonomy,
+        llm=llm,
+        crawler=crawler,
+        no_cache=no_cache,
+    )
     code = _resolve(req)
     events: queue.Queue[object] = queue.Queue()
     done = object()

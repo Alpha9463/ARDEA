@@ -407,6 +407,7 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [engine, setEngine] = useState<"stub" | "live">("stub");
   const [source, setSource] = useState<"offline" | "live">("offline");
+  const [cache, setCache] = useState<"on" | "off">("on"); // off = fresh run (bypass both caches)
   const [gold, setGold] = useState<GoldResult | null>(null);
   const [openRow, setOpenRow] = useState<number | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -512,6 +513,7 @@ export function App() {
         engine === "live" ? "gemini" : "stub",
         source === "live" ? "playwright" : "fixture",
         onEvent,
+        { noCache: cache === "off" },
       );
     } catch (e) {
       setBusy(false);
@@ -574,15 +576,6 @@ export function App() {
           >
             {live ? "● live crawl" : "offline fixtures · $0.00"}
           </span>
-          {config && (
-            <span
-              className="badge-wiring"
-              title="actual backend adapter wiring (GET /api/config)"
-            >
-              server: {config.crawler} · {config.search} · llm:{config.llm_default} · {config.taxonomy}
-              {config.gold_available ? " · gold✓" : ""}
-            </span>
-          )}
         </div>
         <p className="tagline">Autonomous Regulatory Discovery &amp; Evidence Analyser</p>
         <p className="sub">
@@ -652,6 +645,27 @@ export function App() {
             </button>
           </div>
         </label>
+        <label className="field">
+          <span className="lab">Cache</span>
+          <div className="seg">
+            <button
+              className={`seg-btn${cache === "on" ? " on" : ""}`}
+              onClick={() => setCache("on")}
+              disabled={running}
+              title="Reuse cached fetches + AI responses — instant re-runs, no tokens spent"
+            >
+              On
+            </button>
+            <button
+              className={`seg-btn${cache === "off" ? " on" : ""}`}
+              onClick={() => setCache("off")}
+              disabled={running}
+              title="Fresh run: re-crawl every page and re-call the AI (bypass both caches)"
+            >
+              Off · fresh
+            </button>
+          </div>
+        </label>
         <button className="run" onClick={onRun} disabled={running}>
           {running ? "Running…" : "▶ Run engine"}
         </button>
@@ -668,9 +682,6 @@ export function App() {
             {c}
           </button>
         ))}
-        <span className="forgiving">
-          inputs are forgiving: <code>Singapore</code>, <code>sg</code>, even a typo resolve correctly
-        </span>
       </div>
 
       {error && <div className="error">{error}</div>}
@@ -873,30 +884,6 @@ export function App() {
                   </ul>
                 </details>
               )}
-              {(() => {
-                const scanned = discover.documents.find((d) => d.doc_type === "pdf_scanned");
-                if (!scanned) return null;
-                return (
-                  <div className="ocr-spotlight">
-                    <div className="ocr-spotlight-main">
-                      <span className="ocr-badge">scanned PDF</span>
-                      <span>
-                        <b>{scanned.title}</b> is an <b>image-only</b> scan with no text layer
-                        {scanned.ocr_cer != null && (
-                          <>
-                            {" "}
-                            — recovered by OCR at <b>CER {(scanned.ocr_cer * 100).toFixed(2)}%</b>
-                          </>
-                        )}
-                        .
-                      </span>
-                    </div>
-                    <button className="ghost-sm" onClick={() => setOcrDoc(scanned)}>
-                      See the OCR ↗
-                    </button>
-                  </div>
-                );
-              })()}
             </section>
           )}
 
