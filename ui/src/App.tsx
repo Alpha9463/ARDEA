@@ -22,6 +22,14 @@ interface SkippedSource {
   reason: string;
 }
 
+// Per-URL fetch provenance from the discovery.fetch event (good-citizen + cache story).
+interface FetchInfo {
+  served_via?: string | null;
+  robots_allowed?: boolean | null;
+  crawl_delay_s?: number | null;
+  throttle_wait_s?: number | null;
+}
+
 const COUNTRIES = ["SG", "AU", "MY"];
 const STAGES = ["Discover", "Extract", "Map", "Verify", "Export"] as const;
 
@@ -106,7 +114,7 @@ function Stat({ n, label, accent }: { n: number; label: string; accent?: string 
   );
 }
 
-function SourceCard({ s }: { s: DiscoveredSource }) {
+function SourceCard({ s, info }: { s: DiscoveredSource; info?: FetchInfo }) {
   const quarantined = s.authority_status === "quarantined";
   return (
     <div className={`src ${quarantined ? "bad" : ""}`}>
@@ -128,12 +136,28 @@ function SourceCard({ s }: { s: DiscoveredSource }) {
           {s.quarantine_reason}
         </div>
       )}
+      {info && (
+        <div className="src-fetch">
+          {info.served_via && (
+            <span className={`chip ${info.served_via === "cache" || info.served_via === "bundled_fallback" ? "ok" : ""}`}>
+              {SERVED_LABEL[info.served_via] ?? info.served_via}
+            </span>
+          )}
+          {info.robots_allowed && <span className="chip ok" title="robots.txt permitted this fetch">robots ✓</span>}
+          {info.crawl_delay_s != null && info.crawl_delay_s > 0 && (
+            <span className="chip" title="per-host politeness delay">
+              {info.crawl_delay_s.toFixed(1)}s delay
+              {info.throttle_wait_s ? ` · waited ${info.throttle_wait_s.toFixed(1)}s` : ""}
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }
 
 // `verified` = false during the Map stage (citation not yet checked), true at Verify.
-function MappingCard({ v, verified }: { v: VerifiedMapping; verified: boolean }) {
+function MappingCard({ v, verified, system }: { v: VerifiedMapping; verified: boolean; system?: string }) {
   const m = v.mapping;
   return (
     <div className={`map ${verified ? `status-${v.status}` : "mapping"}`}>
@@ -178,6 +202,29 @@ function MappingCard({ v, verified }: { v: VerifiedMapping; verified: boolean })
         <span className="conf-num">conf {m.confidence.toFixed(2)}</span>
         {verified && v.verbatim_ok && <span className="verified-chip">✓ verbatim verified in source</span>}
       </div>
+      {(v.llm_prompt || v.llm_response) && (
+        <details className="llm-io">
+          <summary>▸ model input / output</summary>
+          {system && (
+            <>
+              <div className="io-label">system prompt (the anti-hallucination charter)</div>
+              <pre className="io-block">{system}</pre>
+            </>
+          )}
+          {v.llm_prompt && (
+            <>
+              <div className="io-label">INPUT — what the model was asked (source text + candidate indicators)</div>
+              <pre className="io-block">{v.llm_prompt}</pre>
+            </>
+          )}
+          {v.llm_response && (
+            <>
+              <div className="io-label">OUTPUT — the model's raw structured response</div>
+              <pre className="io-block out">{v.llm_response}</pre>
+            </>
+          )}
+        </details>
+      )}
     </div>
   );
 }
@@ -349,6 +396,7 @@ export function App() {
   const [liveMaps, setLiveMaps] = useState(0); // provisions mapped so far (live)
   const [liveCards, setLiveCards] = useState<LiveMapping[]>([]); // mapping.verified payloads, live
   const [skipped, setSkipped] = useState<SkippedSource[]>([]); // quarantined / fetch / extract failures
+  const [fetchInfo, setFetchInfo] = useState<Record<string, FetchInfo>>({}); // per-URL fetch provenance
   const [config, setConfig] = useState<RunConfig | null>(null); // real backend adapter wiring
   const [stage, setStage] = useState(-1); // -1 idle · 0..4 the active pipeline stage
   const [shownSources, setShownSources] = useState(0);
@@ -387,6 +435,7 @@ export function App() {
     setLiveMaps(0);
     setLiveCards([]);
     setSkipped([]);
+    setFetchInfo({});
     setThinking(false);
     setBusy(true);
     setStage(0); // Discover
@@ -397,6 +446,7 @@ export function App() {
     const documents: ExtractedDoc[] = [];
     const cards: LiveMapping[] = [];
     const skips: SkippedSource[] = [];
+    const fetches: Record<string, FetchInfo> = {};
     let finalResult: PipelineResult | null = null;
     let streamError: string | null = null;
     let mapped = 0;
@@ -412,6 +462,16 @@ export function App() {
           documents.push(ev as unknown as ExtractedDoc);
           setDiscover({ sources: [...sources], documents: [...documents] });
           setStage((s) => Math.max(s, 1)); // Extract
+          break;
+        // Fetch provenance: how each URL was obtained + the good-citizen signals.
+        case "discovery.fetch":
+          fetches[String(ev.url ?? "")] = {
+            served_via: ev.served_via as string | null,
+            robots_allowed: ev.robots_allowed as boolean | null,
+            crawl_delay_s: ev.crawl_delay_s as number | null,
+            throttle_wait_s: ev.throttle_wait_s as number | null,
+          };
+          setFetchInfo({ ...fetches });
           break;
         // Crawl resilience: a source fetched/judged but not mapped — show it was
         // handled, not silently dropped.
@@ -750,7 +810,7 @@ export function App() {
               </h2>
               <div className="sources">
                 {discover.sources.slice(0, shownSources).map((s, i) => (
-                  <SourceCard key={i} s={s} />
+                  <SourceCard key={i} s={s} info={fetchInfo[s.url]} />
                 ))}
               </div>
             </section>
@@ -885,7 +945,7 @@ export function App() {
                   )}
                   <div className="mappings">
                     {result.verified.slice(0, shownMappings).map((v, i) => (
-                      <MappingCard key={i} v={v} verified={stage >= 3} />
+                      <MappingCard key={i} v={v} verified={stage >= 3} system={config?.mapping_system} />
                     ))}
                   </div>
                 </>

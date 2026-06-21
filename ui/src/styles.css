@@ -482,3 +482,15 @@ header h1 { margin: 0; font-size: 1.7rem; letter-spacing: 0.04em; }
   margin-left: 0.5rem; font-size: 11px; color: var(--muted);
   border: 1px solid var(--border); border-radius: 6px; padding: 0.1rem 0.4rem;
 }
+
+/* model input/output reveal + per-source fetch provenance */
+.llm-io { margin-top: 0.6rem; font-size: 12px; }
+.llm-io > summary { cursor: pointer; color: var(--crawl); font-weight: 600; }
+.io-label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; margin: 0.55rem 0 0.2rem; }
+.io-block {
+  background: #11141c; border: 1px solid var(--border); border-radius: 6px;
+  padding: 0.5rem 0.6rem; margin: 0; font-size: 11.5px; line-height: 1.5;
+  white-space: pre-wrap; word-break: break-word; max-height: 240px; overflow: auto;
+}
+.io-block.out { border-left: 3px solid var(--new); }
+.src-fetch { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.45rem; }

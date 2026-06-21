@@ -57,6 +57,7 @@ export interface RunConfig {
   llm_default: string;
   taxonomy: string;
   gold_available: boolean;
+  mapping_system?: string; // the system prompt every mapping call uses
 }
 
 // Round 1 gold indicator codes (GET /api/gold) for the recall readout.
@@ -110,6 +111,8 @@ export interface VerifiedMapping {
   classifier_agrees: boolean | null;
   discovery_tag: DiscoveryTag;
   notes: string;
+  llm_prompt: string; // exact user prompt the model received (source text + candidates)
+  llm_response: string; // raw structured response the model returned
 }
 
 export type DocType = "html" | "pdf_native" | "pdf_scanned";
