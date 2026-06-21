@@ -16,7 +16,7 @@ from ardea.config import get_settings
 from ardea.container import build_container
 from ardea.domain.countries import UnknownCountryError, normalize_country
 from ardea.domain.models import Pillar
-from ardea.pipeline import run_pipeline, write_outputs
+from ardea.pipeline import run_pipeline, run_pipeline_text, write_outputs
 
 app = typer.Typer(add_completion=False, help="ARDEA — RDTII Pillar 6/7 evidence engine.")
 
@@ -29,9 +29,15 @@ def run(
     llm: str | None = typer.Option(
         None, "--llm", help="Override the LLM profile (e.g. stub, deepseek)."
     ),
+    text: str | None = typer.Option(
+        None, "--text", help="Map a pasted provision directly (Zone-2), skipping discovery."
+    ),
     out: Path = typer.Option(Path("data/outputs"), "--out", help="Output directory."),
 ) -> None:
-    """Discover -> extract -> map -> verify -> export for one economy + pillar."""
+    """Discover -> extract -> map -> verify -> export for one economy + pillar.
+
+    With ``--text`` the discovery crawl is skipped and the supplied clause is mapped
+    directly (raw-provision input mode)."""
     try:
         code = normalize_country(country)
     except UnknownCountryError as exc:
@@ -39,6 +45,9 @@ def run(
         raise typer.Exit(code=2) from exc
     if pillar not in (6, 7):
         typer.secho("--pillar must be 6 or 7", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=2)
+    if text is not None and not text.strip():
+        typer.secho("--text was empty", fg=typer.colors.RED, err=True)
         raise typer.Exit(code=2)
 
     settings = get_settings()
@@ -51,7 +60,11 @@ def run(
         settings = settings.model_copy(update=overrides)
 
     container = build_container(settings, taxonomy=taxonomy or settings.taxonomy)
-    result = run_pipeline(container, code, Pillar(pillar))
+    result = (
+        run_pipeline_text(container, code, Pillar(pillar), text)
+        if text is not None
+        else run_pipeline(container, code, Pillar(pillar))
+    )
     paths = write_outputs(result, out / f"{code}_P{pillar}")
 
     typer.secho(

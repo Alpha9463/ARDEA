@@ -24,7 +24,7 @@ from ardea.config import Settings, find_repo_root, get_settings, load_indicator_
 from ardea.container import build_container
 from ardea.domain.countries import UnknownCountryError, normalize_country
 from ardea.domain.models import Document, Pillar, PipelineResult
-from ardea.pipeline import run_pipeline
+from ardea.pipeline import run_pipeline, run_pipeline_text
 
 app = FastAPI(title="ARDEA Audit API", version=__version__)
 app.add_middleware(
@@ -42,6 +42,7 @@ class RunRequest(BaseModel):
     llm: str | None = None  # override the LLM profile, e.g. "stub" (offline) or "deepseek" (live)
     crawler: str | None = None  # override the crawler: "fixture" (offline) or "playwright" (live)
     no_cache: bool = False  # run fresh: bypass BOTH the crawl cache and the LLM-response cache
+    provision_text: str | None = None  # map this pasted clause directly, skipping discovery (#50)
 
 
 def _settings_for(req: RunRequest) -> Settings:
@@ -241,8 +242,12 @@ async def run_stream(
 @app.post("/api/run")
 def run(req: RunRequest) -> PipelineResult:
     code = _resolve(req)
+    text = (req.provision_text or "").strip()
     try:
         container = build_container(_settings_for(req), taxonomy=req.taxonomy)
+        # Raw-provision mode: map a pasted clause directly, skipping discovery (#50).
+        if text:
+            return run_pipeline_text(container, code, Pillar(req.pillar), text)
         return run_pipeline(container, code, Pillar(req.pillar))
     except Exception as exc:  # surface live-adapter errors (bad key/model/etc.) to the UI
         raise HTTPException(status_code=502, detail=f"{type(exc).__name__}: {exc}") from exc

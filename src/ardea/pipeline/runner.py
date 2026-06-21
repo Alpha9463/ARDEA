@@ -24,6 +24,7 @@ from ardea.domain.relevance import IN_SCOPE_THRESHOLD
 from ardea.domain.scoring import Evidence, score_indicator, score_pillar
 from ardea.pipeline.discovery import DiscoveryAgent
 from ardea.pipeline.nodes import map_documents
+from ardea.ports import RawContent
 
 # Rejected mappings never reach output; everything else is exported with a status note.
 _NOTE_STATUS = {
@@ -176,6 +177,28 @@ def run_pipeline(container: Container, country: str, pillar: Pillar) -> Pipeline
         getattr(container.crawler, "close", lambda: None)()
 
 
+def run_pipeline_text(
+    container: Container, country: str, pillar: Pillar, text: str
+) -> PipelineResult:
+    """Map a pasted provision directly (Zone-2), skipping discovery (issue #50).
+
+    The supplied text is routed through the same extractor + chunker as a fetched
+    document, then mapped/verified/scored exactly like a discovered source — so a
+    judge can paste a clause and watch ARDEA cite + score it with no crawl."""
+    started = time.perf_counter()
+    result = PipelineResult(
+        country=country.upper(),
+        pillar=pillar,
+        taxonomy_profile=container.registry.profile,
+    )
+    try:
+        raw = RawContent(url="user://provision", content_type="text/plain", text=text)
+        document = container.extractor.extract(raw, country.upper())
+        return _map_and_assemble(container, country, pillar, [document], result, started)
+    finally:
+        getattr(container.crawler, "close", lambda: None)()
+
+
 def _run(
     container: Container,
     country: str,
@@ -185,8 +208,19 @@ def _run(
 ) -> PipelineResult:
     discovered = DiscoveryAgent(container).run(country, pillar)
     result.sources = discovered.sources
+    return _map_and_assemble(container, country, pillar, discovered.documents, result, started)
 
-    documents = discovered.documents
+
+def _map_and_assemble(
+    container: Container,
+    country: str,
+    pillar: Pillar,
+    documents: list[Document],
+    result: PipelineResult,
+    started: float,
+) -> PipelineResult:
+    """Shared tail of every run: ingest documents -> map -> verify -> rows -> score
+    -> cost. Used by both the discovery path (_run) and the raw-text path."""
     for document in documents:
         container.store.save_document(document)
         container.store.save_chunks(container.extractor.chunk(document))
