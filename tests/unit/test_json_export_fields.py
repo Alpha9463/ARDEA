@@ -13,6 +13,7 @@ import json
 from pathlib import Path
 
 from ardea.domain.models import (
+    OFFICIAL_COLUMNS,
     OUTPUT_COLUMNS,
     CostEstimate,
     DiscoveryTag,
@@ -82,10 +83,16 @@ def test_json_provisions_carry_per_document_technical_fields(tmp_path: Path) -> 
 
 def test_csv_stays_the_official_thirteen_columns(tmp_path: Path) -> None:
     paths = write_outputs(_result(), tmp_path)
+    # The submission CSV mirrors the official 13-column template exactly.
     with paths["csv"].open(encoding="utf-8") as fh:
         header = next(csv.reader(fh))
-    assert tuple(header) == OUTPUT_COLUMNS
-    # the technical fields are JSON-only, never leaked into the CSV body
+    assert tuple(header) == OFFICIAL_COLUMNS
+    assert len(OFFICIAL_COLUMNS) == 13
+    # The extended CSV carries ARDEA's richer columns for the technical judge.
+    with paths["csv_extended"].open(encoding="utf-8") as fh:
+        ext_header = next(csv.reader(fh))
+    assert tuple(ext_header) == OUTPUT_COLUMNS
+    # the technical fields are JSON-only, never leaked into the submission CSV body
     with paths["csv"].open(encoding="utf-8") as fh:
         body = fh.read()
     assert "data/fixtures/sg_pdpa_transfer_scanned.pdf" not in body

@@ -40,6 +40,39 @@ def _key(country: str, law: str, article_ref: str) -> str:
     return f"{country.strip().upper()}|{law_norm}|{normalize_article_ref(article_ref)}"
 
 
+# Statute/instrument number forms across the Round-1 economies + the final round.
+# The "Act N" branch caps N at 1-3 digits so a 4-digit YEAR in a short title
+# ("...Act 2012", "Companies Act 1967") is NOT mistaken for an act number;
+# "Act 26 of 2012" (number + year) is matched in full.
+_LAW_NUMBER_RE = re.compile(
+    r"\bAct\s+\d{1,3}[A-Za-z]?(?:\s+of\s+\d{4})?\b|\bNo\.?\s*\d+\s+of\s+\d{4}\b|"
+    r"\bLaw\s+No\.?\s*[\d/]+\b|\bP\.?\s*U\.?\s*\(A\)\s*\d+/\d+\b|\bB\.?E\.?\s*\d{4}\b",
+    re.I,
+)
+# "Since November 1996 last amended in December 2021" -> "December 2021".
+_LAST_AMENDED_RE = re.compile(r"last amended(?:\s+in)?\s+([A-Za-z]+\s+\d{4}|\d{4})", re.I)
+
+
+def parse_law_number(text: str) -> str:
+    """Best-effort statute number from a law title (e.g. 'Act 709', 'No. 26 of 2012')."""
+    m = _LAW_NUMBER_RE.search(text or "")
+    return m.group(0).strip() if m else ""
+
+
+def parse_last_amended(timeframe: str) -> str:
+    """Last-amendment date from a Round-1 'Timeframe' string; '' if never amended."""
+    m = _LAST_AMENDED_RE.search(timeframe or "")
+    return m.group(1).strip() if m else ""
+
+
+def _law_matches(ln: str, law_norm: str) -> bool:
+    """Anchored prefix match so '...Act' vs '...Act 2012' matches but distinct laws don't."""
+    return ln == law_norm or (
+        len(min(ln, law_norm, key=len)) >= 8
+        and (ln.startswith(law_norm) or law_norm.startswith(ln))
+    )
+
+
 class KnownProvisionIndex:
     """Index of "known" provisions for NEW/KNOWN tagging.
 
@@ -62,14 +95,24 @@ class KnownProvisionIndex:
         self._keys: set[str] = set()
         for e in entries or []:
             self._keys.add(_key(e.get("country", ""), e.get("law", ""), e.get("article", "")))
-        # country -> [(normalised law name, official URL)] for source reuse.
+        # country -> [(normalised law name, official URL)] for source reuse, and a
+        # parallel meta store (last_amended + law_number) parsed from the inventory.
         self._law_urls: dict[str, list[tuple[str, str]]] = {}
+        self._law_meta: dict[str, list[tuple[str, dict[str, str]]]] = {}
         for kl in known_laws or []:
             cc = kl.get("country", "").strip().upper()
             law_norm = _norm_law(kl.get("law", ""))
+            if not (cc and law_norm):
+                continue
             url = (kl.get("url") or "").strip()
-            if cc and law_norm and url:
+            if url:
                 self._law_urls.setdefault(cc, []).append((law_norm, url))
+            meta = {
+                "last_amended": parse_last_amended(kl.get("timeframe", "")),
+                "law_number": parse_law_number(kl.get("law", "")),
+            }
+            if meta["last_amended"] or meta["law_number"]:
+                self._law_meta.setdefault(cc, []).append((law_norm, meta))
 
     def __len__(self) -> int:
         return len(self._keys)
@@ -78,6 +121,17 @@ class KnownProvisionIndex:
         if _key(country, law_name, article_ref) in self._keys:
             return DiscoveryTag.KNOWN
         return DiscoveryTag.NEW
+
+    def meta_for(self, country: str, law_name: str) -> dict[str, str]:
+        """Round-1 inventory metadata (last_amended, law_number) for a surveyed law;
+        empty dict when the inventory is absent or the law wasn't surveyed."""
+        ln = _norm_law(law_name)
+        if not ln:
+            return {}
+        for law_norm, meta in self._law_meta.get(country.strip().upper(), []):
+            if _law_matches(ln, law_norm):
+                return meta
+        return {}
 
     def urls_for(self, country: str, law_name: str) -> list[str]:
         """Official source URLs recorded for a surveyed law (Round 1 DB), for reuse.
@@ -89,12 +143,6 @@ class KnownProvisionIndex:
             return []
         out: list[str] = []
         for law_norm, url in self._law_urls.get(country.strip().upper(), []):
-            # Anchored prefix match (not bare substring) so "...Act" vs "...Act 2012"
-            # still matches but two distinct laws never cross-attach URLs.
-            matches = ln == law_norm or (
-                len(min(ln, law_norm, key=len)) >= 8
-                and (ln.startswith(law_norm) or law_norm.startswith(ln))
-            )
-            if matches and url not in out:
+            if _law_matches(ln, law_norm) and url not in out:
                 out.append(url)
         return out

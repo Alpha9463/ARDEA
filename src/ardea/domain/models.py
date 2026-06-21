@@ -209,8 +209,29 @@ class PillarScore(BaseModel):
 
 
 # ----------------------------------------------------------------------------
-# Output (L5) — must mirror OUTPUT_TEMPLATE_31MAY.xlsx exactly.
+# Output (L5).
+#
+# OFFICIAL_COLUMNS mirrors OUTPUT_TEMPLATE_31MAY.xlsx EXACTLY (names + order) —
+# this is the policy-judge submission CSV. OUTPUT_COLUMNS is ARDEA's richer
+# "extended" view (adds Pillar / Coverage / Sector / Relevance / RDTII Score /
+# Flag for Review) for the technical judge; it ships as a second CSV + the JSON.
 # ----------------------------------------------------------------------------
+OFFICIAL_COLUMNS: tuple[str, ...] = (
+    "Economy",
+    "Law Name",
+    "Law Number / Ref",
+    "Last Amended",
+    "Indicator ID",
+    "Article / Section",
+    "Discovery Tag",
+    "Location Reference",
+    "Verbatim Snippet",
+    "Mapping Rationale",
+    "Source URL",
+    "Confidence",
+    "Notes",
+)
+
 OUTPUT_COLUMNS: tuple[str, ...] = (
     "Economy",
     "Law Name",
@@ -284,8 +305,28 @@ class OutputRow(BaseModel):
     def all_laws(self) -> list[str]:
         return self.law_names or ([self.law_name] if self.law_name else [])
 
+    def as_official_row(self) -> list[str]:
+        """Cell values in the EXACT official-template order (OFFICIAL_COLUMNS) —
+        the policy-judge submission CSV. Extra ARDEA fields go to the extended CSV
+        + JSON, not here."""
+        return [
+            self.economy,
+            " ; ".join(self.all_laws()),
+            self.law_number,
+            self.last_amended,
+            self.indicator_id,
+            self.article_section,
+            self.discovery_tag.value,
+            self.location_reference,
+            self.verbatim_snippet,
+            self.mapping_rationale,
+            "\n".join(self.all_urls()),
+            _fmt(self.confidence),
+            self.notes,
+        ]
+
     def as_ordered(self) -> list[str]:
-        """Return cell values in the exact OUTPUT_COLUMNS order."""
+        """Return cell values in the exact OUTPUT_COLUMNS order (extended view)."""
         return [
             self.economy,
             " ; ".join(self.all_laws()),

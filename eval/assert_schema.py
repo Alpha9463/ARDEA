@@ -14,7 +14,7 @@ import csv
 import sys
 from pathlib import Path
 
-from ardea.domain.models import OUTPUT_COLUMNS
+from ardea.domain.models import OFFICIAL_COLUMNS
 
 
 def validate(path: Path) -> list[str]:
@@ -26,8 +26,8 @@ def validate(path: Path) -> list[str]:
     if not rows:
         return [f"empty file: {path}"]
     header = tuple(rows[0])
-    if header != OUTPUT_COLUMNS:
-        problems.append(f"header mismatch:\n  expected {OUTPUT_COLUMNS}\n  got      {header}")
+    if header != OFFICIAL_COLUMNS:
+        problems.append(f"header mismatch:\n  expected {OFFICIAL_COLUMNS}\n  got      {header}")
     if len(rows) < 2:
         problems.append("no data rows (expected at least one provision)")
     return problems
