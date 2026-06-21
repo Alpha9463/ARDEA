@@ -127,6 +127,7 @@ def _doc_payload(d: Document) -> dict[str, object]:
         "doc_type": d.doc_type.value,  # html | pdf_native | pdf_scanned
         "ocr_cer": d.ocr_cer,  # None unless the source was OCR'd
         "page_count": d.page_count,
+        "served_via": d.served_via,  # fixture | http | browser | bundled_fallback
         "text": d.text,
     }
 

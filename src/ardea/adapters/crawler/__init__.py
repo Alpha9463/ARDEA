@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import time
+from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from urllib import robotparser
@@ -52,10 +53,20 @@ class FixtureCrawler:
         source_path = str(path)
         if "pdf" in content_type or path.suffix == ".pdf":
             return RawContent(
-                url=url, content_type=content_type, data=path.read_bytes(), source_path=source_path
+                url=url,
+                content_type=content_type,
+                data=path.read_bytes(),
+                source_path=source_path,
+                served_via="fixture",
             )
         text = path.read_text(encoding="utf-8")
-        return RawContent(url=url, content_type=content_type, text=text, source_path=source_path)
+        return RawContent(
+            url=url,
+            content_type=content_type,
+            text=text,
+            source_path=source_path,
+            served_via="fixture",
+        )
 
 
 class FallbackCrawler:
@@ -80,7 +91,9 @@ class FallbackCrawler:
             return self._primary.fetch(url)
         except Exception:
             if url in self._fallback_urls:
-                return self._fallback.fetch(url)
+                # Mark the provenance so the demo can show the live fetch failed and
+                # we served the bundled scanned copy (the OCR-in-live-mode story).
+                return replace(self._fallback.fetch(url), served_via="bundled_fallback")
             raise
 
 
@@ -194,7 +207,9 @@ class PlaywrightCrawler:
         with httpx.Client(timeout=30.0, follow_redirects=True, headers=headers) as client:
             resp = client.get(url)
             resp.raise_for_status()
-            return RawContent(url=url, content_type="application/pdf", data=resp.content)
+            return RawContent(
+                url=url, content_type="application/pdf", data=resp.content, served_via="http"
+            )
 
     def _fetch_http(self, url: str) -> RawContent:
         import httpx
@@ -207,8 +222,10 @@ class PlaywrightCrawler:
         # endpoint (e.g. SSO's ?ViewType=Pdf) returns a clean, segmentable PDF even
         # though the URL has no .pdf suffix.
         if "pdf" in resp.headers.get("content-type", "").lower():
-            return RawContent(url=url, content_type="application/pdf", data=resp.content)
-        return RawContent(url=url, content_type="text/html", text=resp.text)
+            return RawContent(
+                url=url, content_type="application/pdf", data=resp.content, served_via="http"
+            )
+        return RawContent(url=url, content_type="text/html", text=resp.text, served_via="http")
 
     def _ensure_browser(self) -> Any:
         """Lazily start (and reuse) a single Chromium context for browser fetches."""
@@ -228,7 +245,7 @@ class PlaywrightCrawler:
             html = page.content()
         finally:
             page.close()
-        return RawContent(url=url, content_type="text/html", text=html)
+        return RawContent(url=url, content_type="text/html", text=html, served_via="browser")
 
     def close(self) -> None:
         """Release the reused browser. Safe to call repeatedly / when never started."""

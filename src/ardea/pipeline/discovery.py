@@ -191,6 +191,7 @@ class DiscoveryAgent:
                 document = self.c.extractor.extract(raw, country)
                 document.binding = verdict.binding
                 document.discovered_via = via
+                document.served_via = raw.served_via
                 chunks = self.c.extractor.chunk(document)
             except Exception as exc:  # unparseable doc (e.g. a scan but no OCR backend) — skip
                 source.quarantine_reason = f"extract_failed:{type(exc).__name__}"
@@ -212,6 +213,7 @@ class DiscoveryAgent:
                     text=document.text,
                     sections=len(chunks),
                     via=via,
+                    served_via=document.served_via,
                 )
 
             if depth < self.max_depth:

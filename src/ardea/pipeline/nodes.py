@@ -114,6 +114,16 @@ def map_documents(
                     status=vm.status.value,
                     tag=vm.discovery_tag.value,
                     verbatim_ok=vm.verbatim_ok,
+                    # Scope + verification signals so the live cards show what the
+                    # mapper decided, not just a counter.
+                    coverage=vm.mapping.coverage.value,
+                    data_type=vm.mapping.data_type.value,
+                    relevance=vm.mapping.relevance,
+                    confidence=vm.mapping.confidence,
+                    conflict_detected=vm.mapping.conflict_detected,
+                    classifier_agrees=vm.classifier_agrees,
+                    excerpt=vm.mapping.source_span.verbatim_excerpt,
+                    notes=vm.notes,
                 )
     return verified, total
 

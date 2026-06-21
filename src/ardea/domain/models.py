@@ -115,6 +115,7 @@ class Document(BaseModel):
     source_path: str | None = None  # local file the document was read from, when applicable
     language: str = "en"
     discovered_via: str = "seed"  # seed | searxng | crawl | reference_chase
+    served_via: str | None = None  # fixture | http | browser | bundled_fallback (fetch provenance)
     retrieved_at: datetime = Field(default_factory=_utcnow)
     # HTML deep-link map: section number ("26", "16C") -> the id of the element
     # that introduces it, so an HTML citation resolves to "path#id" (issue #18).

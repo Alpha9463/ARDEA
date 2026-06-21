@@ -33,6 +33,10 @@ class RawContent:
     data: bytes = b""
     text: str | None = None  # set when the fetcher already has decoded text
     source_path: str | None = None  # local file the bytes came from (fixtures / saved PDFs)
+    # How the bytes were obtained, for demo transparency: "fixture" (offline),
+    # "http" (server GET), "browser" (headless Chromium), "bundled_fallback"
+    # (live fetch failed -> served the bundled scanned copy). None = unset.
+    served_via: str | None = None
 
 
 @dataclass
