@@ -399,6 +399,7 @@ function RowDetail({ r, onAudit }: { r: OutputRow; onAudit: () => void }) {
           {(r.law_names?.length ? r.law_names : [r.law_name]).join(" ; ")}
           {r.law_number ? ` (${r.law_number})` : ""}
         </Field>
+        {r.last_amended && <Field label="Last amended">{r.last_amended}</Field>}
         <Field label="Indicator">
           {r.indicator_id}
           {r.pillar ? ` · Pillar ${r.pillar}` : ""}
