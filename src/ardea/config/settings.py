@@ -45,9 +45,7 @@ class Settings(BaseSettings):
     )
     # Per-host politeness floor between live fetches (seconds). Lower = faster live
     # crawl, less polite; a site's robots.txt Crawl-delay can still raise it.
-    crawl_delay_s: float = Field(
-        default=1.0, validation_alias=AliasChoices("ARDEA_CRAWL_DELAY_S")
-    )
+    crawl_delay_s: float = Field(default=1.0, validation_alias=AliasChoices("ARDEA_CRAWL_DELAY_S"))
 
     # --- LLM (Anthropic SDK; DeepSeek-compatible) ---
     llm_model: str | None = Field(default=None, validation_alias=AliasChoices("ARDEA_LLM_MODEL"))

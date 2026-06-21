@@ -91,7 +91,13 @@ def _load_round1_known_laws(country: str) -> list[dict[str, str]]:
                         continue
                     law = (row.get("Act.and.or.practice") or "").strip()
                     if law:
-                        out.append({"country": code, "law": law, "url": (row.get("References") or "").strip()})
+                        out.append(
+                            {
+                                "country": code,
+                                "law": law,
+                                "url": (row.get("References") or "").strip(),
+                            }
+                        )
         except (OSError, csv.Error):
             continue
     return out

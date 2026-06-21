@@ -45,10 +45,16 @@ def has_government_carveout(spec: IndicatorSpec) -> bool:
     return "government data" in notes and ("not scored" in notes or "not listed" in notes)
 
 
-def assess_relevance(spec: IndicatorSpec, excerpt: str, model_relevance: float = 0.0) -> ScopeVerdict:
+def assess_relevance(
+    spec: IndicatorSpec, excerpt: str, model_relevance: float = 0.0
+) -> ScopeVerdict:
     """Combine the model's relevance with the indicator's deterministic scope rules."""
     if has_government_carveout(spec) and _GOV_DATA_RE.search(excerpt or ""):
         rel = min(model_relevance, 0.2) if model_relevance else 0.2
-        return ScopeVerdict(relevance=round(rel, 2), in_scope=False, reason="out_of_scope:government_data")
+        return ScopeVerdict(
+            relevance=round(rel, 2), in_scope=False, reason="out_of_scope:government_data"
+        )
     rel = model_relevance if model_relevance > 0 else DEFAULT_RELEVANCE
-    return ScopeVerdict(relevance=round(rel, 2), in_scope=rel >= IN_SCOPE_THRESHOLD, reason="in_scope")
+    return ScopeVerdict(
+        relevance=round(rel, 2), in_scope=rel >= IN_SCOPE_THRESHOLD, reason="in_scope"
+    )
