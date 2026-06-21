@@ -7,6 +7,7 @@ documents it returns into verified indicator mappings.
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass
 from enum import Enum
 from typing import TypeVar
 
@@ -43,20 +44,76 @@ AUTO_ACCEPT_CONFIDENCE = 0.75
 OCR_CER_REVIEW_THRESHOLD = 0.05
 
 
-def _candidate_indicators(
+# Pass-1 ranking: semantics must dominate keyword overlap (RDTII methodology).
+# A keyword-only hit can nudge rank WITHIN its tier but never cross into the
+# semantic-match tier — the tier bonus (1.0) dwarfs the max keyword contribution
+# (_KEYWORD_RANK_WEIGHT · 1.0 = 0.1) — so an irrelevant clause that merely shares
+# vocabulary (the "State Water Supply Fund" trap) can never outrank a semantically
+# relevant indicator.
+_KEYWORD_RANK_WEIGHT = 0.1
+_SEMANTIC_TIER_BONUS = 1.0
+# Once a GENUINE semantic match is present for a chunk, a keyword-only candidate
+# below this fraction of the semantic threshold is dropped as vocabulary
+# coincidence. Relative-and-conditional by design: with the offline hash embedder
+# (cosines never reach the threshold) no semantic match exists, so the gate is
+# inert and the keyword recall-guard is fully preserved — it only bites with real
+# embeddings, exactly when there is a semantic signal to defer to.
+_KEYWORD_ONLY_FLOOR_RATIO = 0.6
+
+
+@dataclass(frozen=True)
+class RankedCandidate:
+    """A Pass-1 indicator candidate with separated semantic + keyword sub-scores.
+
+    ``final_rank`` is semantic-dominated (see the module constants): sorting by it
+    descending puts every semantic match above every keyword-only hit, with the
+    keyword sub-score breaking near-ties within a tier."""
+
+    spec: IndicatorSpec
+    semantic: float  # cosine(chunk, indicator) in [-1, 1]
+    keyword: float  # fraction of the indicator's keywords present in the chunk [0, 1]
+    final_rank: float
+
+
+def _rank_candidates(
     container: Container, chunk: Chunk, specs: list[IndicatorSpec], spec_vectors: list[list[float]]
-) -> list[IndicatorSpec]:
-    """Pass-1 filter: cosine >= threshold OR a keyword hit (recall guard)."""
+) -> list[RankedCandidate]:
+    """Pass-1 filter + ranking: admit on ``cosine >= threshold OR keyword hit``
+    (recall guard), score each with separated semantic/keyword sub-scores so
+    semantics dominate, apply the semantic floor, and return ranked best-first."""
     chunk_vec = container.embedder.embed([chunk.text])[0]
     text_low = chunk.text.lower()
     threshold = container.registry.semantic_threshold
-    out: list[IndicatorSpec] = []
+    ranked: list[RankedCandidate] = []
     for spec, vec in zip(specs, spec_vectors, strict=True):
-        score = cosine(chunk_vec, vec)
-        keyword_hit = any(kw.lower() in text_low for kw in spec.keywords)
-        if score >= threshold or keyword_hit:
-            out.append(spec)
-    return out
+        semantic = cosine(chunk_vec, vec)
+        keywords = spec.keywords or []
+        matched = sum(1 for kw in keywords if kw.lower() in text_low)
+        keyword = matched / len(keywords) if keywords else 0.0
+        semantic_hit = semantic >= threshold
+        if not (semantic_hit or matched):
+            continue
+        final_rank = (
+            semantic
+            + _KEYWORD_RANK_WEIGHT * keyword
+            + (_SEMANTIC_TIER_BONUS if semantic_hit else 0.0)
+        )
+        # Store the RAW cosine so admission (semantic_hit, above) and the floor gate
+        # (below) decide on the same value — rounding only at display/serialization
+        # time, never for the threshold comparison.
+        ranked.append(RankedCandidate(spec, semantic, keyword, final_rank))
+    if any(c.semantic >= threshold for c in ranked):
+        floor = threshold * _KEYWORD_ONLY_FLOOR_RATIO
+        ranked = [c for c in ranked if c.semantic >= threshold or c.semantic >= floor]
+    ranked.sort(key=lambda c: c.final_rank, reverse=True)
+    return ranked
+
+
+def _candidate_indicators(
+    container: Container, chunk: Chunk, specs: list[IndicatorSpec], spec_vectors: list[list[float]]
+) -> list[IndicatorSpec]:
+    """Pass-1 candidate specs, ranked best-first (semantics dominate keyword overlap)."""
+    return [c.spec for c in _rank_candidates(container, chunk, specs, spec_vectors)]
 
 
 def map_documents(
