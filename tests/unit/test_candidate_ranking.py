@@ -77,3 +77,20 @@ def test_two_semantic_matches_break_ties_on_keyword() -> None:
     spec_vectors = [[1.0, 0.0], [1.0, 0.0]]  # identical cosine 1.0 -> tie broken by keyword
     ranked = _rank_candidates(_container(chunk_vec), chunk, specs, spec_vectors)
     assert [c.spec.code for c in ranked] == ["S2", "S1"]  # S2 also keyword-hits -> ranks first
+
+
+def test_run_surfaces_ranking_subscores_and_model_provenance() -> None:
+    """A full run attaches the Pass-1 ranking sub-scores and the serving model to
+    every mapped row, so the demo can reveal WHY each indicator was a candidate and
+    WHICH model produced the mapping (primary vs open-weights fallback)."""
+    from ardea.config import get_settings
+    from ardea.container import build_container
+    from ardea.domain.models import Pillar
+    from ardea.pipeline import run_pipeline
+
+    result = run_pipeline(build_container(get_settings()), "SG", Pillar.CROSS_BORDER)
+    assert result.rows
+    for row in result.rows:
+        assert row.served_by == "stub-deterministic-v1"  # offline mapper provenance
+        assert row.semantic_score is not None  # Pass-1 cosine surfaced
+        assert row.keyword_score is not None and 0.0 <= row.keyword_score <= 1.0

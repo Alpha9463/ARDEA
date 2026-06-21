@@ -31,6 +31,9 @@ export interface OutputRow {
   source_pdf_path: string | null;
   raw_context: string;
   reasoning_trace: string;
+  semantic_score: number | null; // Pass-1 cosine for the mapped indicator (#45)
+  keyword_score: number | null; // Pass-1 keyword-overlap fraction
+  served_by: string; // model that produced this mapping (primary or open-weights fallback)
 }
 
 // Optional Zone-3 score: per-indicator 0/0.5/1 + weighted pillar aggregate.
@@ -143,6 +146,9 @@ export interface LiveMapping {
   classifier_agrees: boolean | null;
   excerpt: string;
   notes: string;
+  semantic_score: number | null; // Pass-1 cosine for the mapped indicator (#45)
+  keyword_score: number | null; // Pass-1 keyword-overlap fraction
+  served_by: string; // model that produced this mapping (primary or fallback)
 }
 
 export interface DiscoverResult {

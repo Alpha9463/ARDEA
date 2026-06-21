@@ -109,13 +109,6 @@ def _rank_candidates(
     return ranked
 
 
-def _candidate_indicators(
-    container: Container, chunk: Chunk, specs: list[IndicatorSpec], spec_vectors: list[list[float]]
-) -> list[IndicatorSpec]:
-    """Pass-1 candidate specs, ranked best-first (semantics dominate keyword overlap)."""
-    return [c.spec for c in _rank_candidates(container, chunk, specs, spec_vectors)]
-
-
 def map_documents(
     container: Container,
     country: str,
@@ -133,28 +126,32 @@ def map_documents(
 
     for document in documents:
         for chunk in container.extractor.chunk(document):
-            candidates = _candidate_indicators(container, chunk, specs, spec_vectors)
-            if not candidates:
+            ranked = _rank_candidates(container, chunk, specs, spec_vectors)
+            if not ranked:
                 continue
+            rank_by_code = {rc.spec.code: rc for rc in ranked}
             payload: list[dict[str, object]] = [
                 {
-                    "code": s.code,
-                    "name": s.name,
-                    "definition": s.definition,
-                    "keywords": s.keywords,
+                    "code": rc.spec.code,
+                    "name": rc.spec.name,
+                    "definition": rc.spec.definition,
+                    "keywords": rc.spec.keywords,
                     # Scope rules so the model can classify coverage / data_type and
                     # honour carve-outs + precedence, not just match on name.
-                    "scope_notes": s.scope_notes,
-                    "scoring": s.scoring,
-                    "precedence_rule": s.precedence_rule,
+                    "scope_notes": rc.spec.scope_notes,
+                    "scoring": rc.spec.scoring,
+                    "precedence_rule": rc.spec.precedence_rule,
                 }
-                for s in candidates
+                for rc in ranked
             ]
             prompt = build_mapping_prompt(chunk.text, payload)
             raw, usage = container.llm.structured_generate(
                 system=MAPPING_SYSTEM, prompt=prompt, schema=LlmMappingResponse
             )
             total = total + usage
+            # Which model actually served this chunk's call — the primary, or the
+            # open-weights fallback if the primary errored (FallbackLlm sets it).
+            served_by = usage.model or container.llm.model_id
             response = LlmMappingResponse.model_validate(raw)
             raw_json = json.dumps(raw, ensure_ascii=False, indent=2)
 
@@ -165,6 +162,12 @@ def map_documents(
                 vm = _verify_and_route(
                     container, document, chunk, prov, spec, country, known, prompt, raw_json
                 )
+                # Reveal the Pass-1 ranking sub-scores + which model served the call.
+                rc = rank_by_code.get(prov.indicator_code)
+                if rc is not None:
+                    vm.semantic_score = round(rc.semantic, 4)
+                    vm.keyword_score = round(rc.keyword, 4)
+                vm.served_by = served_by
                 verified.append(vm)
                 # Stream each verified mapping so a live run reveals provisions as
                 # they are mapped (the SSE run endpoint relays this).
@@ -185,6 +188,10 @@ def map_documents(
                     classifier_agrees=vm.classifier_agrees,
                     excerpt=vm.mapping.source_span.verbatim_excerpt,
                     notes=vm.notes,
+                    # Reveal Pass-1 ranking (semantics-dominate) + per-call model.
+                    semantic_score=vm.semantic_score,
+                    keyword_score=vm.keyword_score,
+                    served_by=vm.served_by,
                 )
     return verified, total
 

@@ -277,10 +277,23 @@ function LiveCard({ m }: { m: LiveMapping }) {
         )}
         <span className="chip">relevance {m.relevance.toFixed(2)}</span>
         <span className="chip">conf {m.confidence.toFixed(2)}</span>
+        {m.semantic_score != null && (
+          <span
+            className="chip rank"
+            title="Pass-1 ranking — semantic cosine vs keyword overlap (semantics dominate)"
+          >
+            sem {m.semantic_score.toFixed(2)} · kw {(m.keyword_score ?? 0).toFixed(2)}
+          </span>
+        )}
         {m.conflict_detected && <span className="chip warn">⚖ conflict</span>}
         <span className={`chip ${m.verbatim_ok ? "ok" : "warn"}`}>
           {m.verbatim_ok ? "✓ verbatim" : "✗ not verbatim"}
         </span>
+        {m.served_by && (
+          <span className="chip" title="model that produced this mapping (primary or fallback)">
+            via {m.served_by}
+          </span>
+        )}
         {/out_of_scope|government/i.test(m.notes) && (
           <span className="chip warn">out of scope: gov-data carve-out</span>
         )}
@@ -409,6 +422,13 @@ function RowDetail({ r, onAudit }: { r: OutputRow; onAudit: () => void }) {
         </Field>
         <Field label="Confidence">{r.confidence?.toFixed(2) ?? "n/a"}</Field>
         <Field label="Relevance">{r.relevance?.toFixed(2) ?? "n/a"}</Field>
+        {(r.semantic_score != null || r.keyword_score != null) && (
+          <Field label="Pass-1 ranking">
+            semantic {r.semantic_score?.toFixed(2) ?? "—"} · keyword{" "}
+            {r.keyword_score?.toFixed(2) ?? "—"}
+          </Field>
+        )}
+        {r.served_by && <Field label="Mapped by">{r.served_by}</Field>}
         <Field label={(r.source_urls?.length ?? 0) > 1 ? "Source URLs" : "Source URL"}>
           <span className="src-link-list">
             {(r.source_urls?.length ? r.source_urls : [r.source_url]).map((u) => (
