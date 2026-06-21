@@ -43,6 +43,9 @@ def write_outputs(result: PipelineResult, out_dir: Path) -> dict[str, Path]:
                 "processing_time_seconds": round(result.cost.seconds, 3),
                 "documents": result.cost.documents,
                 "new_evidence_count": result.new_evidence_count,
+                "pillar_score": result.pillar_score.model_dump(mode="json")
+                if result.pillar_score
+                else None,
                 "provisions": [row.model_dump(mode="json") for row in result.rows],
             },
             indent=2,

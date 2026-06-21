@@ -31,19 +31,40 @@ def _between(text: str, open_tag: str, close_tag: str) -> str:
 
 
 def _excerpt_around(chunk: str, keyword: str) -> str | None:
-    """Return a real-substring excerpt of ``chunk`` containing ``keyword``."""
-    idx = chunk.lower().find(keyword.lower())
-    if idx == -1:
+    """Return a real-substring excerpt of ``chunk`` containing ``keyword``.
+
+    The keyword is matched whitespace-flexibly (each space -> ``\\s+``) so an OCR'd
+    scan that wraps a provision mid-keyword still resolves; the returned excerpt is
+    sliced straight from ``chunk``, so it stays a verbatim substring of the source.
+    """
+    pattern = r"\s+".join(re.escape(tok) for tok in keyword.split())
+    m = re.search(pattern, chunk, re.I)
+    if m is None:
         return None
+    idx, end = m.start(), m.end()
     # Expand to the enclosing sentence; widen to a window if too short.
     left = max(chunk.rfind(".", 0, idx), chunk.rfind("\n", 0, idx)) + 1
-    right_dot = chunk.find(".", idx + len(keyword))
-    right = right_dot + 1 if right_dot != -1 else min(len(chunk), idx + 200)
+    right_dot = chunk.find(".", end)
+    right = right_dot + 1 if right_dot != -1 else min(len(chunk), end + 160)
     excerpt = chunk[left:right].strip()
     if len(excerpt) < 24:
-        right = min(len(chunk), idx + 160)
+        right = min(len(chunk), end + 140)
         excerpt = chunk[max(0, idx - 20) : right].strip()
     return excerpt or None
+
+
+_PERSONAL_RE = re.compile(r"\bpersonal data\b|\bdata subject\b|\bpersonal information\b", re.I)
+_HORIZONTAL_RE = re.compile(
+    r"\bany organisation\b|\bany organization\b|\bany person\b|\bacross sectors\b|\bhorizontal\b",
+    re.I,
+)
+
+
+def _classify_scope(chunk: str) -> tuple[str, str]:
+    """Deterministic (coverage, data_type) signal from a chunk, for the stub."""
+    coverage = "horizontal" if _HORIZONTAL_RE.search(chunk) else "unknown"
+    data_type = "personal" if _PERSONAL_RE.search(chunk) else "unknown"
+    return coverage, data_type
 
 
 class StubLlm:
@@ -70,6 +91,7 @@ class StubLlm:
                 excerpt = _excerpt_around(chunk, kw)
                 if excerpt is None:
                     continue
+                cov, dtype = _classify_scope(chunk)
                 provisions.append(
                     {
                         "indicator_code": code,
@@ -81,6 +103,12 @@ class StubLlm:
                         "conflict_detected": False,
                         "reasoning_trace": f"Matched candidate keyword '{kw}'.",
                         "confidence": round(min(0.95, 0.6 + 0.02 * len(kw.split())), 2),
+                        # Deterministic RDTII scoping signals so the offline path
+                        # exercises coverage/data_type/relevance like a live mapper.
+                        "coverage": cov,
+                        "sector": "",
+                        "data_type": dtype,
+                        "relevance": round(min(0.95, 0.6 + 0.02 * len(kw.split())), 2),
                     }
                 )
                 break  # at most one provision per candidate per chunk

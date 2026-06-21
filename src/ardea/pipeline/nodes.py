@@ -6,12 +6,17 @@ documents it returns into verified indicator mappings.
 
 from __future__ import annotations
 
+from enum import Enum
+from typing import TypeVar
+
 from ardea.adapters.embed import cosine
 from ardea.container import Container
 from ardea.domain.discovery import KnownProvisionIndex
 from ardea.domain.indicators import IndicatorSpec
 from ardea.domain.models import (
     Chunk,
+    Coverage,
+    DataType,
     Document,
     Pillar,
     ProvisionMapping,
@@ -19,6 +24,7 @@ from ardea.domain.models import (
     SourceSpan,
     VerifiedMapping,
 )
+from ardea.domain.relevance import assess_relevance
 from ardea.domain.verification import verify_excerpt
 from ardea.llm_contract import (
     MAPPING_SYSTEM,
@@ -26,6 +32,8 @@ from ardea.llm_contract import (
     build_mapping_prompt,
 )
 from ardea.ports import LlmUsage
+
+_E = TypeVar("_E", bound=Enum)
 
 AUTO_ACCEPT_CONFIDENCE = 0.75
 # A scan dirtier than this CER proxy cannot be auto-accepted: the text it yields
@@ -71,7 +79,17 @@ def map_documents(
             if not candidates:
                 continue
             payload: list[dict[str, object]] = [
-                {"code": s.code, "name": s.name, "definition": s.definition, "keywords": s.keywords}
+                {
+                    "code": s.code,
+                    "name": s.name,
+                    "definition": s.definition,
+                    "keywords": s.keywords,
+                    # Scope rules so the model can classify coverage / data_type and
+                    # honour carve-outs + precedence, not just match on name.
+                    "scope_notes": s.scope_notes,
+                    "scoring": s.scoring,
+                    "precedence_rule": s.precedence_rule,
+                }
                 for s in candidates
             ]
             prompt = build_mapping_prompt(chunk.text, payload)
@@ -115,6 +133,12 @@ def _verify_and_route(
     conflict = bool(getattr(prov, "conflict_detected", False))
     reasoning = getattr(prov, "reasoning_trace", "")
     confidence = float(getattr(prov, "confidence", 0.0))
+    coverage = _coerce(getattr(prov, "coverage", ""), Coverage, Coverage.UNKNOWN)
+    data_type = _coerce(getattr(prov, "data_type", ""), DataType, DataType.UNKNOWN)
+    sector = str(getattr(prov, "sector", "") or "")
+    # Relevance is the in-RDTII-scope signal, kept separate from extraction
+    # confidence; the gate enforces the government-data carve-out as a backstop.
+    scope = assess_relevance(spec, excerpt, float(getattr(prov, "relevance", 0.0)))
 
     outcome = verify_excerpt(excerpt, document.text)
     mapping = ProvisionMapping(
@@ -130,6 +154,10 @@ def _verify_and_route(
         conflict_detected=conflict,
         reasoning_trace=reasoning,
         confidence=confidence,
+        coverage=coverage,
+        sector=sector,
+        data_type=data_type,
+        relevance=scope.relevance,
     )
 
     if not outcome.ok:
@@ -155,8 +183,16 @@ def _verify_and_route(
         and document.ocr_cer > OCR_CER_REVIEW_THRESHOLD
     ):
         status = ReviewStatus.REVIEW
+    # Scope gate: an out-of-scope clause (e.g. a government-data carve-out) is
+    # never auto-accepted — it is flagged for review and excluded from scoring.
+    note_parts: list[str] = []
+    if not scope.in_scope and status is ReviewStatus.AUTO_ACCEPT:
+        status = ReviewStatus.REVIEW
+    if not scope.in_scope:
+        note_parts.append(scope.reason)
     tag = known.classify(country, document.title, chunk.article_ref)
-    notes = "" if document.discovered_via == "seed" else f"discovered_via={document.discovered_via}"
+    if document.discovered_via != "seed":
+        note_parts.append(f"discovered_via={document.discovered_via}")
     return VerifiedMapping(
         document_id=document.id,
         mapping=mapping,
@@ -164,8 +200,16 @@ def _verify_and_route(
         verbatim_ok=True,
         classifier_agrees=classifier,
         discovery_tag=tag,
-        notes=notes,
+        notes="; ".join(note_parts),
     )
+
+
+def _coerce(value: object, enum: type[_E], default: _E) -> _E:
+    """Best-effort coerce a model-emitted string into an enum, else the default."""
+    try:
+        return enum(str(value).strip().lower())
+    except ValueError:
+        return default
 
 
 def _route(confidence: float, conflict: bool, classifier: bool | None) -> ReviewStatus:
