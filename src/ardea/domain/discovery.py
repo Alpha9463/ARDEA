@@ -44,9 +44,14 @@ def _key(country: str, law: str, article_ref: str) -> str:
 # The "Act N" branch caps N at 1-3 digits so a 4-digit YEAR in a short title
 # ("...Act 2012", "Companies Act 1967") is NOT mistaken for an act number;
 # "Act 26 of 2012" (number + year) is matched in full.
+# The "Law No." branch absorbs an optional trailing "of YYYY" so a UAE-style
+# "(Federal/Decree-)Law No. 26 of 2000" keeps its year: re.search returns the
+# leftmost match, and "Law" (inside "Decree-Law"/"Federal Law") sits left of the
+# bare "No. N of YYYY" branch, so without the suffix the year would be dropped.
 _LAW_NUMBER_RE = re.compile(
     r"\bAct\s+\d{1,3}[A-Za-z]?(?:\s+of\s+\d{4})?\b|\bNo\.?\s*\d+\s+of\s+\d{4}\b|"
-    r"\bLaw\s+No\.?\s*[\d/]+\b|\bP\.?\s*U\.?\s*\(A\)\s*\d+/\d+\b|\bB\.?E\.?\s*\d{4}\b",
+    r"\bLaw\s+No\.?\s*[\d/]+(?:\s+of\s+\d{4})?\b|\bP\.?\s*U\.?\s*\(A\)\s*\d+/\d+\b|"
+    r"\bB\.?E\.?\s*\d{4}\b",
     re.I,
 )
 # "Since November 1996 last amended in December 2021" -> "December 2021".
@@ -128,10 +133,15 @@ class KnownProvisionIndex:
         ln = _norm_law(law_name)
         if not ln:
             return {}
-        for law_norm, meta in self._law_meta.get(country.strip().upper(), []):
-            if _law_matches(ln, law_norm):
-                return meta
-        return {}
+        # Most-specific (longest) surveyed title wins, so a year-suffixed entry
+        # ("...Act 2010") beats its bare-title prefix ("...Act") rather than
+        # letting inventory insertion order decide which meta backfills the row.
+        cands = [
+            (law_norm, meta)
+            for law_norm, meta in self._law_meta.get(country.strip().upper(), [])
+            if _law_matches(ln, law_norm)
+        ]
+        return max(cands, key=lambda c: len(c[0]))[1] if cands else {}
 
     def urls_for(self, country: str, law_name: str) -> list[str]:
         """Official source URLs recorded for a surveyed law (Round 1 DB), for reuse.

@@ -38,6 +38,11 @@ def test_parse_law_number_ignores_year_in_title() -> None:
     assert parse_law_number("Personal Data Protection Act 2010 (Act 709)") == "Act 709"
     assert parse_law_number("Income Tax Act 1967 (Act 53)") == "Act 53"
     assert parse_law_number("PDPA (Act 26 of 2012)") == "Act 26 of 2012"
+    # UAE-style "(Federal/Decree-)Law No. N of YYYY" must keep the year, even though
+    # "Law" sits left of the bare "No. N of YYYY" branch (leftmost match wins).
+    assert parse_law_number("Federal Law No. 26 of 2000") == "Law No. 26 of 2000"
+    assert parse_law_number("Decree-Law No. 13 of 2016") == "Law No. 13 of 2016"
+    assert parse_law_number("Personal Data Protection Law No. 5/2017") == "Law No. 5/2017"
 
 
 def test_parse_last_amended() -> None:
@@ -63,6 +68,24 @@ def test_known_index_meta_for_from_inventory() -> None:
     assert meta.get("last_amended") == "2024"
     # a non-surveyed law has no meta
     assert idx.meta_for("MY", "Totally Unrelated Act 1999") == {}
+
+
+def test_meta_for_prefers_most_specific_match() -> None:
+    """When a bare title is a prefix of a year-suffixed one, the most specific
+    (longest) surveyed entry backfills the row — not whichever was inserted first."""
+    idx = KnownProvisionIndex(
+        known_laws=[
+            {"country": "MY", "law": "Personal Data Protection Act", "timeframe": "Since 1999"},
+            {
+                "country": "MY",
+                "law": "Personal Data Protection Act 2010 (Act 709)",
+                "timeframe": "Since June 2010 last amended in 2024",
+            },
+        ]
+    )
+    meta = idx.meta_for("MY", "Personal Data Protection Act 2010 (Act 709)")
+    assert meta.get("law_number") == "Act 709"
+    assert meta.get("last_amended") == "2024"
 
 
 def test_extended_csv_written(tmp_path: Path) -> None:
