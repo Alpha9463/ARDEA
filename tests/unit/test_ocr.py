@@ -163,6 +163,26 @@ def test_ground_truth_matches_fixture_generator() -> None:
         ), f"ground-truth transcript drifted from the generator for {name}"
 
 
+def test_every_bundled_scan_has_a_wellformed_transcript() -> None:
+    """Offline guard covering ALL scanned fixtures — including the hand-made SG scan,
+    which the generator-drift test above cannot reach (it is intentionally absent from
+    make_scanned_fixtures.py DOCS). The transcript keys must be exactly the bundled
+    ``*_scanned.pdf`` files (so a scan or transcript can't be added/removed without its
+    counterpart), and every transcript must be a non-empty, section-marked string."""
+    import json
+
+    from ardea.config import find_repo_root
+
+    fixtures = find_repo_root() / "data" / "fixtures"
+    gt = json.loads((fixtures / "ocr_ground_truth.json").read_text(encoding="utf-8"))
+    bundled = {p.name for p in fixtures.glob("*_scanned.pdf")}
+    assert set(gt) == bundled, "transcript set must match the bundled scanned fixtures exactly"
+    assert "sg_pdpa_transfer_scanned.pdf" in gt  # the hand-made SG scan specifically
+    for name, text in gt.items():
+        assert isinstance(text, str) and text.strip(), f"empty transcript for {name}"
+        assert ".—(" in text, f"transcript for {name} has no section marker"
+
+
 def test_routing_promotes_proxy_to_true_cer_when_reference_registered(monkeypatch) -> None:  # type: ignore[no-untyped-def]
     """When a transcript is registered for the scanned source, the extractor replaces
     the proxy CER with the true edit-distance CER against that transcript."""

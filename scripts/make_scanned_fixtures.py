@@ -9,8 +9,8 @@ genuine downloadable print copy, and the verbatim verifier still passes because
 the OCR'd text matches the cited snippet.
 
 Run: ``python scripts/make_scanned_fixtures.py`` (writes into data/fixtures/).
-Idempotent — safe to re-run. SG already ships a hand-made scan; this generates
-the AU and MY twins (and can regenerate SG with --all).
+Idempotent — safe to re-run. This generates the AU and MY twins; SG ships a
+hand-made scan that this script does not regenerate.
 """
 
 from __future__ import annotations
