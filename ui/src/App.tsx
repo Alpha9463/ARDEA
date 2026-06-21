@@ -36,20 +36,40 @@ const STATUS_LABEL: Record<string, string> = {
   conflict: "conflict",
   rejected: "rejected",
 };
+const DOC_TYPE_LABEL: Record<string, string> = {
+  html: "HTML",
+  pdf_native: "PDF",
+  pdf_scanned: "scanned PDF",
+};
+
+// A government source URL, rendered as a new-tab link to the law online.
+function SourceLink({ url, children }: { url: string; children?: ReactNode }) {
+  return (
+    <a className="src-link" href={url} target="_blank" rel="noopener noreferrer" title={url}>
+      {children ?? url} ↗
+    </a>
+  );
+}
 
 // Official RDTII submission columns (mirror ardea.domain.models.OUTPUT_COLUMNS).
 const CSV_COLS = [
-  "Economy", "Law Name", "Law Number / Ref", "Last Amended", "Indicator ID",
-  "Article / Section", "Discovery Tag", "Location Reference", "Verbatim Snippet",
-  "Mapping Rationale", "Source URL", "Confidence", "Notes",
+  "Economy", "Law Name", "Law Number / Ref", "Last Amended", "Pillar", "Indicator ID",
+  "Coverage", "Sector", "Article / Section", "Discovery Tag", "Location Reference",
+  "Verbatim Snippet", "Mapping Rationale", "Source URL", "Confidence", "Relevance",
+  "RDTII Score", "Flag for Review", "Notes",
 ];
+
+const num2 = (v: number | null) => (v == null ? "" : v.toFixed(2));
 
 function toCsv(r: PipelineResult): string {
   const esc = (v: string) => `"${String(v).replace(/"/g, '""')}"`;
   const rows = r.rows.map((o) => [
-    o.economy, o.law_name, o.law_number, o.last_amended, o.indicator_id,
+    o.economy, (o.law_names?.length ? o.law_names : [o.law_name]).join(" ; "), o.law_number,
+    o.last_amended, o.pillar ? String(o.pillar) : "", o.indicator_id, o.coverage, o.sector,
     o.article_section, o.discovery_tag, o.location_reference, o.verbatim_snippet,
-    o.mapping_rationale, o.source_url, o.confidence == null ? "" : o.confidence.toFixed(2), o.notes,
+    o.mapping_rationale, (o.source_urls?.length ? o.source_urls : [o.source_url]).join("\n"),
+    num2(o.confidence), num2(o.relevance), num2(o.rdtii_score), o.flag_for_review ? "Yes" : "No",
+    o.notes,
   ]);
   return [CSV_COLS, ...rows].map((row) => row.map(esc).join(",")).join("\n");
 }
@@ -77,7 +97,9 @@ function SourceCard({ s }: { s: DiscoveredSource }) {
   return (
     <div className={`src ${quarantined ? "bad" : ""}`}>
       <div className="src-top">
-        <span className="dom">{s.domain}</span>
+        <a className="dom" href={s.url} target="_blank" rel="noopener noreferrer" title={s.url}>
+          {s.domain} ↗
+        </a>
         <span className={`via via-${s.discovered_via}`}>{VIA[s.discovered_via] ?? s.discovered_via}</span>
       </div>
       <div className="src-tags">
@@ -140,9 +162,18 @@ function RowDetail({ r, onAudit }: { r: OutputRow; onAudit: () => void }) {
           {r.law_name}
           {r.law_number ? ` (${r.law_number})` : ""}
         </Field>
-        <Field label="Indicator">{r.indicator_id}</Field>
+        <Field label="Indicator">
+          {r.indicator_id}
+          {r.pillar ? ` · Pillar ${r.pillar}` : ""}
+        </Field>
+        <Field label="Coverage">
+          {r.coverage}
+          {r.coverage === "sectoral" && r.sector ? ` · ${r.sector}` : ""}
+        </Field>
         <Field label="Article / Section">{r.article_section}</Field>
         <Field label="Discovery tag">{r.discovery_tag}</Field>
+        {r.rdtii_score != null && <Field label="RDTII score">{r.rdtii_score.toFixed(2)}</Field>}
+        <Field label="Flag for review">{r.flag_for_review ? "Yes" : "No"}</Field>
         <Field label="Location reference">
           {r.location_reference ? (
             <button className="loc-link" onClick={onAudit} title="open the cited clause in source">
@@ -153,7 +184,14 @@ function RowDetail({ r, onAudit }: { r: OutputRow; onAudit: () => void }) {
           )}
         </Field>
         <Field label="Confidence">{r.confidence?.toFixed(2) ?? "n/a"}</Field>
-        <Field label="Source URL">{r.source_url}</Field>
+        <Field label="Relevance">{r.relevance?.toFixed(2) ?? "n/a"}</Field>
+        <Field label={(r.source_urls?.length ?? 0) > 1 ? "Source URLs" : "Source URL"}>
+          <span className="src-link-list">
+            {(r.source_urls?.length ? r.source_urls : [r.source_url]).map((u) => (
+              <SourceLink key={u} url={u} />
+            ))}
+          </span>
+        </Field>
         {r.ocr_quality_cer != null && (
           <Field label="OCR quality (CER)">
             {(r.ocr_quality_cer * 100).toFixed(2)}%
@@ -476,6 +514,12 @@ export function App() {
                   <span>gold recall · {recallPct}%</span>
                 </div>
               )}
+              {result.pillar_score && (
+                <div className="stat" title="Zone-3 weighted indicator score (0 = open, 1 = restrictive)">
+                  <b>{result.pillar_score.score.toFixed(2)}</b>
+                  <span>RDTII P{result.pillar_score.pillar} score</span>
+                </div>
+              )}
               <div className="stat">
                 <b>{result.cost.seconds.toFixed(1)}s</b>
                 <span>processing time</span>
@@ -558,6 +602,27 @@ export function App() {
                 {discover.documents.length === 1 ? "" : "s"} fetched and chunked at article boundaries.
                 Guidance &amp; quarantined sources are kept for context but never mapped.
               </div>
+              <ul className="doc-list">
+                {discover.documents.map((d, i) => (
+                  <li className="doc" key={i}>
+                    <span className={`pill doc-type ${d.doc_type}`}>{DOC_TYPE_LABEL[d.doc_type] ?? d.doc_type}</span>
+                    <SourceLink url={d.source_url}>{d.title}</SourceLink>
+                    <span className="doc-meta">
+                      {d.doc_type === "pdf_scanned" && d.ocr_cer != null
+                        ? `OCR · CER ${(d.ocr_cer * 100).toFixed(2)}%`
+                        : null}
+                      {d.page_count != null && d.doc_type !== "html"
+                        ? ` · ${d.page_count} page${d.page_count === 1 ? "" : "s"}`
+                        : null}
+                    </span>
+                    {d.doc_type === "pdf_scanned" && (
+                      <button className="ghost-sm" onClick={() => setOcrDoc(d)}>
+                        See the OCR ↗
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
               {(() => {
                 const scanned = discover.documents.find((d) => d.doc_type === "pdf_scanned");
                 if (!scanned) return null;

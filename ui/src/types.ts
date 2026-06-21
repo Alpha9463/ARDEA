@@ -2,13 +2,17 @@
 
 export type DiscoveryTag = "NEW" | "KNOWN";
 export type ReviewStatus = "auto_accept" | "review" | "conflict" | "rejected";
+export type Coverage = "horizontal" | "sectoral" | "unknown";
 
 export interface OutputRow {
   economy: string;
   law_name: string;
   law_number: string;
   last_amended: string;
+  pillar: number;
   indicator_id: string;
+  coverage: Coverage;
+  sector: string;
   article_section: string;
   discovery_tag: DiscoveryTag;
   location_reference: string;
@@ -16,12 +20,33 @@ export interface OutputRow {
   mapping_rationale: string;
   source_url: string;
   confidence: number | null;
+  relevance: number | null; // in-RDTII-scope relevance, distinct from confidence
+  rdtii_score: number | null; // optional Zone-3 indicator score (0 / 0.5 / 1)
+  flag_for_review: boolean;
+  source_urls: string[]; // every citing URL (Act + subsidiary Regulation, ...)
+  law_names: string[];
   notes: string;
   // technical-judge metadata (issue #17) — present in the JSON, surfaced in the row detail
   ocr_quality_cer: number | null;
   source_pdf_path: string | null;
   raw_context: string;
   reasoning_trace: string;
+}
+
+// Optional Zone-3 score: per-indicator 0/0.5/1 + weighted pillar aggregate.
+export interface IndicatorScore {
+  code: string;
+  rdtii_number: string;
+  score: number;
+  weight: number | null;
+  coverage: Coverage;
+  rationale: string;
+  evidence_count: number;
+}
+export interface PillarScore {
+  pillar: number;
+  score: number;
+  indicators: IndicatorScore[];
 }
 
 // Backend adapter wiring (GET /api/config) — drives the source-mode badge + recall.
@@ -107,5 +132,6 @@ export interface PipelineResult {
   rows: OutputRow[];
   sources: DiscoveredSource[];
   verified: VerifiedMapping[];
+  pillar_score: PillarScore | null;
   cost: { model_version: string; usd: number; seconds: number; documents: number };
 }
