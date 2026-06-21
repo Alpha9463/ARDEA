@@ -475,10 +475,6 @@ header h1 { margin: 0; font-size: 1.7rem; letter-spacing: 0.04em; }
   border-radius: 5px; background: rgba(91,140,255,0.18); color: var(--crawl);
 }
 .flag-dot { margin-left: 0.3rem; color: var(--bad); }
-.badge-wiring {
-  margin-left: 0.5rem; font-size: 11px; color: var(--muted);
-  border: 1px solid var(--border); border-radius: 6px; padding: 0.1rem 0.4rem;
-}
 
 /* model input/output reveal + per-source fetch provenance */
 .llm-io { margin-top: 0.6rem; font-size: 12px; }

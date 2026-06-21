@@ -576,15 +576,6 @@ export function App() {
           >
             {live ? "● live crawl" : "offline fixtures · $0.00"}
           </span>
-          {config && (
-            <span
-              className="badge-wiring"
-              title="actual backend adapter wiring (GET /api/config)"
-            >
-              server: {config.crawler} · {config.search} · llm:{config.llm_default} · {config.taxonomy}
-              {config.gold_available ? " · gold✓" : ""}
-            </span>
-          )}
         </div>
         <p className="tagline">Autonomous Regulatory Discovery &amp; Evidence Analyser</p>
         <p className="sub">
