@@ -36,6 +36,11 @@ _FONT_CANDIDATES = (
 
 # Each entry: real statute text (faithful to the bundled HTML twin), with each
 # provision on its own line so the section chunker segments it post-OCR.
+#
+# These strings are ALSO the ground-truth transcript for the true OCR CER metric:
+# data/fixtures/ocr_ground_truth.json must stay in sync (title + subtitle + body),
+# enforced by tests/unit/test_ocr.py::test_ground_truth_matches_fixture_generator.
+# If you edit a DOCS entry, regenerate the scan AND update that JSON.
 DOCS: dict[str, dict[str, str]] = {
     "au_my_health_records_scanned.pdf": {
         "title": "MY HEALTH RECORDS ACT 2012",

@@ -8,10 +8,13 @@ example; ``PaddleOcr`` is a higher-accuracy alternative. Both are lazily importe
 
 from __future__ import annotations
 
+import json
 import re
+from functools import lru_cache
 from typing import Any
 
 _WORD_RE = re.compile(r"[A-Za-z]{2,}")
+_WS_RE = re.compile(r"\s+")
 
 # Post-OCR repair. Tesseract/Paddle routinely mis-read the section-numbering
 # em-dash of Commonwealth drafting ("3.—(1)") as a stray glyph ('?', '~', '=',
@@ -45,6 +48,61 @@ def estimate_cer(text: str) -> float:
         return 1.0
     suspicious = sum(1 for w in words if not re.search(r"[aeiouAEIOU]", w))
     return round(suspicious / len(words), 4)
+
+
+def _levenshtein(a: str, b: str) -> int:
+    """Character-level edit distance (two-row DP; O(len(a)·len(b)) time, O(len(b)) space)."""
+    if a == b:
+        return 0
+    if not a:
+        return len(b)
+    if not b:
+        return len(a)
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i]
+        for j, cb in enumerate(b, 1):
+            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb)))
+        prev = cur
+    return prev[-1]
+
+
+def compute_cer(hypothesis: str, reference: str) -> float:
+    """True character error rate: edit_distance(hyp, ref) / len(ref), in [0, 1].
+
+    Whitespace is collapsed on both sides first, so OCR re-wrapping (line breaks
+    landing in different places than the reference) is not counted as error — only
+    genuine character substitutions/insertions/deletions are. Used when ground-truth
+    text is registered for a scanned document; ``estimate_cer`` is the fallback when
+    no reference exists (e.g. a real live scan with no transcript)."""
+    ref = _WS_RE.sub(" ", reference).strip()
+    hyp = _WS_RE.sub(" ", hypothesis).strip()
+    if not ref:
+        return 0.0 if not hyp else 1.0
+    return round(min(_levenshtein(hyp, ref) / len(ref), 1.0), 4)
+
+
+@lru_cache(maxsize=1)
+def _ground_truth() -> dict[str, str]:
+    """Ground-truth transcripts for bundled scanned fixtures, keyed by file name.
+
+    Loaded once from ``data/fixtures/ocr_ground_truth.json``; empty (proxy CER only)
+    when the file is absent."""
+    from ardea.config import find_repo_root
+
+    path = find_repo_root() / "data" / "fixtures" / "ocr_ground_truth.json"
+    if not path.is_file():
+        return {}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return {str(k): str(v) for k, v in data.items()}
+
+
+def ocr_reference(source: str | None) -> str | None:
+    """Ground-truth transcript for a scanned document, looked up by the file name at
+    the tail of its source path/URL; ``None`` when no transcript is registered."""
+    if not source:
+        return None
+    return _ground_truth().get(source.rsplit("/", 1)[-1])
 
 
 class TesseractOcr:

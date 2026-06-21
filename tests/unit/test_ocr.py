@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import pytest
 
-from ardea.adapters.ocr import estimate_cer, normalize_ocr_text
+from ardea.adapters.ocr import compute_cer, estimate_cer, normalize_ocr_text, ocr_reference
 from ardea.ports import RawContent
 
 
@@ -96,6 +96,98 @@ def test_estimate_cer_high_for_garble() -> None:
 
 def test_estimate_cer_empty_is_worst() -> None:
     assert estimate_cer("") == 1.0
+
+
+# --- true CER (edit distance vs ground truth) -------------------------------
+
+
+def test_compute_cer_identical_is_zero() -> None:
+    assert (
+        compute_cer("An organisation shall not transfer", "An organisation shall not transfer")
+        == 0.0
+    )
+
+
+def test_compute_cer_counts_substitutions() -> None:
+    # 3 wrong characters out of a 100-char reference -> 0.03.
+    assert compute_cer("x" * 3 + "a" * 97, "a" * 100) == 0.03
+
+
+def test_compute_cer_ignores_whitespace_rewrapping() -> None:
+    # OCR re-wraps lines differently than the reference; that is not an error.
+    ref = "129.—(1) A data user shall not transfer any personal data outside Malaysia."
+    rewrapped = "129.—(1) A data user shall not\ntransfer any personal   data outside Malaysia."
+    assert compute_cer(rewrapped, ref) == 0.0
+
+
+def test_compute_cer_empty_hypothesis_is_worst_and_bounded() -> None:
+    assert compute_cer("", "a" * 50) == 1.0
+    assert compute_cer("a" * 999, "abc") == 1.0  # clamped to 1.0, never above
+
+
+def test_ocr_reference_keys_on_filename_tail() -> None:
+    # Bundled fixtures have a registered transcript; lookup tolerates full paths/URLs.
+    assert ocr_reference("my_pdpa_transfer_scanned.pdf") is not None
+    assert ocr_reference("/abs/data/fixtures/my_pdpa_transfer_scanned.pdf") is not None
+    assert ocr_reference("https://lom.agc.gov.my/akta/my_pdpa_transfer_scanned.pdf") is not None
+    # an unregistered scan (e.g. a real live document) has no transcript
+    assert ocr_reference("https://sso.agc.gov.sg/scan.pdf") is None
+    assert ocr_reference(None) is None
+
+
+def test_ground_truth_matches_fixture_generator() -> None:
+    """The MY/AU transcripts in ocr_ground_truth.json must equal the text the fixture
+    generator renders into the scans, so the CER reference can't silently drift from
+    the image."""
+    import importlib.util
+    import json
+
+    pytest.importorskip("fitz")  # the generator imports PyMuPDF + PIL at module load
+    pytest.importorskip("PIL")
+    from ardea.config import find_repo_root
+
+    root = find_repo_root()
+    spec = importlib.util.spec_from_file_location(
+        "_msf", root / "scripts" / "make_scanned_fixtures.py"
+    )
+    assert spec and spec.loader
+    msf = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(msf)
+    gt = json.loads(
+        (root / "data" / "fixtures" / "ocr_ground_truth.json").read_text(encoding="utf-8")
+    )
+    for name, doc in msf.DOCS.items():
+        expected = f"{doc['title']}\n{doc['subtitle']}\n\n{doc['body']}"
+        assert (
+            gt[name] == expected
+        ), f"ground-truth transcript drifted from the generator for {name}"
+
+
+def test_routing_promotes_proxy_to_true_cer_when_reference_registered(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """When a transcript is registered for the scanned source, the extractor replaces
+    the proxy CER with the true edit-distance CER against that transcript."""
+    import ardea.adapters.extract as extract_mod
+    from ardea.adapters.extract import RoutingExtractor
+
+    reference = "26. An organisation shall not transfer any personal data."
+    # Stub OCR returns text with one wrong character vs the reference.
+    ocr_text = "26. An organisation shall nXt transfer any personal data."
+    monkeypatch.setattr(extract_mod, "ocr_reference", lambda _src: reference)
+
+    class _Ocr:
+        def ocr(self, data: bytes) -> tuple[str, float]:
+            return (ocr_text, 0.20)  # deliberately wrong proxy, must be overridden
+
+    raw = RawContent(
+        url="https://lom.agc.gov.my/akta/Act709-scanned.pdf",
+        content_type="application/pdf",
+        data=_image_only_pdf(),
+        source_path="data/fixtures/my_pdpa_transfer_scanned.pdf",
+    )
+    doc = RoutingExtractor(ocr=_Ocr()).extract(raw, "MY")
+    assert doc.doc_type.value == "pdf_scanned"
+    assert doc.ocr_cer == compute_cer(ocr_text, reference)  # true CER, not the 0.20 proxy
+    assert doc.ocr_cer is not None and 0.0 < doc.ocr_cer < 0.05  # one char in ~57
 
 
 class _StubOcr:
