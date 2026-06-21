@@ -8,6 +8,7 @@ and the Audit-UI API.
 
 from __future__ import annotations
 
+import bisect
 from datetime import UTC, datetime
 from enum import IntEnum, StrEnum
 
@@ -121,6 +122,18 @@ class Document(BaseModel):
     # that introduces it, so an HTML citation resolves to "path#id" (issue #18).
     # Empty for non-HTML sources, which locate by page number instead.
     anchors: dict[str, str] = Field(default_factory=dict)
+    # Multi-page PDFs: the char offset in `text` where each page starts (page i is
+    # page_offsets[i-1]), so a citation's char offset maps to its true page number
+    # for pinpoint locators ("page 14"). None for HTML / single-blob sources.
+    page_offsets: list[int] | None = None
+
+    def page_for_offset(self, char_start: int) -> int | None:
+        """1-based page containing ``char_start`` in ``text``; None if unmapped.
+
+        Clamped to >= 1 so a non-positive offset still resolves to the first page."""
+        if not self.page_offsets:
+            return None
+        return max(1, bisect.bisect_right(self.page_offsets, char_start))
 
 
 class Chunk(BaseModel):
