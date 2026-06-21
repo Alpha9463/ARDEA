@@ -96,6 +96,10 @@ export interface ProvisionMapping {
   mapping_rationale: string;
   confidence: number;
   conflict_detected: boolean;
+  coverage: Coverage;
+  sector: string;
+  data_type: "personal" | "non_personal" | "unknown";
+  relevance: number;
 }
 
 export interface VerifiedMapping {
@@ -117,7 +121,25 @@ export interface ExtractedDoc {
   doc_type: DocType;
   ocr_cer: number | null; // character-error-rate estimate; non-null only when OCR'd
   page_count: number | null;
+  served_via?: string | null; // fixture | http | browser | bundled_fallback (fetch provenance)
   text: string; // the extracted (for a scan: OCR-recovered) text
+}
+
+// One `mapping.verified` SSE payload — lets the Map stage show provisions live.
+export interface LiveMapping {
+  indicator: string;
+  article: string;
+  status: ReviewStatus;
+  tag: DiscoveryTag;
+  verbatim_ok: boolean;
+  coverage: Coverage;
+  data_type: "personal" | "non_personal" | "unknown";
+  relevance: number;
+  confidence: number;
+  conflict_detected: boolean;
+  classifier_agrees: boolean | null;
+  excerpt: string;
+  notes: string;
 }
 
 export interface DiscoverResult {

@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
-import { getGold, streamRun } from "./api";
+import { getConfig, getGold, streamRun } from "./api";
 import { HtmlAuditView } from "./HtmlAuditView";
 import { OcrView } from "./OcrView";
 import { PdfAuditView } from "./PdfAuditView";
@@ -8,11 +8,19 @@ import type {
   DiscoveredSource,
   ExtractedDoc,
   GoldResult,
+  LiveMapping,
   OutputRow,
   PipelineResult,
+  RunConfig,
   StreamEvent,
   VerifiedMapping,
 } from "./types";
+
+// A source the crawl fetched/judged but did NOT map (quarantined or fetch/extract failed).
+interface SkippedSource {
+  url: string;
+  reason: string;
+}
 
 const COUNTRIES = ["SG", "AU", "MY"];
 const STAGES = ["Discover", "Extract", "Map", "Verify", "Export"] as const;
@@ -40,6 +48,12 @@ const DOC_TYPE_LABEL: Record<string, string> = {
   html: "HTML",
   pdf_native: "PDF",
   pdf_scanned: "scanned PDF",
+};
+const SERVED_LABEL: Record<string, string> = {
+  fixture: "offline fixture",
+  http: "live · HTTP",
+  browser: "live · browser",
+  bundled_fallback: "bundled scan (live fetch failed)",
 };
 
 // A government source URL, rendered as a new-tab link to the law online.
@@ -107,7 +121,13 @@ function SourceCard({ s }: { s: DiscoveredSource }) {
           {quarantined ? "⛔ quarantined" : "✓ authoritative"}
         </span>
         {!quarantined && <span className={`pill ${s.binding === "binding" ? "bind" : "guide"}`}>{s.binding}</span>}
+        {s.kind && s.kind !== "unknown" && <span className="pill kind">{s.kind.replace(/_/g, " ")}</span>}
       </div>
+      {quarantined && s.quarantine_reason && (
+        <div className="src-reason" title="why the authority gate blocked this host">
+          {s.quarantine_reason}
+        </div>
+      )}
     </div>
   );
 }
@@ -129,6 +149,25 @@ function MappingCard({ v, verified }: { v: VerifiedMapping; verified: boolean })
         )}
       </div>
       <blockquote className="excerpt">“{m.source_span.verbatim_excerpt}”</blockquote>
+      {m.mapping_rationale && <div className="map-rationale">{m.mapping_rationale}</div>}
+      <div className="chips">
+        {m.coverage && m.coverage !== "unknown" && (
+          <span className="chip cov">{m.coverage}{m.coverage === "sectoral" && m.sector ? `: ${m.sector}` : ""}</span>
+        )}
+        {m.data_type && m.data_type !== "unknown" && (
+          <span className="chip">{m.data_type === "personal" ? "personal data" : "non-personal"}</span>
+        )}
+        {m.relevance != null && <span className="chip">relevance {m.relevance.toFixed(2)}</span>}
+        {m.conflict_detected && <span className="chip warn">⚖ conflict flagged</span>}
+        {v.classifier_agrees != null && (
+          <span className={`chip ${v.classifier_agrees ? "ok" : "warn"}`}>
+            NLI {v.classifier_agrees ? "agrees" : "disagrees"}
+          </span>
+        )}
+        {verified && v.notes && /out_of_scope|government/i.test(v.notes) && (
+          <span className="chip warn">out of scope: government-data carve-out</span>
+        )}
+      </div>
       <div className="conf">
         <div className="conf-bar">
           <div
@@ -140,6 +179,82 @@ function MappingCard({ v, verified }: { v: VerifiedMapping; verified: boolean })
         {verified && v.verbatim_ok && <span className="verified-chip">✓ verbatim verified in source</span>}
       </div>
     </div>
+  );
+}
+
+// Lightweight card driven by the live mapping.verified stream, so the viewer
+// watches each provision get mapped + classified in real time (not just a counter).
+function LiveCard({ m }: { m: LiveMapping }) {
+  return (
+    <div className={`map mapping live status-${m.status}`}>
+      <div className="map-head">
+        <code className="ind">{m.indicator}</code>
+        <span className="art">{m.article}</span>
+        <span className={`tag ${m.tag}`}>{m.tag}</span>
+        <span className="spacer" />
+        <span className={`pill st st-${m.status}`}>{STATUS_LABEL[m.status] ?? m.status}</span>
+      </div>
+      {m.excerpt && <blockquote className="excerpt">“{m.excerpt}”</blockquote>}
+      <div className="chips">
+        {m.coverage && m.coverage !== "unknown" && <span className="chip cov">{m.coverage}</span>}
+        {m.data_type && m.data_type !== "unknown" && (
+          <span className="chip">{m.data_type === "personal" ? "personal data" : "non-personal"}</span>
+        )}
+        <span className="chip">relevance {m.relevance.toFixed(2)}</span>
+        <span className="chip">conf {m.confidence.toFixed(2)}</span>
+        {m.conflict_detected && <span className="chip warn">⚖ conflict</span>}
+        <span className={`chip ${m.verbatim_ok ? "ok" : "warn"}`}>
+          {m.verbatim_ok ? "✓ verbatim" : "✗ not verbatim"}
+        </span>
+        {/out_of_scope|government/i.test(m.notes) && (
+          <span className="chip warn">out of scope: gov-data carve-out</span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const COV_LABEL: Record<string, string> = { horizontal: "horizontal", sectoral: "sectoral", unknown: "—" };
+
+// The Zone-3 scoring breakdown that explains the headline RDTII pillar score:
+// every indicator's 0/0.5/1 score, its weight, coverage, evidence count + rationale.
+function ScoreBreakdown({ score }: { score: NonNullable<PipelineResult["pillar_score"]> }) {
+  return (
+    <details className="score-panel" open>
+      <summary>
+        RDTII Pillar {score.pillar} score <b>{score.score.toFixed(2)}</b> — weighted indicator breakdown
+        <span className="hint"> (0 = open · 1 = restrictive)</span>
+      </summary>
+      <table className="score-table">
+        <thead>
+          <tr>
+            <th>Indicator</th>
+            <th>Score</th>
+            <th>Weight</th>
+            <th>Coverage</th>
+            <th>Evidence</th>
+            <th>Why</th>
+          </tr>
+        </thead>
+        <tbody>
+          {score.indicators.map((s) => (
+            <tr key={s.code} className={s.evidence_count === 0 ? "no-ev" : ""}>
+              <td>
+                <code>{s.code}</code>
+                {s.rdtii_number ? <span className="muted"> · {s.rdtii_number}</span> : null}
+              </td>
+              <td>
+                <span className={`score-chip s${String(s.score).replace(".", "")}`}>{s.score.toFixed(1)}</span>
+              </td>
+              <td>{s.weight != null ? s.weight.toFixed(2) : "—"}</td>
+              <td>{COV_LABEL[s.coverage] ?? s.coverage}</td>
+              <td>{s.evidence_count}</td>
+              <td className="muted">{s.rationale}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </details>
   );
 }
 
@@ -158,8 +273,8 @@ function RowDetail({ r, onAudit }: { r: OutputRow; onAudit: () => void }) {
   return (
     <div className="row-detail">
       <div className="rd-grid">
-        <Field label="Law">
-          {r.law_name}
+        <Field label={(r.law_names?.length ?? 0) > 1 ? "Laws (consolidated)" : "Law"}>
+          {(r.law_names?.length ? r.law_names : [r.law_name]).join(" ; ")}
           {r.law_number ? ` (${r.law_number})` : ""}
         </Field>
         <Field label="Indicator">
@@ -198,8 +313,21 @@ function RowDetail({ r, onAudit }: { r: OutputRow; onAudit: () => void }) {
             {r.source_pdf_path ? ` · ${r.source_pdf_path.split("/").pop()}` : ""}
           </Field>
         )}
+        {r.mapping_rationale && <Field label="Rationale">{r.mapping_rationale}</Field>}
         {r.notes && <Field label="Status / notes">{r.notes}</Field>}
         {r.reasoning_trace && <Field label="Reasoning">{r.reasoning_trace}</Field>}
+      </div>
+      <div className="rd-badges">
+        {r.flag_for_review && <span className="chip warn">⚑ flagged for review</span>}
+        {/out_of_scope|government/i.test(r.notes) && (
+          <span className="chip warn">out of scope: government-data carve-out</span>
+        )}
+        {/reference_chase/i.test(r.notes) && (
+          <span className="chip new">NEW evidence · via reference-chase</span>
+        )}
+        {(r.source_urls?.length ?? 0) > 1 && (
+          <span className="chip">consolidated across {r.source_urls.length} sources</span>
+        )}
       </div>
       {r.raw_context && (
         <details className="rd-context">
@@ -219,6 +347,9 @@ export function App() {
   const [busy, setBusy] = useState(false); // a streamed run is in flight
   const [thinking, setThinking] = useState(false); // waiting on the model at the Map stage
   const [liveMaps, setLiveMaps] = useState(0); // provisions mapped so far (live)
+  const [liveCards, setLiveCards] = useState<LiveMapping[]>([]); // mapping.verified payloads, live
+  const [skipped, setSkipped] = useState<SkippedSource[]>([]); // quarantined / fetch / extract failures
+  const [config, setConfig] = useState<RunConfig | null>(null); // real backend adapter wiring
   const [stage, setStage] = useState(-1); // -1 idle · 0..4 the active pipeline stage
   const [shownSources, setShownSources] = useState(0);
   const [shownMappings, setShownMappings] = useState(0);
@@ -239,6 +370,12 @@ export function App() {
     if (stage >= 0 || thinking) endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [stage, shownSources, shownMappings, thinking]);
 
+  // Real backend wiring (which crawler/search/llm/taxonomy the server actually runs),
+  // so the badge reflects server reality rather than only the client toggle.
+  useEffect(() => {
+    getConfig().then(setConfig).catch(() => undefined);
+  }, []);
+
   async function onRun() {
     setError(null);
     setResult(null);
@@ -248,6 +385,8 @@ export function App() {
     setShownSources(0);
     setShownMappings(0);
     setLiveMaps(0);
+    setLiveCards([]);
+    setSkipped([]);
     setThinking(false);
     setBusy(true);
     setStage(0); // Discover
@@ -256,6 +395,8 @@ export function App() {
     // verified mapping as the crawl produces it, then a final `result` event.
     const sources: DiscoveredSource[] = [];
     const documents: ExtractedDoc[] = [];
+    const cards: LiveMapping[] = [];
+    const skips: SkippedSource[] = [];
     let finalResult: PipelineResult | null = null;
     let streamError: string | null = null;
     let mapped = 0;
@@ -272,9 +413,25 @@ export function App() {
           setDiscover({ sources: [...sources], documents: [...documents] });
           setStage((s) => Math.max(s, 1)); // Extract
           break;
+        // Crawl resilience: a source fetched/judged but not mapped — show it was
+        // handled, not silently dropped.
+        case "discovery.quarantined":
+          skips.push({ url: String(ev.url ?? ""), reason: String(ev.reason ?? "quarantined") });
+          setSkipped([...skips]);
+          break;
+        case "discovery.fetch_failed":
+          skips.push({ url: String(ev.url ?? ""), reason: `fetch failed: ${ev.error ?? ""}` });
+          setSkipped([...skips]);
+          break;
+        case "discovery.extract_failed":
+          skips.push({ url: String(ev.url ?? ""), reason: `extract failed: ${ev.error ?? ""}` });
+          setSkipped([...skips]);
+          break;
         case "mapping.verified":
           mapped += 1;
           setLiveMaps(mapped);
+          cards.push(ev as unknown as LiveMapping); // full payload → live cards
+          setLiveCards([...cards]);
           setStage((s) => Math.max(s, 2)); // Map
           setThinking(true);
           break;
@@ -356,6 +513,15 @@ export function App() {
           >
             {live ? "● live crawl" : "offline fixtures · $0.00"}
           </span>
+          {config && (
+            <span
+              className="badge-wiring"
+              title="actual backend adapter wiring (GET /api/config)"
+            >
+              server: {config.crawler} · {config.search} · llm:{config.llm_default} · {config.taxonomy}
+              {config.gold_available ? " · gold✓" : ""}
+            </span>
+          )}
         </div>
         <p className="tagline">Autonomous Regulatory Discovery &amp; Evidence Analyser</p>
         <p className="sub">
@@ -615,6 +781,14 @@ export function App() {
                         ? ` · ${d.page_count} page${d.page_count === 1 ? "" : "s"}`
                         : null}
                     </span>
+                    {d.served_via && (
+                      <span
+                        className={`pill served ${d.served_via === "bundled_fallback" ? "warn" : ""}`}
+                        title="how the document was fetched"
+                      >
+                        {SERVED_LABEL[d.served_via] ?? d.served_via}
+                      </span>
+                    )}
                     {d.doc_type === "pdf_scanned" && (
                       <button className="ghost-sm" onClick={() => setOcrDoc(d)}>
                         See the OCR ↗
@@ -623,6 +797,21 @@ export function App() {
                   </li>
                 ))}
               </ul>
+              {skipped.length > 0 && (
+                <details className="skipped">
+                  <summary>
+                    {skipped.length} source{skipped.length === 1 ? "" : "s"} fetched/judged but not mapped
+                    (quarantined or fetch/extract failed — handled, not silently dropped)
+                  </summary>
+                  <ul>
+                    {skipped.map((s, i) => (
+                      <li key={i}>
+                        <span className="muted">{s.url}</span> — {s.reason}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
               {(() => {
                 const scanned = discover.documents.find((d) => d.doc_type === "pdf_scanned");
                 if (!scanned) return null;
@@ -677,6 +866,14 @@ export function App() {
                   </span>
                 </div>
               )}
+              {/* Live cards: each provision appears as the mapping.verified event arrives. */}
+              {!result && liveCards.length > 0 && (
+                <div className="mappings">
+                  {liveCards.map((m, i) => (
+                    <LiveCard key={i} m={m} />
+                  ))}
+                </div>
+              )}
               {!thinking && result && (
                 <>
                   {stage >= 3 && (
@@ -722,6 +919,7 @@ export function App() {
                   </>
                 )}
               </h2>
+              {result.pillar_score && <ScoreBreakdown score={result.pillar_score} />}
               {result.rows.length === 0 ? (
                 <div className="empty-note">
                   No mappable provisions were found for <b>{result.country}</b> · Pillar {result.pillar}{" "}
@@ -734,10 +932,13 @@ export function App() {
                 <thead>
                   <tr>
                     <th>Indicator</th>
+                    <th>Coverage</th>
                     <th>Article</th>
                     <th>Tag</th>
                     <th>Verbatim snippet</th>
                     <th>Conf.</th>
+                    <th>Rel.</th>
+                    <th>Score</th>
                     <th>Audit</th>
                   </tr>
                 </thead>
@@ -750,6 +951,15 @@ export function App() {
                       >
                         <td>
                           <code>{r.indicator_id}</code>
+                          {r.flag_for_review && <span className="flag-dot" title="flagged for review">⚑</span>}
+                        </td>
+                        <td>
+                          {r.coverage !== "unknown" ? r.coverage : "—"}
+                          {(r.source_urls?.length ?? 0) > 1 && (
+                            <span className="multi-badge" title="consolidated across multiple laws/URLs">
+                              +{r.source_urls.length - 1}
+                            </span>
+                          )}
                         </td>
                         <td>{r.article_section}</td>
                         <td>
@@ -757,6 +967,8 @@ export function App() {
                         </td>
                         <td className="snippet">“{r.verbatim_snippet}”</td>
                         <td>{r.confidence?.toFixed(2) ?? "n/a"}</td>
+                        <td>{r.relevance?.toFixed(2) ?? "—"}</td>
+                        <td>{r.rdtii_score != null ? r.rdtii_score.toFixed(1) : "—"}</td>
                         <td className="audit-cell">
                           <button
                             className="link-btn"
@@ -772,7 +984,7 @@ export function App() {
                       </tr>
                       {openRow === i && (
                         <tr className="detail-row">
-                          <td colSpan={6}>
+                          <td colSpan={9}>
                             <RowDetail r={r} onAudit={() => setAudit(r)} />
                           </td>
                         </tr>
