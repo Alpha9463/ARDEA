@@ -174,8 +174,6 @@ h1 .dim { color: var(--muted); font-weight: 400; }
   border-radius: 999px; padding: 0.3rem 0.75rem; font-size: 12px; font-weight: 600; cursor: pointer;
 }
 .chip.on { border-color: var(--accent); color: #fff; background: rgba(91,140,255,0.18); }
-.forgiving { color: var(--muted); font-size: 12px; margin: -0.5rem 0 0.75rem; }
-.forgiving code { font-size: 11px; }
 .spacer { flex: 1; }
 .ghost-sm {
   background: transparent; border: 1px solid var(--border); color: var(--text);
@@ -189,7 +187,6 @@ h1 .dim { color: var(--muted); font-weight: 400; }
 .lab { color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
 .run { align-self: flex-end; }
 .chips-row { display: flex; align-items: center; gap: 0.4rem; margin: 0.6rem 0 0.25rem; flex-wrap: wrap; }
-.chips-row .forgiving { margin: 0 0 0 0.5rem; }
 
 /* stage number badge in panel headings */
 .num {

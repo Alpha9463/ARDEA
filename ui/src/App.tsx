@@ -407,6 +407,7 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [engine, setEngine] = useState<"stub" | "live">("stub");
   const [source, setSource] = useState<"offline" | "live">("offline");
+  const [cache, setCache] = useState<"on" | "off">("on"); // off = fresh run (bypass both caches)
   const [gold, setGold] = useState<GoldResult | null>(null);
   const [openRow, setOpenRow] = useState<number | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -512,6 +513,7 @@ export function App() {
         engine === "live" ? "gemini" : "stub",
         source === "live" ? "playwright" : "fixture",
         onEvent,
+        { noCache: cache === "off" },
       );
     } catch (e) {
       setBusy(false);
@@ -652,6 +654,27 @@ export function App() {
             </button>
           </div>
         </label>
+        <label className="field">
+          <span className="lab">Cache</span>
+          <div className="seg">
+            <button
+              className={`seg-btn${cache === "on" ? " on" : ""}`}
+              onClick={() => setCache("on")}
+              disabled={running}
+              title="Reuse cached fetches + AI responses — instant re-runs, no tokens spent"
+            >
+              On
+            </button>
+            <button
+              className={`seg-btn${cache === "off" ? " on" : ""}`}
+              onClick={() => setCache("off")}
+              disabled={running}
+              title="Fresh run: re-crawl every page and re-call the AI (bypass both caches)"
+            >
+              Off · fresh
+            </button>
+          </div>
+        </label>
         <button className="run" onClick={onRun} disabled={running}>
           {running ? "Running…" : "▶ Run engine"}
         </button>
@@ -668,9 +691,6 @@ export function App() {
             {c}
           </button>
         ))}
-        <span className="forgiving">
-          inputs are forgiving: <code>Singapore</code>, <code>sg</code>, even a typo resolve correctly
-        </span>
       </div>
 
       {error && <div className="error">{error}</div>}

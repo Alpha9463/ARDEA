@@ -9,11 +9,13 @@ export function streamRun(
   llm: string | undefined,
   crawler: string | undefined,
   onEvent: (ev: StreamEvent) => void,
+  opts?: { noCache?: boolean },
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     const params = new URLSearchParams({ country, pillar: String(pillar) });
     if (llm) params.set("llm", llm);
     if (crawler) params.set("crawler", crawler);
+    if (opts?.noCache) params.set("no_cache", "true");
     const es = new EventSource(`/api/run/stream?${params.toString()}`);
     let settled = false;
     const finish = (err?: Error) => {
