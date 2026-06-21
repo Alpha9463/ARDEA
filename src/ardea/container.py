@@ -11,11 +11,16 @@ from dataclasses import dataclass
 from typing import Any
 
 from ardea.adapters.authority import AuthorityGate
-from ardea.adapters.crawler import FallbackCrawler, FixtureCrawler, PlaywrightCrawler
+from ardea.adapters.crawler import (
+    CachingCrawler,
+    FallbackCrawler,
+    FixtureCrawler,
+    PlaywrightCrawler,
+)
 from ardea.adapters.embed import HashEmbedding, SentenceTransformerEmbedding
 from ardea.adapters.extract import RoutingExtractor
 from ardea.adapters.graph import InMemoryGraph, Neo4jGraph
-from ardea.adapters.llm import StubLlm
+from ardea.adapters.llm import CachingLlm, StubLlm
 from ardea.adapters.ocr import PaddleOcr, TesseractOcr
 from ardea.adapters.search import SearxngSearch, SeedSearch
 from ardea.adapters.store import InMemoryStore
@@ -139,7 +144,13 @@ def _build_crawler(settings: Settings, authorities: dict[str, Any]) -> CrawlerPo
         # Live crawl, but fall back to the bundled scanned print copies so the OCR
         # path runs even though live portals only serve clean, text-layered docs.
         live = PlaywrightCrawler(crawl_delay_s=settings.crawl_delay_s)
-        return FallbackCrawler(live, fixtures, _bundled_scan_urls(authorities))
+        crawler: CrawlerPort = FallbackCrawler(live, fixtures, _bundled_scan_urls(authorities))
+        # On-disk cache so a re-run (or a flaky portal) is served instantly.
+        if settings.cache_ttl_s > 0:
+            crawler = CachingCrawler(
+                crawler, find_repo_root() / "data" / "cache" / "crawl", settings.cache_ttl_s
+            )
+        return crawler
     return fixtures
 
 
@@ -162,6 +173,10 @@ def build_container(settings: Settings | None = None, *, taxonomy: str | None = 
     registry = load_indicator_registry(profile=taxonomy or settings.taxonomy)
 
     llm = _build_llm(settings, models_cfg)
+    # Cache live-LLM responses on disk so a re-run of the same economy is instant
+    # and spends no tokens/quota (a free-tier key rate-limits the first run).
+    if settings.llm != "stub" and settings.llm_cache_ttl_s > 0:
+        llm = CachingLlm(llm, find_repo_root() / "data" / "cache" / "llm", settings.llm_cache_ttl_s)
     profile = models_cfg.get("llm", {}).get("profiles", {}).get(settings.llm, {})
     cost = profile.get("cost_per_mtok", {"input": 0.0, "output": 0.0})
 

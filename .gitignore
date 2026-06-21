@@ -65,3 +65,6 @@ node_modules/
 .ollama/
 .cache/
 ms-playwright/
+
+# crawl cache (regenerated on demand)
+data/cache/

@@ -6,6 +6,7 @@ documents it returns into verified indicator mappings.
 
 from __future__ import annotations
 
+import json
 from enum import Enum
 from typing import TypeVar
 
@@ -98,12 +99,15 @@ def map_documents(
             )
             total = total + usage
             response = LlmMappingResponse.model_validate(raw)
+            raw_json = json.dumps(raw, ensure_ascii=False, indent=2)
 
             for prov in response.provisions:
                 spec = by_code.get(prov.indicator_code)
                 if spec is None:  # model invented an out-of-set code -> drop
                     continue
-                vm = _verify_and_route(container, document, chunk, prov, spec, country, known)
+                vm = _verify_and_route(
+                    container, document, chunk, prov, spec, country, known, prompt, raw_json
+                )
                 verified.append(vm)
                 # Stream each verified mapping so a live run reveals provisions as
                 # they are mapped (the SSE run endpoint relays this).
@@ -136,6 +140,8 @@ def _verify_and_route(
     spec: IndicatorSpec,
     country: str,
     known: KnownProvisionIndex,
+    llm_prompt: str = "",
+    llm_response: str = "",
 ) -> VerifiedMapping:
     # `prov` is an LlmProvision; read fields structurally to avoid import cycle.
     excerpt = getattr(prov, "verbatim_excerpt", "")
@@ -177,6 +183,8 @@ def _verify_and_route(
             status=ReviewStatus.REJECTED,
             verbatim_ok=False,
             notes=f"verbatim_check_failed:{outcome.reason}",
+            llm_prompt=llm_prompt,
+            llm_response=llm_response,
         )
 
     classifier = container.verifier.agrees(
@@ -211,6 +219,8 @@ def _verify_and_route(
         classifier_agrees=classifier,
         discovery_tag=tag,
         notes="; ".join(note_parts),
+        llm_prompt=llm_prompt,
+        llm_response=llm_response,
     )
 
 

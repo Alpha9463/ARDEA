@@ -8,8 +8,12 @@
 
 from __future__ import annotations
 
+import base64
+import contextlib
+import hashlib
 import json
 import time
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -97,6 +101,78 @@ class FallbackCrawler:
             raise
 
 
+class CachingCrawler:
+    """Decorator: cache fetched content on disk, keyed by URL, with a TTL.
+
+    A live crawl is slow (network + politeness delay) and re-fetches the same
+    statutes every run. This wrapper persists each fetch and serves it back
+    instantly on a re-run (``served_via="cache"``), so re-runs and demos are fast
+    and resilient to a flaky portal — without touching the crawl logic it wraps.
+    A cache hit skips robots/throttle/network entirely (that is the speed-up).
+    """
+
+    def __init__(
+        self,
+        inner: CrawlerPort,
+        cache_dir: Path,
+        ttl_s: float = 86400.0,
+        *,
+        clock: Callable[[], float] = time.time,
+    ):
+        self._inner = inner
+        self._dir = Path(cache_dir)
+        self._ttl = ttl_s
+        self._clock = clock
+
+    def _path(self, url: str) -> Path:
+        key = hashlib.sha256(url.encode("utf-8")).hexdigest()[:32]
+        return self._dir / f"{key}.json"
+
+    def _read(self, url: str) -> RawContent | None:
+        path = self._path(url)
+        if not path.is_file():
+            return None
+        try:
+            blob = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return None
+        if self._ttl > 0 and self._clock() - float(blob.get("cached_at", 0)) > self._ttl:
+            return None  # stale
+        return RawContent(
+            url=blob["url"],
+            content_type=blob["content_type"],
+            data=base64.b64decode(blob["data"]) if blob.get("data") else b"",
+            text=blob.get("text"),
+            source_path=blob.get("source_path"),
+            served_via="cache",
+        )
+
+    def _write(self, raw: RawContent) -> None:
+        self._dir.mkdir(parents=True, exist_ok=True)
+        blob = {
+            "url": raw.url,
+            "content_type": raw.content_type,
+            "data": base64.b64encode(raw.data).decode("ascii") if raw.data else "",
+            "text": raw.text,
+            "source_path": raw.source_path,
+            "served_via": raw.served_via,
+            "cached_at": self._clock(),
+        }
+        path = self._path(raw.url)
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(blob), encoding="utf-8")
+        tmp.replace(path)  # atomic
+
+    def fetch(self, url: str) -> RawContent:
+        cached = self._read(url)
+        if cached is not None:
+            return cached
+        raw = self._inner.fetch(url)
+        with contextlib.suppress(OSError):  # a cache write failure must not break the crawl
+            self._write(raw)
+        return raw
+
+
 class PlaywrightCrawler:
     """CrawlerPort using Playwright (Chromium). robots.txt-aware and polite.
 
@@ -171,34 +247,44 @@ class PlaywrightCrawler:
                 delay = max(delay, float(robots_delay))
         return delay
 
-    def _throttle(self, url: str) -> None:
-        """Block until the per-host politeness delay has elapsed since the last hit."""
+    def _throttle(self, url: str) -> float:
+        """Block until the per-host politeness delay has elapsed; return seconds waited."""
         delay = self._crawl_delay(url)
         if delay <= 0:
-            return
+            return 0.0
         host = urlparse(url).netloc.lower()
         last = self._last_fetch.get(host)
+        waited = 0.0
         if last is not None:
             wait = delay - (time.monotonic() - last)
             if wait > 0:
                 time.sleep(wait)
+                waited = wait
         self._last_fetch[host] = time.monotonic()
+        return waited
 
     def fetch(self, url: str) -> RawContent:
         if not self._allowed(url):
             raise PermissionError(f"robots.txt disallows fetching: {url}")
-        self._throttle(url)
+        delay = self._crawl_delay(url)
+        waited = self._throttle(url)
         if url.lower().endswith(".pdf"):
-            return self._fetch_pdf(url)
-        # Server-side fetch first: government legislation text endpoints are
-        # server-rendered, so a plain GET is both faster and more complete than a
-        # headless browser (the browser actually under-fetched legislation.gov.au's
-        # /text). Fall back to a real browser only when the GET fails (blocked UA,
-        # JS-gated content, etc.).
-        try:
-            return self._fetch_http(url)
-        except Exception:
-            return self._fetch_browser(url)
+            raw = self._fetch_pdf(url)
+        else:
+            # Server-side fetch first: government legislation text endpoints are
+            # server-rendered, so a plain GET is both faster and more complete than a
+            # headless browser (the browser actually under-fetched legislation.gov.au's
+            # /text). Fall back to a real browser only when the GET fails (blocked UA,
+            # JS-gated content, etc.).
+            try:
+                raw = self._fetch_http(url)
+            except Exception:
+                raw = self._fetch_browser(url)
+        # Annotate the 'good citizen' signals so the demo can show robots compliance
+        # + the politeness delay that was applied to this fetch.
+        return replace(
+            raw, robots_allowed=True, crawl_delay_s=delay, throttle_wait_s=round(waited, 3)
+        )
 
     def _fetch_pdf(self, url: str) -> RawContent:
         import httpx

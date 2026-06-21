@@ -178,6 +178,11 @@ class VerifiedMapping(BaseModel):
     classifier_agrees: bool | None = None
     discovery_tag: DiscoveryTag = DiscoveryTag.NEW
     notes: str = ""
+    # Full model I/O for transparency (the front-end reveals these): the exact user
+    # prompt the model received for this chunk (source text + candidate indicators)
+    # and the raw structured response it returned.
+    llm_prompt: str = ""
+    llm_response: str = ""
 
 
 # ----------------------------------------------------------------------------

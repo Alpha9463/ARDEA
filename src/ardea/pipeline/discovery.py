@@ -186,6 +186,17 @@ class DiscoveryAgent:
                 self.c.trace.event("discovery.fetch_failed", url=url, error=str(exc))
                 continue
 
+            # How the bytes were obtained + the 'good citizen' signals, so the demo
+            # can show robots compliance, the politeness delay applied, the fetch
+            # method (HTTP vs browser), and cache hits.
+            self.c.trace.event(
+                "discovery.fetch",
+                url=url,
+                served_via=raw.served_via,
+                robots_allowed=raw.robots_allowed,
+                crawl_delay_s=raw.crawl_delay_s,
+                throttle_wait_s=raw.throttle_wait_s,
+            )
             pages += 1
             try:
                 document = self.c.extractor.extract(raw, country)

@@ -10,14 +10,18 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
+import time
+from collections.abc import Callable
+from pathlib import Path
 from typing import cast
 
 from pydantic import BaseModel
 
 from ardea.llm_contract import CAND_CLOSE, CAND_OPEN, CHUNK_CLOSE, CHUNK_OPEN
-from ardea.ports import LlmUsage
+from ardea.ports import LlmPort, LlmUsage
 
 _SENT_SPLIT = re.compile(r"(?<=[.;])\s+|\n+")
 
@@ -116,3 +120,66 @@ class StubLlm:
             input_tokens=len(prompt) // 4, output_tokens=40 * len(provisions), model=self.model_name
         )
         return {"provisions": provisions}, usage
+
+
+class CachingLlm:
+    """Decorator: cache structured LLM responses on disk, keyed by model+system+prompt.
+
+    Mapping calls the model once per chunk; a free-tier key (e.g. Gemini's
+    20 req/min) makes a first run slow as it rate-limits. This wrapper persists each
+    response so a RE-RUN of the same economy is instant and spends ZERO tokens/quota
+    — the mapping of a fixed statute is deterministic, so the cache is safe. A cache
+    hit reports zero usage so the cost/quota readout stays honest. Pure disk I/O.
+    """
+
+    def __init__(
+        self,
+        inner: LlmPort,
+        cache_dir: Path,
+        ttl_s: float = 604800.0,  # 7 days — statute mappings are stable
+        *,
+        clock: Callable[[], float] = time.time,
+    ):
+        self._inner = inner
+        self._dir = Path(cache_dir)
+        self._ttl = ttl_s
+        self._clock = clock
+
+    @property
+    def model_id(self) -> str:
+        return self._inner.model_id
+
+    def _path(self, system: str, prompt: str) -> Path:
+        digest = hashlib.sha256(
+            f"{self._inner.model_id}\x00{system}\x00{prompt}".encode()
+        ).hexdigest()
+        return self._dir / f"{digest[:32]}.json"
+
+    def structured_generate(
+        self, *, system: str, prompt: str, schema: type[BaseModel]
+    ) -> tuple[dict[str, object], LlmUsage]:
+        path = self._path(system, prompt)
+        if path.is_file():
+            try:
+                blob = json.loads(path.read_text(encoding="utf-8"))
+                fresh = (
+                    self._ttl <= 0 or self._clock() - float(blob.get("cached_at", 0)) <= self._ttl
+                )
+                if fresh:
+                    # Cache hit: no model call, so no tokens/quota are consumed.
+                    return cast("dict[str, object]", blob["payload"]), LlmUsage(model=self.model_id)
+            except (OSError, json.JSONDecodeError, KeyError):
+                pass
+        payload, usage = self._inner.structured_generate(
+            system=system, prompt=prompt, schema=schema
+        )
+        try:
+            self._dir.mkdir(parents=True, exist_ok=True)
+            tmp = path.with_suffix(".tmp")
+            tmp.write_text(
+                json.dumps({"payload": payload, "cached_at": self._clock()}), encoding="utf-8"
+            )
+            tmp.replace(path)  # atomic
+        except OSError:
+            pass  # a cache write failure must never break a run
+        return payload, usage

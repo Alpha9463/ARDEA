@@ -80,6 +80,8 @@ def config() -> dict[str, object]:
     """The backend's adapter wiring, so the UI can show whether a run is served
     from offline fixtures or a live crawl, and whether the recall readout is
     available."""
+    from ardea.llm_contract import MAPPING_SYSTEM
+
     s = get_settings()
     return {
         "version": __version__,
@@ -88,6 +90,7 @@ def config() -> dict[str, object]:
         "llm_default": s.llm,  # stub | gemini | ...
         "taxonomy": s.taxonomy,
         "gold_available": _gold_available(),
+        "mapping_system": MAPPING_SYSTEM,  # the system prompt every mapping call uses
     }
 
 

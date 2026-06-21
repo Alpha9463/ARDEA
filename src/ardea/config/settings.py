@@ -46,6 +46,14 @@ class Settings(BaseSettings):
     # Per-host politeness floor between live fetches (seconds). Lower = faster live
     # crawl, less polite; a site's robots.txt Crawl-delay can still raise it.
     crawl_delay_s: float = Field(default=1.0, validation_alias=AliasChoices("ARDEA_CRAWL_DELAY_S"))
+    # On-disk crawl cache TTL (seconds) for the live crawler: a re-fetch within the
+    # window is served instantly from disk. 0 disables caching. Default 1 day.
+    cache_ttl_s: float = Field(default=86400.0, validation_alias=AliasChoices("ARDEA_CACHE_TTL_S"))
+    # On-disk LLM-response cache TTL (seconds) for live LLMs: a re-run of the same
+    # economy is instant and spends no tokens/quota. 0 disables. Default 7 days.
+    llm_cache_ttl_s: float = Field(
+        default=604800.0, validation_alias=AliasChoices("ARDEA_LLM_CACHE_TTL_S")
+    )
 
     # --- LLM (Anthropic SDK; DeepSeek-compatible) ---
     llm_model: str | None = Field(default=None, validation_alias=AliasChoices("ARDEA_LLM_MODEL"))

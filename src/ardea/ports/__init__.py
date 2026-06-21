@@ -35,8 +35,13 @@ class RawContent:
     source_path: str | None = None  # local file the bytes came from (fixtures / saved PDFs)
     # How the bytes were obtained, for demo transparency: "fixture" (offline),
     # "http" (server GET), "browser" (headless Chromium), "bundled_fallback"
-    # (live fetch failed -> served the bundled scanned copy). None = unset.
+    # (live fetch failed -> served the bundled scanned copy), "cache" (served from
+    # the on-disk crawl cache). None = unset.
     served_via: str | None = None
+    # Live-crawl "good citizen" signals (None offline / on a cache hit):
+    robots_allowed: bool | None = None  # robots.txt permitted this fetch
+    crawl_delay_s: float | None = None  # per-host politeness floor applied
+    throttle_wait_s: float | None = None  # how long we actually waited to be polite
 
 
 @dataclass
