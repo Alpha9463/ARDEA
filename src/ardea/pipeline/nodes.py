@@ -98,9 +98,10 @@ def _rank_candidates(
             + _KEYWORD_RANK_WEIGHT * keyword
             + (_SEMANTIC_TIER_BONUS if semantic_hit else 0.0)
         )
-        ranked.append(
-            RankedCandidate(spec, round(semantic, 4), round(keyword, 4), round(final_rank, 4))
-        )
+        # Store the RAW cosine so admission (semantic_hit, above) and the floor gate
+        # (below) decide on the same value — rounding only at display/serialization
+        # time, never for the threshold comparison.
+        ranked.append(RankedCandidate(spec, semantic, keyword, final_rank))
     if any(c.semantic >= threshold for c in ranked):
         floor = threshold * _KEYWORD_ONLY_FLOOR_RATIO
         ranked = [c for c in ranked if c.semantic >= threshold or c.semantic >= floor]
