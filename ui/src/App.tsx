@@ -884,30 +884,6 @@ export function App() {
                   </ul>
                 </details>
               )}
-              {(() => {
-                const scanned = discover.documents.find((d) => d.doc_type === "pdf_scanned");
-                if (!scanned) return null;
-                return (
-                  <div className="ocr-spotlight">
-                    <div className="ocr-spotlight-main">
-                      <span className="ocr-badge">scanned PDF</span>
-                      <span>
-                        <b>{scanned.title}</b> is an <b>image-only</b> scan with no text layer
-                        {scanned.ocr_cer != null && (
-                          <>
-                            {" "}
-                            — recovered by OCR at <b>CER {(scanned.ocr_cer * 100).toFixed(2)}%</b>
-                          </>
-                        )}
-                        .
-                      </span>
-                    </div>
-                    <button className="ghost-sm" onClick={() => setOcrDoc(scanned)}>
-                      See the OCR ↗
-                    </button>
-                  </div>
-                );
-              })()}
             </section>
           )}
 
