@@ -107,13 +107,21 @@ def _row(vm: VerifiedMapping, document: Document) -> OutputRow:
 
 
 def _merge_sources(into: OutputRow, other: OutputRow) -> None:
-    """Fold a duplicate provision's law + URL into the kept row (de-duplicated)."""
+    """Fold a duplicate provision's law + URL into the kept row (de-duplicated).
+
+    A human-review signal must survive consolidation: if any contributing instrument
+    was flagged (e.g. a scanned twin downgraded to review), the merged row stays
+    flagged and keeps that instrument's note."""
     for url in other.all_urls():
         if url and url not in into.source_urls:
             into.source_urls.append(url)
     for law in other.all_laws():
         if law and law not in into.law_names:
             into.law_names.append(law)
+    if other.flag_for_review and not into.flag_for_review:
+        into.flag_for_review = True
+        if other.notes and other.notes not in into.notes:
+            into.notes = f"{into.notes}; {other.notes}".strip("; ")
 
 
 def _score_pillar(
@@ -156,6 +164,21 @@ def run_pipeline(container: Container, country: str, pillar: Pillar) -> Pipeline
         taxonomy_profile=container.registry.profile,
     )
 
+    try:
+        return _run(container, country, pillar, result, started)
+    finally:
+        # Release a reused live browser (PlaywrightCrawler) so a run never orphans
+        # a Chromium/driver process; no-op for the offline fixture crawler.
+        getattr(container.crawler, "close", lambda: None)()
+
+
+def _run(
+    container: Container,
+    country: str,
+    pillar: Pillar,
+    result: PipelineResult,
+    started: float,
+) -> PipelineResult:
     discovered = DiscoveryAgent(container).run(country, pillar)
     result.sources = discovered.sources
 

@@ -62,6 +62,7 @@ const SERVED_LABEL: Record<string, string> = {
   http: "live · HTTP",
   browser: "live · browser",
   bundled_fallback: "bundled scan (live fetch failed)",
+  cache: "served from cache",
 };
 
 // A government source URL, rendered as a new-tab link to the law online.
@@ -291,7 +292,7 @@ function ScoreBreakdown({ score }: { score: NonNullable<PipelineResult["pillar_s
                 {s.rdtii_number ? <span className="muted"> · {s.rdtii_number}</span> : null}
               </td>
               <td>
-                <span className={`score-chip s${String(s.score).replace(".", "")}`}>{s.score.toFixed(1)}</span>
+                <span className={`score-chip s${s.score.toFixed(1).replace(".", "")}`}>{s.score.toFixed(1)}</span>
               </td>
               <td>{s.weight != null ? s.weight.toFixed(2) : "—"}</td>
               <td>{COV_LABEL[s.coverage] ?? s.coverage}</td>

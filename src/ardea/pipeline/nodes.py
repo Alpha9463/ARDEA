@@ -154,7 +154,12 @@ def _verify_and_route(
     sector = str(getattr(prov, "sector", "") or "")
     # Relevance is the in-RDTII-scope signal, kept separate from extraction
     # confidence; the gate enforces the government-data carve-out as a backstop.
-    scope = assess_relevance(spec, excerpt, float(getattr(prov, "relevance", 0.0)))
+    # Pass None when the model emitted no relevance so an explicit 0.0 ("out of
+    # scope") is NOT conflated with a silent field (which assumes in-scope).
+    raw_relevance = getattr(prov, "relevance", None)
+    scope = assess_relevance(
+        spec, excerpt, float(raw_relevance) if raw_relevance is not None else None
+    )
 
     outcome = verify_excerpt(excerpt, document.text)
     mapping = ProvisionMapping(

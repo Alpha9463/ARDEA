@@ -89,8 +89,12 @@ class KnownProvisionIndex:
             return []
         out: list[str] = []
         for law_norm, url in self._law_urls.get(country.strip().upper(), []):
-            if (
-                ln == law_norm or (len(ln) >= 8 and (ln in law_norm or law_norm in ln))
-            ) and url not in out:
+            # Anchored prefix match (not bare substring) so "...Act" vs "...Act 2012"
+            # still matches but two distinct laws never cross-attach URLs.
+            matches = ln == law_norm or (
+                len(min(ln, law_norm, key=len)) >= 8
+                and (ln.startswith(law_norm) or law_norm.startswith(ln))
+            )
+            if matches and url not in out:
                 out.append(url)
         return out

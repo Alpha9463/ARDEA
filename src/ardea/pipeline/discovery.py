@@ -69,6 +69,7 @@ def text_endpoints(url: str) -> list[str]:
     if (
         parsed.netloc.endswith("sso.agc.gov.sg")
         and parsed.path.startswith(("/Act/", "/SL/"))
+        and not parsed.path.lower().endswith(".pdf")  # a .pdf seed is already the PDF
         and "viewtype" not in parsed.query.lower()
     ):
         return [f"{parsed.scheme}://{parsed.netloc}{parsed.path}?ViewType=Pdf"]

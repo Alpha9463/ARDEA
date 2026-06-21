@@ -72,7 +72,9 @@ class LlmProvision(BaseModel):
     coverage: str = "unknown"
     sector: str = ""
     data_type: str = "unknown"
-    relevance: float = Field(default=0.0, ge=0.0, le=1.0)
+    # None = the model did not emit a relevance (assume in-scope-but-uncertain
+    # downstream); an explicit value — including 0.0 for "out of scope" — is honoured.
+    relevance: float | None = Field(default=None, ge=0.0, le=1.0)
 
 
 class LlmMappingResponse(BaseModel):

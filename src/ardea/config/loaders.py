@@ -85,7 +85,10 @@ def _load_round1_known_laws(country: str) -> list[dict[str, str]]:
     out: list[dict[str, str]] = []
     for path in sorted(db_dir.glob("*Legal Inventory*.csv")):
         try:
-            with path.open(newline="", encoding="utf-8") as fh:
+            # utf-8-sig: an Excel "CSV UTF-8" re-export prepends a BOM that would
+            # otherwise rename the first column to "﻿country" and silently
+            # disable all Round-1 URL reuse.
+            with path.open(newline="", encoding="utf-8-sig") as fh:
                 for row in csv.DictReader(fh):
                     if _row_country_code(row.get("country", "")) != code:
                         continue

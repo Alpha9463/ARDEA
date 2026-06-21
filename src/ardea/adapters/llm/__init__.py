@@ -149,26 +149,29 @@ class CachingLlm:
     def model_id(self) -> str:
         return self._inner.model_id
 
-    def _path(self, system: str, prompt: str) -> Path:
+    def _path(self, system: str, prompt: str, schema: type[BaseModel]) -> Path:
+        # Include the response schema: the same prompt under a different schema is a
+        # different request, so it must not reuse a cached response.
+        schema_repr = json.dumps(schema.model_json_schema(), sort_keys=True)
         digest = hashlib.sha256(
-            f"{self._inner.model_id}\x00{system}\x00{prompt}".encode()
+            f"{self._inner.model_id}\x00{system}\x00{prompt}\x00{schema_repr}".encode()
         ).hexdigest()
         return self._dir / f"{digest[:32]}.json"
 
     def structured_generate(
         self, *, system: str, prompt: str, schema: type[BaseModel]
     ) -> tuple[dict[str, object], LlmUsage]:
-        path = self._path(system, prompt)
+        path = self._path(system, prompt, schema)
         if path.is_file():
             try:
                 blob = json.loads(path.read_text(encoding="utf-8"))
-                fresh = (
+                fresh = isinstance(blob, dict) and (
                     self._ttl <= 0 or self._clock() - float(blob.get("cached_at", 0)) <= self._ttl
                 )
                 if fresh:
                     # Cache hit: no model call, so no tokens/quota are consumed.
                     return cast("dict[str, object]", blob["payload"]), LlmUsage(model=self.model_id)
-            except (OSError, json.JSONDecodeError, KeyError):
+            except (OSError, json.JSONDecodeError, KeyError, ValueError, TypeError, AttributeError):
                 pass
         payload, usage = self._inner.structured_generate(
             system=system, prompt=prompt, schema=schema

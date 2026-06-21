@@ -46,15 +46,19 @@ def has_government_carveout(spec: IndicatorSpec) -> bool:
 
 
 def assess_relevance(
-    spec: IndicatorSpec, excerpt: str, model_relevance: float = 0.0
+    spec: IndicatorSpec, excerpt: str, model_relevance: float | None = None
 ) -> ScopeVerdict:
-    """Combine the model's relevance with the indicator's deterministic scope rules."""
+    """Combine the model's relevance with the indicator's deterministic scope rules.
+
+    ``model_relevance`` is None when the model emitted no relevance (we then assume
+    in-scope-but-uncertain). An explicit value is honoured as-is — crucially an
+    explicit 0.0 means "out of scope" and must NOT be rebound to the default."""
     if has_government_carveout(spec) and _GOV_DATA_RE.search(excerpt or ""):
         rel = min(model_relevance, 0.2) if model_relevance else 0.2
         return ScopeVerdict(
             relevance=round(rel, 2), in_scope=False, reason="out_of_scope:government_data"
         )
-    rel = model_relevance if model_relevance > 0 else DEFAULT_RELEVANCE
-    return ScopeVerdict(
-        relevance=round(rel, 2), in_scope=rel >= IN_SCOPE_THRESHOLD, reason="in_scope"
-    )
+    rel = model_relevance if model_relevance is not None else DEFAULT_RELEVANCE
+    in_scope = rel >= IN_SCOPE_THRESHOLD
+    reason = "in_scope" if in_scope else "out_of_scope:low_relevance"
+    return ScopeVerdict(relevance=round(rel, 2), in_scope=in_scope, reason=reason)

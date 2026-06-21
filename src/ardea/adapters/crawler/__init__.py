@@ -91,14 +91,17 @@ class FallbackCrawler:
         self._fallback_urls = fallback_urls
 
     def fetch(self, url: str) -> RawContent:
-        try:
-            return self._primary.fetch(url)
-        except Exception:
-            if url in self._fallback_urls:
-                # Mark the provenance so the demo can show the live fetch failed and
-                # we served the bundled scanned copy (the OCR-in-live-mode story).
-                return replace(self._fallback.fetch(url), served_via="bundled_fallback")
-            raise
+        # Allowlisted scanned-demo URLs are synthetic (no live equivalent — the real
+        # portal soft-404s with a 200 HTML body that is not a PDF), so serve the
+        # bundled scanned copy directly: that guarantees OCR-in-live runs. The
+        # provenance marks it so the demo shows it came from the bundle.
+        if url in self._fallback_urls:
+            return replace(self._fallback.fetch(url), served_via="bundled_fallback")
+        return self._primary.fetch(url)
+
+    def close(self) -> None:
+        for crawler in (self._primary, self._fallback):
+            getattr(crawler, "close", lambda: None)()
 
 
 class CachingCrawler:
@@ -134,18 +137,22 @@ class CachingCrawler:
             return None
         try:
             blob = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
-            return None
-        if self._ttl > 0 and self._clock() - float(blob.get("cached_at", 0)) > self._ttl:
-            return None  # stale
-        return RawContent(
-            url=blob["url"],
-            content_type=blob["content_type"],
-            data=base64.b64decode(blob["data"]) if blob.get("data") else b"",
-            text=blob.get("text"),
-            source_path=blob.get("source_path"),
-            served_via="cache",
-        )
+            if self._ttl > 0 and self._clock() - float(blob.get("cached_at", 0)) > self._ttl:
+                return None  # stale
+            return RawContent(
+                url=blob["url"],
+                content_type=blob["content_type"],
+                data=base64.b64decode(blob["data"]) if blob.get("data") else b"",
+                text=blob.get("text"),
+                source_path=blob.get("source_path"),
+                # A re-serve reads as "cache" (the speed story), but the meaningful
+                # bundled-scan-fallback provenance is preserved across re-runs.
+                served_via="bundled_fallback"
+                if blob.get("served_via") == "bundled_fallback"
+                else "cache",
+            )
+        except (OSError, json.JSONDecodeError, KeyError, ValueError, AttributeError, TypeError):
+            return None  # malformed / legacy / cross-version cache entry -> re-fetch
 
     def _write(self, raw: RawContent) -> None:
         self._dir.mkdir(parents=True, exist_ok=True)
@@ -171,6 +178,9 @@ class CachingCrawler:
         with contextlib.suppress(OSError):  # a cache write failure must not break the crawl
             self._write(raw)
         return raw
+
+    def close(self) -> None:
+        getattr(self._inner, "close", lambda: None)()
 
 
 class PlaywrightCrawler:
@@ -293,8 +303,14 @@ class PlaywrightCrawler:
         with httpx.Client(timeout=30.0, follow_redirects=True, headers=headers) as client:
             resp = client.get(url)
             resp.raise_for_status()
+            content = resp.content
+            # Guard against soft-404s: a portal that returns 200 with an HTML
+            # "page not found" body for a .pdf URL must not be treated as a PDF.
+            ctype = resp.headers.get("content-type", "").lower()
+            if "pdf" not in ctype and not content[:5].startswith(b"%PDF"):
+                raise ValueError(f"expected a PDF at {url}, got {ctype or 'unknown'} (soft-404?)")
             return RawContent(
-                url=url, content_type="application/pdf", data=resp.content, served_via="http"
+                url=url, content_type="application/pdf", data=content, served_via="http"
             )
 
     def _fetch_http(self, url: str) -> RawContent:

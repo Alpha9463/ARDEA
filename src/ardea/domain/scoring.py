@@ -44,15 +44,22 @@ class CoverageSignal:
 
 
 def signal_from_evidence(evidence: list[Evidence]) -> CoverageSignal:
-    """Fuse the mapper's structured signals with a lexical fallback."""
+    """Fuse the mapper's structured signals with a lexical fallback.
+
+    The structured ``coverage``/``data_type`` the mapper emits take precedence; the
+    lexical regex is consulted ONLY when the structured signal is UNKNOWN, so a
+    SECTORAL / NON_PERSONAL classification is never overridden by an incidental
+    phrase match (which would wrongly inflate a graded indicator's score)."""
     blob = "\n".join(e.text for e in evidence)
-    is_horizontal = any(e.coverage is Coverage.HORIZONTAL for e in evidence) or bool(
-        _HORIZONTAL.search(blob)
-    )
+    structured_h = any(e.coverage is Coverage.HORIZONTAL for e in evidence)
     is_sectoral = any(e.coverage is Coverage.SECTORAL for e in evidence)
-    mentions_personal = any(e.data_type is DataType.PERSONAL for e in evidence) or bool(
-        _PERSONAL.search(blob)
-    )
+    coverage_known = structured_h or is_sectoral
+    is_horizontal = structured_h or (not coverage_known and bool(_HORIZONTAL.search(blob)))
+
+    personal_known = any(e.data_type is DataType.PERSONAL for e in evidence)
+    nonpersonal_known = any(e.data_type is DataType.NON_PERSONAL for e in evidence)
+    data_known = personal_known or nonpersonal_known
+    mentions_personal = personal_known or (not data_known and bool(_PERSONAL.search(blob)))
     return CoverageSignal(
         has_evidence=bool(evidence),
         mentions_personal_data=mentions_personal,
