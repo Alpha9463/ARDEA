@@ -49,6 +49,23 @@ def test_scanned_document_routes_to_ocr_and_is_clean() -> None:
     assert any(c.article_ref.startswith("Section") for c in chunks)
 
 
+def test_scanned_cer_is_true_edit_distance_vs_ground_truth() -> None:
+    """The surfaced CER is a TRUE character-error-rate (edit distance vs the registered
+    transcript), not the heuristic proxy — verified by reproducing it independently."""
+    _require_ocr_extra()
+    from ardea.adapters.ocr import compute_cer, ocr_reference
+
+    container = build_container(get_settings())
+    raw = container.crawler.fetch(_SCANNED_URL)
+    doc = container.extractor.extract(raw, "SG")
+
+    reference = ocr_reference(raw.source_path)
+    assert reference is not None, "the SG demo scan must have a registered ground-truth transcript"
+    ocr_text, _proxy = container.extractor._ocr.ocr(raw.data)  # same engine the extractor used
+    assert doc.ocr_cer == compute_cer(ocr_text, reference)  # exact true CER, not the proxy
+    assert doc.ocr_cer is not None and doc.ocr_cer < 0.05  # clean scan stays out of the gate
+
+
 def test_scanned_pdf_flows_through_ocr_to_verbatim_citation() -> None:
     _require_ocr_extra()
     container = build_container(get_settings())

@@ -9,8 +9,8 @@ genuine downloadable print copy, and the verbatim verifier still passes because
 the OCR'd text matches the cited snippet.
 
 Run: ``python scripts/make_scanned_fixtures.py`` (writes into data/fixtures/).
-Idempotent — safe to re-run. SG already ships a hand-made scan; this generates
-the AU and MY twins (and can regenerate SG with --all).
+Idempotent — safe to re-run. This generates the AU and MY twins; SG ships a
+hand-made scan that this script does not regenerate.
 """
 
 from __future__ import annotations
@@ -36,6 +36,11 @@ _FONT_CANDIDATES = (
 
 # Each entry: real statute text (faithful to the bundled HTML twin), with each
 # provision on its own line so the section chunker segments it post-OCR.
+#
+# These strings are ALSO the ground-truth transcript for the true OCR CER metric:
+# data/fixtures/ocr_ground_truth.json must stay in sync (title + subtitle + body),
+# enforced by tests/unit/test_ocr.py::test_ground_truth_matches_fixture_generator.
+# If you edit a DOCS entry, regenerate the scan AND update that JSON.
 DOCS: dict[str, dict[str, str]] = {
     "au_my_health_records_scanned.pdf": {
         "title": "MY HEALTH RECORDS ACT 2012",

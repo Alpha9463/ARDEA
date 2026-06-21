@@ -15,6 +15,7 @@ import re
 import uuid
 
 from ardea.adapters.extract.chunker import ArticleBoundaryChunker
+from ardea.adapters.ocr import compute_cer, ocr_reference
 from ardea.domain.models import Binding, Chunk, Document, DocumentType
 from ardea.ports import OcrPort, RawContent
 
@@ -101,7 +102,7 @@ class RoutingExtractor:
             html = raw.text if raw.text is not None else raw.data.decode("utf-8", "replace")
             return self._html_to_text(html), None, None, DocumentType.HTML
         if doc_type is DocumentType.PDF_NATIVE:
-            return self._pdf_to_text(raw.data)
+            return self._pdf_to_text(raw)
         if doc_type is DocumentType.DOCX:
             return self._docx_to_text(raw.data), None, None, DocumentType.DOCX
         decoded = raw.text if raw.text is not None else raw.data.decode("utf-8", "replace")
@@ -125,9 +126,10 @@ class RoutingExtractor:
         text = re.sub(r"[ \t]+", " ", text)
         return text
 
-    def _pdf_to_text(self, data: bytes) -> tuple[str, int | None, float | None, DocumentType]:
+    def _pdf_to_text(self, raw: RawContent) -> tuple[str, int | None, float | None, DocumentType]:
         import fitz  # lazy (extra: extract) — PyMuPDF
 
+        data = raw.data
         doc = fitz.open(stream=data, filetype="pdf")
         pages = [page.get_text("text") for page in doc]
         text = "\n".join(pages)
@@ -136,6 +138,12 @@ class RoutingExtractor:
         # Heuristic: an (almost) empty text layer means a scanned/image PDF -> OCR.
         if len(text.strip()) < 40 * max(page_count, 1) and self._ocr is not None:
             ocr_text, cer = self._ocr.ocr(data)
+            # Promote the proxy CER to a TRUE character-error-rate (edit distance vs a
+            # known transcript) when ground truth is registered for this scan; the
+            # proxy stands in for live scans that have no transcript.
+            reference = ocr_reference(raw.source_path or raw.url)
+            if reference is not None:
+                cer = compute_cer(ocr_text, reference)
             return ocr_text, page_count, cer, DocumentType.PDF_SCANNED
         return text, page_count, None, DocumentType.PDF_NATIVE
 
