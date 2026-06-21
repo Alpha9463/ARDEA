@@ -84,19 +84,21 @@ def _build_embedder(settings: Settings, models_cfg: dict[str, Any]) -> Embedding
     return HashEmbedding(dim=int(profile.get("dim", 256)))
 
 
-def _build_llm(settings: Settings, models_cfg: dict[str, Any]) -> LlmPort:
-    profiles = models_cfg.get("llm", {}).get("profiles", {})
-    profile = profiles.get(settings.llm, {})
+def _llm_from_profile(
+    name: str, profiles: dict[str, Any], settings: Settings, *, model_override: str | None
+) -> LlmPort:
+    """Build a single LLM adapter from one profile (no fallback wrapping)."""
+    profile = profiles.get(name, {})
     adapter = profile.get("adapter", "stub")
 
-    if adapter == "stub" or settings.llm == "stub":
+    if adapter == "stub" or name == "stub":
         return StubLlm()
 
     if adapter == "anthropic_sdk":
         from ardea.adapters.llm.anthropic_sdk import AnthropicLlm
 
         return AnthropicLlm(
-            model=settings.llm_model or profile.get("model", "claude-haiku-4-5-20251001"),
+            model=model_override or profile.get("model", "claude-haiku-4-5-20251001"),
             api_key=settings.anthropic_api_key,
             base_url=settings.anthropic_base_url or profile.get("base_url"),
             max_tokens=int(profile.get("max_tokens", 2048)),
@@ -107,16 +109,47 @@ def _build_llm(settings: Settings, models_cfg: dict[str, Any]) -> LlmPort:
         from ardea.adapters.llm.gemini import GeminiLlm
 
         return GeminiLlm(
-            model=settings.llm_model or profile.get("model", "gemini-2.5-flash"),
+            model=model_override or profile.get("model", "gemini-2.5-flash"),
             api_key=settings.google_api_key,
             max_tokens=int(profile.get("max_tokens", 2048)),
             temperature=float(profile.get("temperature", 0.0)),
         )
 
+    # One adapter for every OpenAI-/chat/completions-compatible server: the `ollama`
+    # profile (self-hosted open weights) and the `openai_compatible` profile (vLLM,
+    # OpenAI). This is the rubric's switchable open-source fallback.
+    if adapter in ("ollama", "openai_compatible"):
+        from ardea.adapters.llm.openai_compatible import OpenAiCompatibleLlm
+
+        return OpenAiCompatibleLlm(
+            model=model_override or profile.get("model", "qwen2.5:7b-instruct"),
+            base_url=profile.get("base_url", "http://localhost:11434/v1"),
+            api_key=settings.openai_api_key,
+            max_tokens=int(profile.get("max_tokens", 2048)),
+            temperature=float(profile.get("temperature", 0.0)),
+        )
+
     raise NotImplementedError(
-        f"LLM adapter {adapter!r} (profile {settings.llm!r}) is not wired yet. "
-        "Use 'stub', 'deepseek', 'anthropic', or 'gemini'."
+        f"LLM adapter {adapter!r} (profile {name!r}) is not wired yet. "
+        "Use 'stub', 'deepseek', 'anthropic', 'gemini', 'ollama', or 'vllm'."
     )
+
+
+def _build_llm(settings: Settings, models_cfg: dict[str, Any]) -> LlmPort:
+    profiles = models_cfg.get("llm", {}).get("profiles", {})
+    # The model override (ARDEA_LLM_MODEL) applies to the PRIMARY only.
+    primary = _llm_from_profile(settings.llm, profiles, settings, model_override=settings.llm_model)
+
+    fb = settings.llm_fallback
+    if settings.llm != "stub" and fb and fb != settings.llm and fb in profiles:
+        # Wrap the commercial primary with a self-hosted open-weights fallback so a
+        # provider error (rate limit / outage) transparently re-routes — no single
+        # cloud dependency. The fallback profile uses its own configured model.
+        from ardea.adapters.llm import FallbackLlm
+
+        fallback = _llm_from_profile(fb, profiles, settings, model_override=None)
+        return FallbackLlm(primary, fallback)
+    return primary
 
 
 def _build_search(settings: Settings, authorities: dict[str, Any]) -> SearchPort:

@@ -57,6 +57,16 @@ class Settings(BaseSettings):
 
     # --- LLM (Anthropic SDK; DeepSeek-compatible) ---
     llm_model: str | None = Field(default=None, validation_alias=AliasChoices("ARDEA_LLM_MODEL"))
+    # Open-weights fallback profile (e.g. "ollama"): when set, the primary LLM is
+    # wrapped so a provider error (rate limit, outage) transparently re-routes to a
+    # self-hosted model — no single cloud dependency. Empty = no fallback.
+    llm_fallback: str | None = Field(
+        default=None, validation_alias=AliasChoices("ARDEA_LLM_FALLBACK")
+    )
+    # Bearer token for an OpenAI-compatible endpoint (vLLM/OpenAI). Ollama needs none.
+    openai_api_key: str | None = Field(
+        default=None, validation_alias=AliasChoices("OPENAI_API_KEY")
+    )
     anthropic_base_url: str | None = Field(
         default=None, validation_alias=AliasChoices("ANTHROPIC_BASE_URL")
     )
