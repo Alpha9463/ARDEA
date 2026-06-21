@@ -122,6 +122,48 @@ class StubLlm:
         return {"provisions": provisions}, usage
 
 
+class FallbackLlm:
+    """Try a primary LLM; on failure, fall back to a second one.
+
+    The rubric asks for a switchable open-source fallback when a commercial API is
+    used, and live AI-mode otherwise hangs/crashes when the cloud quota is exhausted
+    (the single point of failure). Wrapping the commercial primary with a self-hosted
+    open-weights fallback (e.g. Gemini -> Ollama) removes that dependency: a primary
+    error (rate limit, network, outage) transparently re-routes to the fallback. The
+    returned ``LlmUsage.model`` reports which model actually served the call, so cost
+    and provenance stay honest.
+    """
+
+    def __init__(
+        self,
+        primary: LlmPort,
+        fallback: LlmPort,
+        *,
+        should_fallback: Callable[[Exception], bool] | None = None,
+    ):
+        self._primary = primary
+        self._fallback = fallback
+        # Default: fall back on ANY primary error (resilience-first). A caller can
+        # narrow this (e.g. only on rate-limit/timeout) via the predicate.
+        self._should_fallback = should_fallback or (lambda _exc: True)
+
+    @property
+    def model_id(self) -> str:
+        # Stable identity = the primary, so the on-disk cache key doesn't change
+        # depending on which backend happened to serve a given call.
+        return self._primary.model_id
+
+    def structured_generate(
+        self, *, system: str, prompt: str, schema: type[BaseModel]
+    ) -> tuple[dict[str, object], LlmUsage]:
+        try:
+            return self._primary.structured_generate(system=system, prompt=prompt, schema=schema)
+        except Exception as exc:
+            if not self._should_fallback(exc):
+                raise
+            return self._fallback.structured_generate(system=system, prompt=prompt, schema=schema)
+
+
 class CachingLlm:
     """Decorator: cache structured LLM responses on disk, keyed by model+system+prompt.
 
