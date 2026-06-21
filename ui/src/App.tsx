@@ -342,6 +342,40 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+// OCR character-error-rate as a colour-coded quality gate: green (clean) below 2%,
+// amber (fair) below the 5% review gate, red (review) at/above it — so a judge sees
+// scan quality at a glance, and why a dirty scan was flagged for human review.
+function CerBadge({ cer }: { cer: number }) {
+  const tier = cer >= 0.05 ? "review" : cer >= 0.02 ? "fair" : "clean";
+  const note =
+    tier === "review"
+      ? "above the 5% gate → flagged for human review"
+      : tier === "fair"
+        ? "below the 5% review gate"
+        : "clean scan";
+  return (
+    <span
+      className={`cer-badge ${tier}`}
+      title={`OCR character error rate: ${note} (lower is better)`}
+    >
+      OCR CER {(cer * 100).toFixed(2)}%
+    </span>
+  );
+}
+
+// CostEstimate.model_version is "<model>+ocr:<engine>+tax:<profile>"; split it into
+// readable provenance so the demo shows which model + OCR engine actually ran.
+function modelProvenance(modelVersion: string): { model: string; detail: string } {
+  const parts = modelVersion.split("+");
+  const model = parts[0] || "stub";
+  const ocr = parts.find((p) => p.startsWith("ocr:"))?.slice(4);
+  const tax = parts.find((p) => p.startsWith("tax:"))?.slice(4);
+  const detail = [`served via ${model}`, ocr && `OCR ${ocr}`, tax && `taxonomy ${tax}`]
+    .filter(Boolean)
+    .join(" · ");
+  return { model, detail };
+}
+
 // Everything the backend knows about one provision — the full OutputRow, including
 // the technical-judge metadata that the CSV can't hold.
 function RowDetail({ r, onAudit }: { r: OutputRow; onAudit: () => void }) {
@@ -383,8 +417,8 @@ function RowDetail({ r, onAudit }: { r: OutputRow; onAudit: () => void }) {
           </span>
         </Field>
         {r.ocr_quality_cer != null && (
-          <Field label="OCR quality (CER)">
-            {(r.ocr_quality_cer * 100).toFixed(2)}%
+          <Field label="OCR quality">
+            <CerBadge cer={r.ocr_quality_cer} />
             {r.source_pdf_path ? ` · ${r.source_pdf_path.split("/").pop()}` : ""}
           </Field>
         )}
@@ -789,9 +823,9 @@ export function App() {
                 <b>{result.cost.seconds.toFixed(1)}s</b>
                 <span>processing time</span>
               </div>
-              <div className="stat">
+              <div className="stat" title={modelProvenance(result.cost.model_version).detail}>
                 <b>${result.cost.usd.toFixed(4)}</b>
-                <span>cost · {result.cost.model_version.split("+")[0]}</span>
+                <span>cost · {modelProvenance(result.cost.model_version).model}</span>
               </div>
             </div>
           )}
@@ -872,14 +906,14 @@ export function App() {
                   <li className="doc" key={i}>
                     <span className={`pill doc-type ${d.doc_type}`}>{DOC_TYPE_LABEL[d.doc_type] ?? d.doc_type}</span>
                     <SourceLink url={d.source_url}>{d.title}</SourceLink>
-                    <span className="doc-meta">
-                      {d.doc_type === "pdf_scanned" && d.ocr_cer != null
-                        ? `OCR · CER ${(d.ocr_cer * 100).toFixed(2)}%`
-                        : null}
-                      {d.page_count != null && d.doc_type !== "html"
-                        ? ` · ${d.page_count} page${d.page_count === 1 ? "" : "s"}`
-                        : null}
-                    </span>
+                    {d.page_count != null && d.doc_type !== "html" && (
+                      <span className="doc-meta">
+                        {d.page_count} page{d.page_count === 1 ? "" : "s"}
+                      </span>
+                    )}
+                    {d.doc_type === "pdf_scanned" && d.ocr_cer != null && (
+                      <CerBadge cer={d.ocr_cer} />
+                    )}
                     {d.served_via && (
                       <span
                         className={`pill served ${d.served_via === "bundled_fallback" ? "warn" : ""}`}
