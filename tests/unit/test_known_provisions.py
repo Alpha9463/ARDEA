@@ -9,7 +9,31 @@ from __future__ import annotations
 import pytest
 
 from ardea.config import load_known_provisions
+from ardea.domain.discovery import KnownProvisionIndex
 from ardea.domain.models import DiscoveryTag
+
+
+def test_url_reuse_is_law_level_and_does_not_change_tagging() -> None:
+    """The Round 1 inventory supplies official URLs for reuse, but NEVER promotes a
+    new article of a surveyed law to KNOWN (tagging stays article-level)."""
+    idx = KnownProvisionIndex(
+        entries=[{"country": "SG", "law": "Personal Data Protection Act 2012", "article": "26"}],
+        known_laws=[
+            {
+                "country": "SG",
+                "law": "Personal Data Protection Act 2012",
+                "url": "https://sso.agc.gov.sg/Act/PDPA2012",
+            }
+        ],
+    )
+    # URL reuse matches the law tolerantly...
+    assert idx.urls_for("SG", "Personal Data Protection Act 2012") == [
+        "https://sso.agc.gov.sg/Act/PDPA2012"
+    ]
+    # ...but a NON-surveyed article of that same known law is still NEW.
+    assert idx.classify("SG", "Personal Data Protection Act 2012", "Section 13") is DiscoveryTag.NEW
+    # ...and an unknown law has no reusable URL.
+    assert idx.urls_for("SG", "Some Other Act 1999") == []
 
 
 def test_sg_registry_is_populated() -> None:

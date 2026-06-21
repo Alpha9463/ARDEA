@@ -10,14 +10,18 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
+import time
+from collections.abc import Callable
+from pathlib import Path
 from typing import cast
 
 from pydantic import BaseModel
 
 from ardea.llm_contract import CAND_CLOSE, CAND_OPEN, CHUNK_CLOSE, CHUNK_OPEN
-from ardea.ports import LlmUsage
+from ardea.ports import LlmPort, LlmUsage
 
 _SENT_SPLIT = re.compile(r"(?<=[.;])\s+|\n+")
 
@@ -31,19 +35,40 @@ def _between(text: str, open_tag: str, close_tag: str) -> str:
 
 
 def _excerpt_around(chunk: str, keyword: str) -> str | None:
-    """Return a real-substring excerpt of ``chunk`` containing ``keyword``."""
-    idx = chunk.lower().find(keyword.lower())
-    if idx == -1:
+    """Return a real-substring excerpt of ``chunk`` containing ``keyword``.
+
+    The keyword is matched whitespace-flexibly (each space -> ``\\s+``) so an OCR'd
+    scan that wraps a provision mid-keyword still resolves; the returned excerpt is
+    sliced straight from ``chunk``, so it stays a verbatim substring of the source.
+    """
+    pattern = r"\s+".join(re.escape(tok) for tok in keyword.split())
+    m = re.search(pattern, chunk, re.I)
+    if m is None:
         return None
+    idx, end = m.start(), m.end()
     # Expand to the enclosing sentence; widen to a window if too short.
     left = max(chunk.rfind(".", 0, idx), chunk.rfind("\n", 0, idx)) + 1
-    right_dot = chunk.find(".", idx + len(keyword))
-    right = right_dot + 1 if right_dot != -1 else min(len(chunk), idx + 200)
+    right_dot = chunk.find(".", end)
+    right = right_dot + 1 if right_dot != -1 else min(len(chunk), end + 160)
     excerpt = chunk[left:right].strip()
     if len(excerpt) < 24:
-        right = min(len(chunk), idx + 160)
+        right = min(len(chunk), end + 140)
         excerpt = chunk[max(0, idx - 20) : right].strip()
     return excerpt or None
+
+
+_PERSONAL_RE = re.compile(r"\bpersonal data\b|\bdata subject\b|\bpersonal information\b", re.I)
+_HORIZONTAL_RE = re.compile(
+    r"\bany organisation\b|\bany organization\b|\bany person\b|\bacross sectors\b|\bhorizontal\b",
+    re.I,
+)
+
+
+def _classify_scope(chunk: str) -> tuple[str, str]:
+    """Deterministic (coverage, data_type) signal from a chunk, for the stub."""
+    coverage = "horizontal" if _HORIZONTAL_RE.search(chunk) else "unknown"
+    data_type = "personal" if _PERSONAL_RE.search(chunk) else "unknown"
+    return coverage, data_type
 
 
 class StubLlm:
@@ -70,6 +95,7 @@ class StubLlm:
                 excerpt = _excerpt_around(chunk, kw)
                 if excerpt is None:
                     continue
+                cov, dtype = _classify_scope(chunk)
                 provisions.append(
                     {
                         "indicator_code": code,
@@ -81,6 +107,12 @@ class StubLlm:
                         "conflict_detected": False,
                         "reasoning_trace": f"Matched candidate keyword '{kw}'.",
                         "confidence": round(min(0.95, 0.6 + 0.02 * len(kw.split())), 2),
+                        # Deterministic RDTII scoping signals so the offline path
+                        # exercises coverage/data_type/relevance like a live mapper.
+                        "coverage": cov,
+                        "sector": "",
+                        "data_type": dtype,
+                        "relevance": round(min(0.95, 0.6 + 0.02 * len(kw.split())), 2),
                     }
                 )
                 break  # at most one provision per candidate per chunk
@@ -88,3 +120,69 @@ class StubLlm:
             input_tokens=len(prompt) // 4, output_tokens=40 * len(provisions), model=self.model_name
         )
         return {"provisions": provisions}, usage
+
+
+class CachingLlm:
+    """Decorator: cache structured LLM responses on disk, keyed by model+system+prompt.
+
+    Mapping calls the model once per chunk; a free-tier key (e.g. Gemini's
+    20 req/min) makes a first run slow as it rate-limits. This wrapper persists each
+    response so a RE-RUN of the same economy is instant and spends ZERO tokens/quota
+    — the mapping of a fixed statute is deterministic, so the cache is safe. A cache
+    hit reports zero usage so the cost/quota readout stays honest. Pure disk I/O.
+    """
+
+    def __init__(
+        self,
+        inner: LlmPort,
+        cache_dir: Path,
+        ttl_s: float = 604800.0,  # 7 days — statute mappings are stable
+        *,
+        clock: Callable[[], float] = time.time,
+    ):
+        self._inner = inner
+        self._dir = Path(cache_dir)
+        self._ttl = ttl_s
+        self._clock = clock
+
+    @property
+    def model_id(self) -> str:
+        return self._inner.model_id
+
+    def _path(self, system: str, prompt: str, schema: type[BaseModel]) -> Path:
+        # Include the response schema: the same prompt under a different schema is a
+        # different request, so it must not reuse a cached response.
+        schema_repr = json.dumps(schema.model_json_schema(), sort_keys=True)
+        digest = hashlib.sha256(
+            f"{self._inner.model_id}\x00{system}\x00{prompt}\x00{schema_repr}".encode()
+        ).hexdigest()
+        return self._dir / f"{digest[:32]}.json"
+
+    def structured_generate(
+        self, *, system: str, prompt: str, schema: type[BaseModel]
+    ) -> tuple[dict[str, object], LlmUsage]:
+        path = self._path(system, prompt, schema)
+        if path.is_file():
+            try:
+                blob = json.loads(path.read_text(encoding="utf-8"))
+                fresh = isinstance(blob, dict) and (
+                    self._ttl <= 0 or self._clock() - float(blob.get("cached_at", 0)) <= self._ttl
+                )
+                if fresh:
+                    # Cache hit: no model call, so no tokens/quota are consumed.
+                    return cast("dict[str, object]", blob["payload"]), LlmUsage(model=self.model_id)
+            except (OSError, json.JSONDecodeError, KeyError, ValueError, TypeError, AttributeError):
+                pass
+        payload, usage = self._inner.structured_generate(
+            system=system, prompt=prompt, schema=schema
+        )
+        try:
+            self._dir.mkdir(parents=True, exist_ok=True)
+            tmp = path.with_suffix(".tmp")
+            tmp.write_text(
+                json.dumps({"payload": payload, "cached_at": self._clock()}), encoding="utf-8"
+            )
+            tmp.replace(path)  # atomic
+        except OSError:
+            pass  # a cache write failure must never break a run
+        return payload, usage

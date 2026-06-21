@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
-from ardea.domain.models import OUTPUT_COLUMNS, DiscoveryTag, OutputRow
+from ardea.domain.models import OUTPUT_COLUMNS, Coverage, DiscoveryTag, OutputRow
+
+
+def _col(name: str) -> int:
+    return OUTPUT_COLUMNS.index(name)
 
 
 def test_column_count_and_order() -> None:
@@ -11,7 +15,9 @@ def test_column_count_and_order() -> None:
         law_name="Personal Data Protection Act 2012",
         law_number="Act 26 of 2012",
         last_amended="2025",
+        pillar=6,
         indicator_id="P6-I1",
+        coverage=Coverage.HORIZONTAL,
         article_section="Section 26",
         discovery_tag=DiscoveryTag.NEW,
         location_reference="page 14",
@@ -19,16 +25,24 @@ def test_column_count_and_order() -> None:
         mapping_rationale="S.26 prohibits cross-border transfer as the default.",
         source_url="https://sso.agc.gov.sg/Act/PDPA2012",
         confidence=0.93,
+        relevance=0.88,
+        rdtii_score=1.0,
+        flag_for_review=True,
         notes="",
     )
     ordered = row.as_ordered()
-    assert len(ordered) == len(OUTPUT_COLUMNS) == 13
-    assert ordered[4] == "P6-I1"
-    assert ordered[6] == "NEW"
-    assert ordered[11] == "0.93"
+    assert len(ordered) == len(OUTPUT_COLUMNS) == 19
+    assert ordered[_col("Pillar")] == "6"
+    assert ordered[_col("Indicator ID")] == "P6-I1"
+    assert ordered[_col("Coverage")] == "horizontal"
+    assert ordered[_col("Discovery Tag")] == "NEW"
+    assert ordered[_col("Confidence")] == "0.93"
+    assert ordered[_col("Relevance")] == "0.88"
+    assert ordered[_col("RDTII Score")] == "1.00"
+    assert ordered[_col("Flag for Review")] == "Yes"
 
 
-def test_blank_confidence_renders_empty() -> None:
+def test_blank_confidence_and_flag_default() -> None:
     row = OutputRow(
         economy="SG",
         law_name="X",
@@ -39,4 +53,28 @@ def test_blank_confidence_renders_empty() -> None:
         source_url="https://example.gov.sg",
         confidence=None,
     )
-    assert row.as_ordered()[11] == ""
+    ordered = row.as_ordered()
+    assert ordered[_col("Confidence")] == ""
+    assert ordered[_col("Relevance")] == ""
+    assert ordered[_col("RDTII Score")] == ""
+    assert ordered[_col("Flag for Review")] == "No"
+
+
+def test_multi_law_and_url_render_joined() -> None:
+    row = OutputRow(
+        economy="SG",
+        law_name="PDPA 2012",
+        indicator_id="P6-I4",
+        article_section="Section 26",
+        discovery_tag=DiscoveryTag.KNOWN,
+        verbatim_snippet="transfer of personal data outside Singapore",
+        source_url="https://sso.agc.gov.sg/Act/PDPA2012",
+        source_urls=[
+            "https://sso.agc.gov.sg/Act/PDPA2012",
+            "https://sso.agc.gov.sg/SL/PDPA2012-Transfer-Regs",
+        ],
+        law_names=["PDPA 2012", "Transfer Regulations 2021"],
+    )
+    ordered = row.as_ordered()
+    assert "\n".join(row.source_urls) == ordered[_col("Source URL")]
+    assert "Transfer Regulations 2021" in ordered[_col("Law Name")]

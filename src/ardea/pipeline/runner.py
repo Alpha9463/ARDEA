@@ -19,6 +19,8 @@ from ardea.domain.models import (
     SourceSpan,
     VerifiedMapping,
 )
+from ardea.domain.relevance import IN_SCOPE_THRESHOLD
+from ardea.domain.scoring import Evidence, score_indicator, score_pillar
 from ardea.pipeline.discovery import DiscoveryAgent
 from ardea.pipeline.nodes import map_documents
 
@@ -31,6 +33,15 @@ _NOTE_STATUS = {
 _PDF_TYPES = (DocumentType.PDF_NATIVE, DocumentType.PDF_SCANNED)
 _CONTEXT_PAD = 160  # chars of source text on each side of the cited span (raw_context)
 _SECTION_NUM_RE = re.compile(r"(\d{1,3}[A-Z]?)")
+_PILLAR_RE = re.compile(r"P(\d+)")
+# Statuses that mean a human should look before this row is trusted as final.
+_FLAG_STATUSES = (ReviewStatus.REVIEW, ReviewStatus.CONFLICT)
+
+
+def _pillar_of(indicator_code: str) -> int:
+    """6 from 'P6-I1'; 0 if the code is malformed."""
+    m = _PILLAR_RE.match(indicator_code)
+    return int(m.group(1)) if m else 0
 
 
 def _location_reference(document: Document, span: SourceSpan) -> str:
@@ -66,25 +77,83 @@ def _row(vm: VerifiedMapping, document: Document) -> OutputRow:
     raw_context = document.text[
         max(0, span.char_start - _CONTEXT_PAD) : span.char_end + _CONTEXT_PAD
     ].strip()
+    m = vm.mapping
     return OutputRow(
         economy=document.country,
         law_name=document.title,
         law_number=document.law_number or "",
         last_amended=document.last_amended or "",
-        indicator_id=vm.mapping.indicator_code,
+        pillar=_pillar_of(m.indicator_code),
+        indicator_id=m.indicator_code,
+        coverage=m.coverage,
+        sector=m.sector,
         article_section=span.article_ref,
         discovery_tag=vm.discovery_tag,
         location_reference=_location_reference(document, span),
         verbatim_snippet=span.verbatim_excerpt,
-        mapping_rationale=vm.mapping.mapping_rationale,
+        mapping_rationale=m.mapping_rationale,
         source_url=document.source_url,
-        confidence=vm.mapping.confidence,
+        confidence=m.confidence,
+        relevance=m.relevance,
+        flag_for_review=vm.status in _FLAG_STATUSES,
+        source_urls=[document.source_url],
+        law_names=[document.title] if document.title else [],
         notes="; ".join(notes),
         ocr_quality_cer=document.ocr_cer,
         source_pdf_path=document.source_path if document.doc_type in _PDF_TYPES else None,
         raw_context=raw_context,
-        reasoning_trace=vm.mapping.reasoning_trace,
+        reasoning_trace=m.reasoning_trace,
     )
+
+
+def _merge_sources(into: OutputRow, other: OutputRow) -> None:
+    """Fold a duplicate provision's law + URL into the kept row (de-duplicated).
+
+    A human-review signal must survive consolidation: if any contributing instrument
+    was flagged (e.g. a scanned twin downgraded to review), the merged row stays
+    flagged and keeps that instrument's note."""
+    for url in other.all_urls():
+        if url and url not in into.source_urls:
+            into.source_urls.append(url)
+    for law in other.all_laws():
+        if law and law not in into.law_names:
+            into.law_names.append(law)
+    if other.flag_for_review and not into.flag_for_review:
+        into.flag_for_review = True
+        if other.notes and other.notes not in into.notes:
+            into.notes = f"{into.notes}; {other.notes}".strip("; ")
+
+
+def _score_pillar(
+    container: Container, pillar: Pillar, verified: list[VerifiedMapping], result: PipelineResult
+) -> None:
+    """Zone-3 (optional): score every regulatory indicator of the pillar from its
+    accepted, in-scope evidence, weight-aggregate into a pillar score, and stamp
+    each row with its indicator's score."""
+    specs = container.registry.regulatory_for_pillar(pillar)
+    evidence: dict[str, list[Evidence]] = {s.code: [] for s in specs}
+    for vm in verified:
+        if vm.status is ReviewStatus.REJECTED:
+            continue
+        m = vm.mapping
+        # Out-of-scope clauses (low relevance, e.g. a government-data carve-out)
+        # are flagged for review but excluded from the score.
+        if (m.relevance or 0.0) < IN_SCOPE_THRESHOLD:
+            continue
+        if m.indicator_code in evidence:
+            evidence[m.indicator_code].append(
+                Evidence(
+                    text=m.source_span.verbatim_excerpt,
+                    coverage=m.coverage,
+                    data_type=m.data_type,
+                )
+            )
+    indicator_scores = [score_indicator(s, evidence[s.code]) for s in specs]
+    result.pillar_score = score_pillar(int(pillar), indicator_scores)
+    score_by_code = {s.code: s.score for s in indicator_scores}
+    for row in result.rows:
+        if row.indicator_id in score_by_code:
+            row.rdtii_score = score_by_code[row.indicator_id]
 
 
 def run_pipeline(container: Container, country: str, pillar: Pillar) -> PipelineResult:
@@ -95,6 +164,21 @@ def run_pipeline(container: Container, country: str, pillar: Pillar) -> Pipeline
         taxonomy_profile=container.registry.profile,
     )
 
+    try:
+        return _run(container, country, pillar, result, started)
+    finally:
+        # Release a reused live browser (PlaywrightCrawler) so a run never orphans
+        # a Chromium/driver process; no-op for the offline fixture crawler.
+        getattr(container.crawler, "close", lambda: None)()
+
+
+def _run(
+    container: Container,
+    country: str,
+    pillar: Pillar,
+    result: PipelineResult,
+    started: float,
+) -> PipelineResult:
     discovered = DiscoveryAgent(container).run(country, pillar)
     result.sources = discovered.sources
 
@@ -108,7 +192,7 @@ def run_pipeline(container: Container, country: str, pillar: Pillar) -> Pipeline
     verified, usage = map_documents(container, country, pillar, documents, known)
     result.verified = verified
 
-    seen: set[tuple[str, str, str]] = set()
+    by_key: dict[tuple[str, str, str], OutputRow] = {}
     for vm in verified:
         if vm.status is ReviewStatus.REJECTED:
             continue
@@ -116,14 +200,24 @@ def run_pipeline(container: Container, country: str, pillar: Pillar) -> Pipeline
         if source_doc is None:
             continue
         row = _row(vm, source_doc)
-        # Dedup: the same Act reached via two URLs (e.g. a landing page and its
-        # /text or PDF view) yields the same provision twice. Key on the citation
-        # itself so genuine distinct mappings are kept.
+        # Reuse the official source URL the Round 1 DB recorded for this law (when
+        # the inventory is present), so a rediscovered law cites its canonical URL.
+        for official in known.urls_for(row.economy, row.law_name):
+            if official not in row.source_urls:
+                row.source_urls.append(official)
+        # Consolidate: the SAME provision (indicator + section + verbatim text)
+        # cited from different instruments/URLs — e.g. an Act and its subsidiary
+        # Regulation, or a landing page and its PDF view — becomes ONE row that
+        # lists every law + URL (the RDTII template allows multi-law/multi-URL).
         key = (row.indicator_id, row.article_section, " ".join(row.verbatim_snippet.split()))
-        if key in seen:
-            continue
-        seen.add(key)
-        result.rows.append(row)
+        existing = by_key.get(key)
+        if existing is None:
+            by_key[key] = row
+            result.rows.append(row)
+        else:
+            _merge_sources(existing, row)
+
+    _score_pillar(container, pillar, verified, result)
 
     elapsed = time.perf_counter() - started
     cpm = container.cost_per_mtok

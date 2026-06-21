@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import csv
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
 import yaml
 
+from ardea.domain.countries import UnknownCountryError, normalize_country
 from ardea.domain.discovery import KnownProvisionIndex
 from ardea.domain.indicators import IndicatorRegistry
 
@@ -59,10 +61,54 @@ def load_models_config(override_dir: Path | None = None) -> dict[str, Any]:
 
 
 def load_known_provisions(country: str, override_dir: Path | None = None) -> KnownProvisionIndex:
-    """Load the sample-kit 'known' provisions for a country, if present."""
+    """Known provisions for NEW/KNOWN tagging.
+
+    Combines the bundled sample-kit registry (article-level) with the Round 1
+    Database legal inventory (law-level, reconciled by economy) when that
+    organiser file is present locally. The inventory is untracked, so absence is
+    normal (e.g. a deployed instance) and degrades to the sample kit only."""
     path = data_dir(override_dir) / "known_provisions" / f"{country.upper()}.yaml"
-    if not path.is_file():
-        return KnownProvisionIndex([])
-    raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    entries = raw.get("provisions", []) if isinstance(raw, dict) else []
-    return KnownProvisionIndex(entries)
+    entries: list[dict[str, str]] = []
+    if path.is_file():
+        raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+        entries = raw.get("provisions", []) if isinstance(raw, dict) else []
+    return KnownProvisionIndex(entries, known_laws=_load_round1_known_laws(country))
+
+
+def _load_round1_known_laws(country: str) -> list[dict[str, str]]:
+    """Law-level 'known' entries (name + official URL) for an economy from the
+    Round 1 Database legal-inventory CSV(s) under ``Database/`` (untracked)."""
+    db_dir = find_repo_root() / "Database"
+    if not db_dir.is_dir():
+        return []
+    code = country.strip().upper()
+    out: list[dict[str, str]] = []
+    for path in sorted(db_dir.glob("*Legal Inventory*.csv")):
+        try:
+            # utf-8-sig: an Excel "CSV UTF-8" re-export prepends a BOM that would
+            # otherwise rename the first column to "﻿country" and silently
+            # disable all Round-1 URL reuse.
+            with path.open(newline="", encoding="utf-8-sig") as fh:
+                for row in csv.DictReader(fh):
+                    if _row_country_code(row.get("country", "")) != code:
+                        continue
+                    law = (row.get("Act.and.or.practice") or "").strip()
+                    if law:
+                        out.append(
+                            {
+                                "country": code,
+                                "law": law,
+                                "url": (row.get("References") or "").strip(),
+                            }
+                        )
+        except (OSError, csv.Error):
+            continue
+    return out
+
+
+def _row_country_code(name: str) -> str:
+    """Map an inventory country name ('Singapore') to its code ('SG'); '' if unknown."""
+    try:
+        return normalize_country(name)
+    except UnknownCountryError:
+        return ""

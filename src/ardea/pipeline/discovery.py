@@ -69,6 +69,7 @@ def text_endpoints(url: str) -> list[str]:
     if (
         parsed.netloc.endswith("sso.agc.gov.sg")
         and parsed.path.startswith(("/Act/", "/SL/"))
+        and not parsed.path.lower().endswith(".pdf")  # a .pdf seed is already the PDF
         and "viewtype" not in parsed.query.lower()
     ):
         return [f"{parsed.scheme}://{parsed.netloc}{parsed.path}?ViewType=Pdf"]
@@ -146,7 +147,7 @@ class DiscoveryAgent:
                     frontier.append((variant, depth, via))
 
         for seed in self.c.search.seeds(country):
-            enqueue(seed.url, 0, "seed")
+            enqueue(seed.url, 0, seed.discovered_via)
         for query in self._queries(country, pillar):
             for url in self.c.search.search(query, country, limit=5):
                 enqueue(url, 0, "searxng")
@@ -186,11 +187,23 @@ class DiscoveryAgent:
                 self.c.trace.event("discovery.fetch_failed", url=url, error=str(exc))
                 continue
 
+            # How the bytes were obtained + the 'good citizen' signals, so the demo
+            # can show robots compliance, the politeness delay applied, the fetch
+            # method (HTTP vs browser), and cache hits.
+            self.c.trace.event(
+                "discovery.fetch",
+                url=url,
+                served_via=raw.served_via,
+                robots_allowed=raw.robots_allowed,
+                crawl_delay_s=raw.crawl_delay_s,
+                throttle_wait_s=raw.throttle_wait_s,
+            )
             pages += 1
             try:
                 document = self.c.extractor.extract(raw, country)
                 document.binding = verdict.binding
                 document.discovered_via = via
+                document.served_via = raw.served_via
                 chunks = self.c.extractor.chunk(document)
             except Exception as exc:  # unparseable doc (e.g. a scan but no OCR backend) — skip
                 source.quarantine_reason = f"extract_failed:{type(exc).__name__}"
@@ -212,6 +225,7 @@ class DiscoveryAgent:
                     text=document.text,
                     sections=len(chunks),
                     via=via,
+                    served_via=document.served_via,
                 )
 
             if depth < self.max_depth:
@@ -270,7 +284,10 @@ class DiscoveryAgent:
 
     @staticmethod
     def _is_relevant(text: str, keywords: set[str]) -> bool:
-        low = text.lower()
+        # Collapse whitespace before matching: OCR'd scans wrap a provision across
+        # lines, so a multi-word keyword ("must be processed in") would otherwise
+        # be split by a newline and missed even though the text plainly contains it.
+        low = re.sub(r"\s+", " ", text.lower())
         return any(kw in low for kw in keywords)
 
     def _queries(self, country: str, pillar: Pillar) -> list[str]:

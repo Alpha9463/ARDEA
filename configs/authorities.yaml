@@ -51,6 +51,12 @@ countries:
       - url: "https://www.csa.gov.sg/"
         kind: cybersecurity_authority
         binding: false
+      - url: "https://sso.agc.gov.sg/SL/PDPA-TransferRegs-2021.pdf"
+        kind: scanned_print_copy
+        binding: true
+        scanned_demo: true
+        via: bundled
+        note: "Transfer Regulations — image-only scanned print copy. Bundled so the OCR path always runs (live portals only serve clean text); served from the local fixture even in live mode."
     domains: [sso.agc.gov.sg, agc.gov.sg, pdpc.gov.sg, csa.gov.sg, mti.gov.sg]
 
   AU:
@@ -73,6 +79,12 @@ countries:
       - url: "https://www.cyber.gov.au/"
         kind: cybersecurity_authority
         binding: false
+      - url: "https://www.legislation.gov.au/C2012A00063/scanned.pdf"
+        kind: scanned_print_copy
+        binding: true
+        scanned_demo: true
+        via: bundled
+        note: "My Health Records Act 2012 s77 — image-only scanned print copy. Bundled so the OCR path always runs (the live portal serves clean text); served from the local fixture even in live mode."
     domains: [legislation.gov.au, oaic.gov.au, cyber.gov.au, homeaffairs.gov.au]
 
   MY:
@@ -97,4 +109,10 @@ countries:
         kind: secondary_consolidation
         binding: false
         note: "CommonLII — secondary consolidation; verify against lom.agc.gov.my."
+      - url: "https://lom.agc.gov.my/akta/Act709-scanned.pdf"
+        kind: scanned_print_copy
+        binding: true
+        scanned_demo: true
+        via: bundled
+        note: "PDPA 2010 s129 — image-only scanned print copy. Bundled so the OCR path always runs (the live portal serves clean text); served from the local fixture even in live mode."
     domains: [lom.agc.gov.my, agc.gov.my, pdp.gov.my, mcmc.gov.my, commonlii.org]

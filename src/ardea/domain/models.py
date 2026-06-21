@@ -60,6 +60,24 @@ class DiscoveryTag(StrEnum):
     KNOWN = "KNOWN"  # present in the sample-kit examples
 
 
+class Coverage(StrEnum):
+    """RDTII coverage of a measure — load-bearing for scoring (horizontal usually
+    scores higher than sectoral). 'Horizontal' = cross-sectoral / cross-cutting."""
+
+    HORIZONTAL = "horizontal"
+    SECTORAL = "sectoral"
+    UNKNOWN = "unknown"
+
+
+class DataType(StrEnum):
+    """Whether a measure targets personal data (scores higher under RDTII) or
+    non-personal / a specific data set."""
+
+    PERSONAL = "personal"
+    NON_PERSONAL = "non_personal"
+    UNKNOWN = "unknown"
+
+
 # ----------------------------------------------------------------------------
 # Discovery (L1)
 # ----------------------------------------------------------------------------
@@ -97,6 +115,7 @@ class Document(BaseModel):
     source_path: str | None = None  # local file the document was read from, when applicable
     language: str = "en"
     discovered_via: str = "seed"  # seed | searxng | crawl | reference_chase
+    served_via: str | None = None  # fixture | http | browser | bundled_fallback (fetch provenance)
     retrieved_at: datetime = Field(default_factory=_utcnow)
     # HTML deep-link map: section number ("26", "16C") -> the id of the element
     # that introduces it, so an HTML citation resolves to "path#id" (issue #18).
@@ -140,6 +159,13 @@ class ProvisionMapping(BaseModel):
     conflict_detected: bool = False
     reasoning_trace: str = ""
     confidence: float = Field(default=0.0, ge=0.0, le=1.0)
+    # RDTII scoping signals (issue: scope-aware mapping). Coverage + data_type
+    # drive the indicator score; relevance is in-scope confidence, kept SEPARATE
+    # from extraction `confidence` per the methodology.
+    coverage: Coverage = Coverage.UNKNOWN
+    sector: str = ""  # named sector when coverage is sectoral
+    data_type: DataType = DataType.UNKNOWN
+    relevance: float = Field(default=0.0, ge=0.0, le=1.0)
 
 
 class VerifiedMapping(BaseModel):
@@ -152,6 +178,34 @@ class VerifiedMapping(BaseModel):
     classifier_agrees: bool | None = None
     discovery_tag: DiscoveryTag = DiscoveryTag.NEW
     notes: str = ""
+    # Full model I/O for transparency (the front-end reveals these): the exact user
+    # prompt the model received for this chunk (source text + candidate indicators)
+    # and the raw structured response it returned.
+    llm_prompt: str = ""
+    llm_response: str = ""
+
+
+# ----------------------------------------------------------------------------
+# Zone-3 scoring (optional) — per-indicator RDTII score + weighted roll-up.
+# ----------------------------------------------------------------------------
+class IndicatorScore(BaseModel):
+    """One indicator's RDTII score (0 / 0.5 / 1) from its accepted evidence."""
+
+    code: str  # "P6-I1"
+    rdtii_number: str = ""  # "6.1"
+    score: float
+    weight: float | None = None
+    coverage: Coverage = Coverage.UNKNOWN
+    rationale: str = ""
+    evidence_count: int = 0
+
+
+class PillarScore(BaseModel):
+    """The weighted aggregate of a pillar's indicator scores (0-1)."""
+
+    pillar: int
+    score: float  # Σ(indicator_score · weight) normalised by Σ(weight)
+    indicators: list[IndicatorScore] = Field(default_factory=list)
 
 
 # ----------------------------------------------------------------------------
@@ -162,7 +216,10 @@ OUTPUT_COLUMNS: tuple[str, ...] = (
     "Law Name",
     "Law Number / Ref",
     "Last Amended",
+    "Pillar",
     "Indicator ID",
+    "Coverage",
+    "Sector",
     "Article / Section",
     "Discovery Tag",
     "Location Reference",
@@ -170,25 +227,49 @@ OUTPUT_COLUMNS: tuple[str, ...] = (
     "Mapping Rationale",
     "Source URL",
     "Confidence",
+    "Relevance",
+    "RDTII Score",
+    "Flag for Review",
     "Notes",
 )
 
 
+def _fmt(value: float | None) -> str:
+    return "" if value is None else f"{value:.2f}"
+
+
 class OutputRow(BaseModel):
-    """One provision -> indicator mapping, in the official submission schema."""
+    """One provision -> indicator mapping, in the official submission schema.
+
+    Mirrors the RDTII output template: it carries Pillar, Coverage
+    (horizontal/sectoral) + sector, Relevance (in-scope) kept distinct from
+    extraction Confidence, the optional Zone-3 RDTII score (0/0.5/1), an explicit
+    Flag-for-review, and supports a provision cited from MULTIPLE laws/URLs
+    (e.g. an Act plus its subsidiary Regulation) via ``source_urls``/``law_names``.
+    """
 
     economy: str
     law_name: str
     law_number: str = ""
     last_amended: str = ""
+    pillar: int = 0
     indicator_id: str
+    coverage: Coverage = Coverage.UNKNOWN
+    sector: str = ""
     article_section: str
     discovery_tag: DiscoveryTag
     location_reference: str = ""
     verbatim_snippet: str
     mapping_rationale: str = ""
-    source_url: str
-    confidence: float | None = None
+    source_url: str  # primary citing URL (first of source_urls)
+    confidence: float | None = None  # extraction certainty (how sure the quote/map is)
+    relevance: float | None = None  # in-RDTII-scope relevance, SEPARATE from confidence
+    rdtii_score: float | None = None  # optional Zone-3 indicator score (0 / 0.5 / 1)
+    flag_for_review: bool = False
+    # Multi-law / multi-URL: every instrument + URL that evidences this provision.
+    # The scalar law_name/law_number/source_url stay the primary (first) entry.
+    source_urls: list[str] = Field(default_factory=list)
+    law_names: list[str] = Field(default_factory=list)
     notes: str = ""
     # --- technical-judge metadata (issue #17): present in the JSON export, never
     # in the CSV (as_ordered emits only OUTPUT_COLUMNS). ---
@@ -197,22 +278,33 @@ class OutputRow(BaseModel):
     raw_context: str = ""  # source text window the mapping was drawn from (hallucination check)
     reasoning_trace: str = ""  # model's mapping rationale trace, when provided
 
+    def all_urls(self) -> list[str]:
+        return self.source_urls or ([self.source_url] if self.source_url else [])
+
+    def all_laws(self) -> list[str]:
+        return self.law_names or ([self.law_name] if self.law_name else [])
+
     def as_ordered(self) -> list[str]:
         """Return cell values in the exact OUTPUT_COLUMNS order."""
-        conf = "" if self.confidence is None else f"{self.confidence:.2f}"
         return [
             self.economy,
-            self.law_name,
+            " ; ".join(self.all_laws()),
             self.law_number,
             self.last_amended,
+            str(self.pillar) if self.pillar else "",
             self.indicator_id,
+            self.coverage.value,
+            self.sector,
             self.article_section,
             self.discovery_tag.value,
             self.location_reference,
             self.verbatim_snippet,
             self.mapping_rationale,
-            self.source_url,
-            conf,
+            "\n".join(self.all_urls()),
+            _fmt(self.confidence),
+            _fmt(self.relevance),
+            _fmt(self.rdtii_score),
+            "Yes" if self.flag_for_review else "No",
             self.notes,
         ]
 
@@ -238,6 +330,7 @@ class PipelineResult(BaseModel):
     rows: list[OutputRow] = Field(default_factory=list)
     sources: list[DiscoveredSource] = Field(default_factory=list)
     verified: list[VerifiedMapping] = Field(default_factory=list)
+    pillar_score: PillarScore | None = None  # optional Zone-3 weighted score
     cost: CostEstimate = Field(default_factory=CostEstimate)
     started_at: datetime = Field(default_factory=_utcnow)
     finished_at: datetime | None = None
