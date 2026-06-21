@@ -146,7 +146,7 @@ class DiscoveryAgent:
                     frontier.append((variant, depth, via))
 
         for seed in self.c.search.seeds(country):
-            enqueue(seed.url, 0, "seed")
+            enqueue(seed.url, 0, seed.discovered_via)
         for query in self._queries(country, pillar):
             for url in self.c.search.search(query, country, limit=5):
                 enqueue(url, 0, "searxng")
@@ -270,7 +270,10 @@ class DiscoveryAgent:
 
     @staticmethod
     def _is_relevant(text: str, keywords: set[str]) -> bool:
-        low = text.lower()
+        # Collapse whitespace before matching: OCR'd scans wrap a provision across
+        # lines, so a multi-word keyword ("must be processed in") would otherwise
+        # be split by a newline and missed even though the text plainly contains it.
+        low = re.sub(r"\s+", " ", text.lower())
         return any(kw in low for kw in keywords)
 
     def _queries(self, country: str, pillar: Pillar) -> list[str]:

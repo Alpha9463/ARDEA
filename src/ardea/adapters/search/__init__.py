@@ -38,7 +38,10 @@ class SeedSearch:
                     authority_status=AuthorityStatus.AUTHORITATIVE,
                     binding=Binding.BINDING if seed.get("binding") else Binding.GUIDANCE,
                     kind=seed.get("kind", "unknown"),
-                    discovered_via="seed",
+                    # Most seeds are plain starting points ("seed"); a bundled
+                    # offline-demo artifact (e.g. a scanned print copy) can declare
+                    # its own provenance so the discovery log stays honest about it.
+                    discovered_via=seed.get("via", "seed"),
                 )
             )
         return out

@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from ardea.adapters.authority import AuthorityGate
-from ardea.adapters.crawler import FixtureCrawler, PlaywrightCrawler
+from ardea.adapters.crawler import FallbackCrawler, FixtureCrawler, PlaywrightCrawler
 from ardea.adapters.embed import HashEmbedding, SentenceTransformerEmbedding
 from ardea.adapters.extract import RoutingExtractor
 from ardea.adapters.graph import InMemoryGraph, Neo4jGraph
@@ -120,10 +120,27 @@ def _build_search(settings: Settings, authorities: dict[str, Any]) -> SearchPort
     return SeedSearch(authorities)
 
 
-def _build_crawler(settings: Settings) -> CrawlerPort:
+def _bundled_scan_urls(authorities: dict[str, Any]) -> set[str]:
+    """URLs of bundled scanned-demo print copies (authorities.yaml `scanned_demo`).
+
+    These have no live equivalent — the real portals serve clean text — so in live
+    mode they are served from the local fixture instead of fetched."""
+    urls: set[str] = set()
+    for entry in authorities.get("countries", {}).values():
+        for seed in entry.get("seeds", []):
+            if seed.get("scanned_demo"):
+                urls.add(seed["url"])
+    return urls
+
+
+def _build_crawler(settings: Settings, authorities: dict[str, Any]) -> CrawlerPort:
+    fixtures = FixtureCrawler(find_repo_root() / "data" / "fixtures")
     if settings.crawler == "playwright":
-        return PlaywrightCrawler()
-    return FixtureCrawler(find_repo_root() / "data" / "fixtures")
+        # Live crawl, but fall back to the bundled scanned print copies so the OCR
+        # path runs even though live portals only serve clean, text-layered docs.
+        live = PlaywrightCrawler(crawl_delay_s=settings.crawl_delay_s)
+        return FallbackCrawler(live, fixtures, _bundled_scan_urls(authorities))
+    return fixtures
 
 
 def _build_verifier(settings: Settings) -> VerifierPort:
@@ -153,7 +170,7 @@ def build_container(settings: Settings | None = None, *, taxonomy: str | None = 
         registry=registry,
         search=_build_search(settings, authorities),
         authority=AuthorityGate(authorities),
-        crawler=_build_crawler(settings),
+        crawler=_build_crawler(settings, authorities),
         extractor=RoutingExtractor(ocr=_build_ocr(settings)),
         embedder=_build_embedder(settings, models_cfg),
         llm=llm,

@@ -11,10 +11,14 @@ from __future__ import annotations
 import json
 import time
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 from urllib import robotparser
 from urllib.parse import urlparse
 
 from ardea.ports import RawContent
+
+if TYPE_CHECKING:
+    from ardea.ports import CrawlerPort
 
 # Identify honestly while staying browser-compatible. Some government portals
 # (e.g. Singapore Statutes Online) sit behind a WAF that 403s unknown bot
@@ -54,6 +58,32 @@ class FixtureCrawler:
         return RawContent(url=url, content_type=content_type, text=text, source_path=source_path)
 
 
+class FallbackCrawler:
+    """Try a primary (live) crawler, fall back to a secondary for known URLs.
+
+    The live government portals only ever serve clean, text-layered documents, so
+    a live crawl never exercises the scanned-PDF → OCR path. A handful of curated
+    *image-only* print copies are bundled as local fixtures; this wrapper serves
+    those from the fixture crawler when the live fetch of their (synthetic) URL
+    fails — so the OCR demo runs in live mode too, while every other URL is fetched
+    live as normal. The fallback is scoped to an explicit allowlist so a genuine
+    live failure on a real source is never silently masked by a stale fixture.
+    """
+
+    def __init__(self, primary: CrawlerPort, fallback: CrawlerPort, fallback_urls: set[str]):
+        self._primary = primary
+        self._fallback = fallback
+        self._fallback_urls = fallback_urls
+
+    def fetch(self, url: str) -> RawContent:
+        try:
+            return self._primary.fetch(url)
+        except Exception:
+            if url in self._fallback_urls:
+                return self._fallback.fetch(url)
+            raise
+
+
 class PlaywrightCrawler:
     """CrawlerPort using Playwright (Chromium). robots.txt-aware and polite.
 
@@ -76,6 +106,12 @@ class PlaywrightCrawler:
         self.user_agent = user_agent
         self._last_fetch: dict[str, float] = {}  # host -> monotonic time of last request
         self._robots: dict[str, robotparser.RobotFileParser | None] = {}  # host -> parsed rules
+        # Reused across browser fetches: launching Chromium is ~hundreds of ms, so
+        # one long-lived browser/context (instead of one per call) cuts the cost of
+        # every JS-gated page after the first. Started lazily on first browser use.
+        self._pw: Any = None
+        self._browser: Any = None
+        self._context: Any = None
 
     def _robots_for(self, url: str) -> robotparser.RobotFileParser | None:
         """Fetch + cache the host's robots.txt with our own User-Agent.
@@ -174,14 +210,32 @@ class PlaywrightCrawler:
             return RawContent(url=url, content_type="application/pdf", data=resp.content)
         return RawContent(url=url, content_type="text/html", text=resp.text)
 
-    def _fetch_browser(self, url: str) -> RawContent:
-        from playwright.sync_api import sync_playwright  # lazy (extra: crawl)
+    def _ensure_browser(self) -> Any:
+        """Lazily start (and reuse) a single Chromium context for browser fetches."""
+        if self._context is None:
+            from playwright.sync_api import sync_playwright  # lazy (extra: crawl)
 
-        with sync_playwright() as pw:
-            browser = pw.chromium.launch(headless=True)
-            context = browser.new_context(user_agent=self.user_agent)
-            page = context.new_page()
+            self._pw = sync_playwright().start()
+            self._browser = self._pw.chromium.launch(headless=True)
+            self._context = self._browser.new_context(user_agent=self.user_agent)
+        return self._context
+
+    def _fetch_browser(self, url: str) -> RawContent:
+        context = self._ensure_browser()
+        page = context.new_page()
+        try:
             page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
             html = page.content()
-            browser.close()
+        finally:
+            page.close()
         return RawContent(url=url, content_type="text/html", text=html)
+
+    def close(self) -> None:
+        """Release the reused browser. Safe to call repeatedly / when never started."""
+        for obj, stop in ((self._context, "close"), (self._browser, "close"), (self._pw, "stop")):
+            try:
+                if obj is not None:
+                    getattr(obj, stop)()
+            except Exception:
+                pass
+        self._pw = self._browser = self._context = None
