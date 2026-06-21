@@ -16,7 +16,7 @@ import csv
 import json
 from pathlib import Path
 
-from ardea.domain.models import OUTPUT_COLUMNS, PipelineResult
+from ardea.domain.models import OFFICIAL_COLUMNS, OUTPUT_COLUMNS, PipelineResult
 
 
 def write_outputs(result: PipelineResult, out_dir: Path) -> dict[str, Path]:
@@ -24,13 +24,24 @@ def write_outputs(result: PipelineResult, out_dir: Path) -> dict[str, Path]:
     stem = f"{result.country}_P{int(result.pillar)}"
     paths: dict[str, Path] = {}
 
+    # Policy-judge submission CSV — EXACT official template columns/order.
     csv_path = out_dir / f"{stem}.csv"
     with csv_path.open("w", newline="", encoding="utf-8") as fh:
+        writer = csv.writer(fh)
+        writer.writerow(OFFICIAL_COLUMNS)
+        for row in result.rows:
+            writer.writerow(row.as_official_row())
+    paths["csv"] = csv_path
+
+    # Extended CSV — ARDEA's richer columns (Pillar/Coverage/Sector/Relevance/
+    # RDTII Score/Flag) for the technical judge; not the official submission file.
+    ext_path = out_dir / f"{stem}_extended.csv"
+    with ext_path.open("w", newline="", encoding="utf-8") as fh:
         writer = csv.writer(fh)
         writer.writerow(OUTPUT_COLUMNS)
         for row in result.rows:
             writer.writerow(row.as_ordered())
-    paths["csv"] = csv_path
+    paths["csv_extended"] = ext_path
 
     json_path = out_dir / f"{stem}.json"
     json_path.write_text(

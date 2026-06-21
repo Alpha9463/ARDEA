@@ -8,6 +8,7 @@ from urllib.parse import urlparse
 
 from ardea.config import load_known_provisions
 from ardea.container import Container
+from ardea.domain.discovery import parse_law_number
 from ardea.domain.models import (
     CostEstimate,
     Document,
@@ -205,6 +206,13 @@ def _run(
         for official in known.urls_for(row.economy, row.law_name):
             if official not in row.source_urls:
                 row.source_urls.append(official)
+        # Backfill the otherwise-blank Law Number / Last Amended: from the Round-1
+        # inventory first, else parse a statute number from the title.
+        meta = known.meta_for(row.economy, row.law_name)
+        if not row.law_number:
+            row.law_number = meta.get("law_number") or parse_law_number(row.law_name)
+        if not row.last_amended:
+            row.last_amended = meta.get("last_amended", "")
         # Consolidate: the SAME provision (indicator + section + verbatim text)
         # cited from different instruments/URLs — e.g. an Act and its subsidiary
         # Regulation, or a landing page and its PDF view — becomes ONE row that

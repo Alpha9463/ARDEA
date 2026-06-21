@@ -14,7 +14,7 @@ import pytest
 
 from ardea.config import get_settings
 from ardea.container import build_container
-from ardea.domain.models import OUTPUT_COLUMNS, Pillar, ReviewStatus
+from ardea.domain.models import OFFICIAL_COLUMNS, Pillar, ReviewStatus
 from ardea.pipeline import run_pipeline, write_outputs
 
 
@@ -45,7 +45,7 @@ def test_sg_pillar6_end_to_end(tmp_path: Path) -> None:
     paths = write_outputs(result, tmp_path)
     with paths["csv"].open(encoding="utf-8") as fh:
         header = next(csv.reader(fh))
-    assert tuple(header) == OUTPUT_COLUMNS
+    assert tuple(header) == OFFICIAL_COLUMNS
     assert paths["json"].exists()
     assert paths["cost_estimate"].exists()
     assert paths["discovery_log"].exists()

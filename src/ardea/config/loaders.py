@@ -99,6 +99,7 @@ def _load_round1_known_laws(country: str) -> list[dict[str, str]]:
                                 "country": code,
                                 "law": law,
                                 "url": (row.get("References") or "").strip(),
+                                "timeframe": (row.get("Timeframe") or "").strip(),
                             }
                         )
         except (OSError, csv.Error):
