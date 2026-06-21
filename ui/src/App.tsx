@@ -74,8 +74,19 @@ function SourceLink({ url, children }: { url: string; children?: ReactNode }) {
   );
 }
 
-// Official RDTII submission columns (mirror ardea.domain.models.OUTPUT_COLUMNS).
-const CSV_COLS = [
+// The official 13-column policy-judge submission — mirrors
+// ardea.domain.models.OFFICIAL_COLUMNS / OutputRow.as_official_row, written by the
+// backend to <country>_P<pillar>.csv. The UI download MUST match this filename+schema.
+const OFFICIAL_COLS = [
+  "Economy", "Law Name", "Law Number / Ref", "Last Amended", "Indicator ID",
+  "Article / Section", "Discovery Tag", "Location Reference", "Verbatim Snippet",
+  "Mapping Rationale", "Source URL", "Confidence", "Notes",
+];
+
+// ARDEA's richer extended view for the technical judge — mirrors
+// ardea.domain.models.OUTPUT_COLUMNS / OutputRow.as_ordered (adds Pillar / Coverage /
+// Sector / Relevance / RDTII Score / Flag), written to <country>_P<pillar>_extended.csv.
+const EXTENDED_COLS = [
   "Economy", "Law Name", "Law Number / Ref", "Last Amended", "Pillar", "Indicator ID",
   "Coverage", "Sector", "Article / Section", "Discovery Tag", "Location Reference",
   "Verbatim Snippet", "Mapping Rationale", "Source URL", "Confidence", "Relevance",
@@ -83,18 +94,34 @@ const CSV_COLS = [
 ];
 
 const num2 = (v: number | null) => (v == null ? "" : v.toFixed(2));
+const laws = (o: OutputRow) => (o.law_names?.length ? o.law_names : [o.law_name]).join(" ; ");
+const urls = (o: OutputRow) => (o.source_urls?.length ? o.source_urls : [o.source_url]).join("\n");
 
-function toCsv(r: PipelineResult): string {
+function serialiseCsv(header: string[], rows: string[][]): string {
   const esc = (v: string) => `"${String(v).replace(/"/g, '""')}"`;
+  return [header, ...rows].map((row) => row.map(esc).join(",")).join("\n");
+}
+
+// 13-col official submission (matches OutputRow.as_official_row exactly).
+function toOfficialCsv(r: PipelineResult): string {
   const rows = r.rows.map((o) => [
-    o.economy, (o.law_names?.length ? o.law_names : [o.law_name]).join(" ; "), o.law_number,
-    o.last_amended, o.pillar ? String(o.pillar) : "", o.indicator_id, o.coverage, o.sector,
-    o.article_section, o.discovery_tag, o.location_reference, o.verbatim_snippet,
-    o.mapping_rationale, (o.source_urls?.length ? o.source_urls : [o.source_url]).join("\n"),
-    num2(o.confidence), num2(o.relevance), num2(o.rdtii_score), o.flag_for_review ? "Yes" : "No",
-    o.notes,
+    o.economy, laws(o), o.law_number, o.last_amended, o.indicator_id, o.article_section,
+    o.discovery_tag, o.location_reference, o.verbatim_snippet, o.mapping_rationale,
+    urls(o), num2(o.confidence), o.notes,
   ]);
-  return [CSV_COLS, ...rows].map((row) => row.map(esc).join(",")).join("\n");
+  return serialiseCsv(OFFICIAL_COLS, rows);
+}
+
+// 19-col extended view (matches OutputRow.as_ordered exactly).
+function toExtendedCsv(r: PipelineResult): string {
+  const rows = r.rows.map((o) => [
+    o.economy, laws(o), o.law_number, o.last_amended, o.pillar ? String(o.pillar) : "",
+    o.indicator_id, o.coverage, o.sector, o.article_section, o.discovery_tag,
+    o.location_reference, o.verbatim_snippet, o.mapping_rationale, urls(o),
+    num2(o.confidence), num2(o.relevance), num2(o.rdtii_score),
+    o.flag_for_review ? "Yes" : "No", o.notes,
+  ]);
+  return serialiseCsv(EXTENDED_COLS, rows);
 }
 
 function download(name: string, text: string, type: string) {
@@ -952,9 +979,25 @@ export function App() {
                   <>
                     <button
                       className="ghost-sm"
-                      onClick={() => download(`${result.country}_P${result.pillar}.csv`, toCsv(result), "text/csv")}
+                      title="Official 13-column RDTII submission (policy judge)"
+                      onClick={() =>
+                        download(`${result.country}_P${result.pillar}.csv`, toOfficialCsv(result), "text/csv")
+                      }
                     >
                       ↓ CSV
+                    </button>
+                    <button
+                      className="ghost-sm"
+                      title="Extended 19-column view (technical judge): + Pillar / Coverage / Sector / Relevance / RDTII Score / Flag"
+                      onClick={() =>
+                        download(
+                          `${result.country}_P${result.pillar}_extended.csv`,
+                          toExtendedCsv(result),
+                          "text/csv",
+                        )
+                      }
+                    >
+                      ↓ CSV (extended)
                     </button>
                     <button
                       className="ghost-sm"
