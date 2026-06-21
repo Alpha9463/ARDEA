@@ -65,8 +65,11 @@ class RoutingExtractor:
 
     def extract(self, raw: RawContent, country: str) -> Document:
         doc_type = _doc_type(raw)
-        text, page_count, ocr_cer, resolved_type = self._to_text(raw, doc_type)
-        text = _normalise_whitespace(text)
+        text, page_count, ocr_cer, resolved_type, page_offsets = self._to_text(raw, doc_type)
+        # The native-PDF path normalises per page so page_offsets stay aligned with
+        # the final text; every other path normalises the whole blob here.
+        if page_offsets is None:
+            text = _normalise_whitespace(text)
         anchors: dict[str, str] = {}
         if resolved_type is DocumentType.HTML:
             html = (
@@ -85,28 +88,32 @@ class RoutingExtractor:
             source_path=raw.source_path,
             binding=Binding.UNKNOWN,
             anchors=anchors,
+            page_offsets=page_offsets,
         )
 
     def chunk(self, document: Document) -> list[Chunk]:
         return self._chunker.chunk(document)
 
     # -- engine routing ------------------------------------------------------
+    # Returns (text, page_count, ocr_cer, resolved_type, page_offsets). page_offsets
+    # is the per-page char-start map for native multi-page PDFs (pinpoint locators);
+    # None for every single-blob source (HTML / text / DOCX / scanned OCR).
     def _to_text(
         self, raw: RawContent, doc_type: DocumentType
-    ) -> tuple[str, int | None, float | None, DocumentType]:
+    ) -> tuple[str, int | None, float | None, DocumentType, list[int] | None]:
         if raw.text is not None and doc_type in (DocumentType.TEXT, DocumentType.HTML):
             if doc_type is DocumentType.HTML:
-                return self._html_to_text(raw.text), None, None, DocumentType.HTML
-            return raw.text, None, None, DocumentType.TEXT
+                return self._html_to_text(raw.text), None, None, DocumentType.HTML, None
+            return raw.text, None, None, DocumentType.TEXT, None
         if doc_type is DocumentType.HTML:
             html = raw.text if raw.text is not None else raw.data.decode("utf-8", "replace")
-            return self._html_to_text(html), None, None, DocumentType.HTML
+            return self._html_to_text(html), None, None, DocumentType.HTML, None
         if doc_type is DocumentType.PDF_NATIVE:
             return self._pdf_to_text(raw)
         if doc_type is DocumentType.DOCX:
-            return self._docx_to_text(raw.data), None, None, DocumentType.DOCX
+            return self._docx_to_text(raw.data), None, None, DocumentType.DOCX, None
         decoded = raw.text if raw.text is not None else raw.data.decode("utf-8", "replace")
-        return decoded, None, None, DocumentType.TEXT
+        return decoded, None, None, DocumentType.TEXT, None
 
     def _html_to_text(self, html: str) -> str:
         try:
@@ -126,17 +133,20 @@ class RoutingExtractor:
         text = re.sub(r"[ \t]+", " ", text)
         return text
 
-    def _pdf_to_text(self, raw: RawContent) -> tuple[str, int | None, float | None, DocumentType]:
+    def _pdf_to_text(
+        self, raw: RawContent
+    ) -> tuple[str, int | None, float | None, DocumentType, list[int] | None]:
         import fitz  # lazy (extra: extract) — PyMuPDF
 
         data = raw.data
         doc = fitz.open(stream=data, filetype="pdf")
         pages = [page.get_text("text") for page in doc]
-        text = "\n".join(pages)
         page_count = doc.page_count
         doc.close()
+        raw_text = "\n".join(pages)
         # Heuristic: an (almost) empty text layer means a scanned/image PDF -> OCR.
-        if len(text.strip()) < 40 * max(page_count, 1) and self._ocr is not None:
+        # OCR yields one normalised blob (page boundaries are lost), so no offsets.
+        if len(raw_text.strip()) < 40 * max(page_count, 1) and self._ocr is not None:
             ocr_text, cer = self._ocr.ocr(data)
             # Promote the proxy CER to a TRUE character-error-rate (edit distance vs a
             # known transcript) when ground truth is registered for this scan; the
@@ -144,8 +154,20 @@ class RoutingExtractor:
             reference = ocr_reference(raw.source_path or raw.url)
             if reference is not None:
                 cer = compute_cer(ocr_text, reference)
-            return ocr_text, page_count, cer, DocumentType.PDF_SCANNED
-        return text, page_count, None, DocumentType.PDF_NATIVE
+            return ocr_text, page_count, cer, DocumentType.PDF_SCANNED, None
+        # Native PDF: normalise each page, then join — recording where each page
+        # starts in the joined text, so a citation's char offset maps to its true
+        # page (pinpoint "page N" locators on multi-page sources). Each page is
+        # already stripped+collapsed, so the joined text is a fixed point of
+        # _normalise_whitespace and the offsets stay exact.
+        norm_pages = [_normalise_whitespace(p) for p in pages]
+        separator = "\n\n"
+        offsets: list[int] = []
+        pos = 0
+        for page_text in norm_pages:
+            offsets.append(pos)
+            pos += len(page_text) + len(separator)
+        return separator.join(norm_pages), page_count, None, DocumentType.PDF_NATIVE, offsets
 
     def _docx_to_text(self, data: bytes) -> str:
         import io

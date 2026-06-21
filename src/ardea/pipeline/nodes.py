@@ -219,14 +219,18 @@ def _verify_and_route(
     )
 
     outcome = verify_excerpt(excerpt, document.text)
+    span_start = outcome.char_start or chunk.char_start
+    # Pinpoint page: prefer the chunk's unambiguous single-page tag, else map the
+    # cited excerpt's char offset to its true page via the multi-page offset map.
+    page = chunk.page or document.page_for_offset(span_start)
     mapping = ProvisionMapping(
         indicator_code=spec.code,
         source_span=SourceSpan(
             article_ref=chunk.article_ref,
-            char_start=outcome.char_start or chunk.char_start,
+            char_start=span_start,
             char_end=outcome.char_end or chunk.char_end,
             verbatim_excerpt=outcome.canonical_excerpt or excerpt,
-            page=chunk.page,
+            page=page,
         ),
         mapping_rationale=rationale,
         conflict_detected=conflict,
