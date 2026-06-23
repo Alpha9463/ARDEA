@@ -35,6 +35,77 @@ const STAGES = ["Discover", "Extract", "Map", "Verify", "Export"] as const;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+type Theme = "light" | "dark";
+
+// Theme is applied to <html data-theme> before paint by an inline script in
+// index.html (stored choice → else OS preference). This hook mirrors that into
+// React, follows live OS changes until the user picks explicitly, and persists.
+function useTheme(): [Theme, () => void] {
+  const [theme, setTheme] = useState<Theme>(() =>
+    document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark",
+  );
+  const userChose = useRef(false);
+  useEffect(() => {
+    try {
+      userChose.current = Boolean(localStorage.getItem("ardea-theme"));
+    } catch {
+      /* storage unavailable — fall back to following the OS */
+    }
+    const mq = window.matchMedia("(prefers-color-scheme: light)");
+    const onChange = (e: MediaQueryListEvent) => {
+      if (userChose.current) return;
+      const next: Theme = e.matches ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      setTheme(next);
+    };
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+  const toggle = () =>
+    setTheme((prev) => {
+      const next: Theme = prev === "dark" ? "light" : "dark";
+      userChose.current = true;
+      document.documentElement.setAttribute("data-theme", next);
+      try {
+        localStorage.setItem("ardea-theme", next);
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  return [theme, toggle];
+}
+
+function Logo() {
+  return (
+    <span className="logo" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+        <path d="M6 3.4h8.2L19 8.2V20.6H6z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M14.2 3.4V8.2H19" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M8.6 13.6l2.1 2.1 4-4.4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </span>
+  );
+}
+
+function ThemeIcon({ theme }: { theme: Theme }) {
+  return theme === "dark" ? (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M20 14.4A8 8 0 0 1 9.6 4 8 8 0 1 0 20 14.4z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+    </svg>
+  ) : (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="1.6" />
+      <path
+        d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.1 5.1l1.4 1.4M17.5 17.5l1.4 1.4M18.9 5.1l-1.4 1.4M6.5 17.5l-1.4 1.4"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 function pageOf(loc: string): number {
   const m = /page\s+(\d+)/i.exec(loc);
   return m ? Number(m[1]) : 0;
@@ -154,7 +225,7 @@ function SourceCard({ s, info }: { s: DiscoveredSource; info?: FetchInfo }) {
       </div>
       <div className="src-tags">
         <span className={quarantined ? "pill bad" : "pill ok"}>
-          {quarantined ? "⛔ quarantined" : "✓ authoritative"}
+          {quarantined ? "Quarantined" : "Authoritative"}
         </span>
         {!quarantined && <span className={`pill ${s.binding === "binding" ? "bind" : "guide"}`}>{s.binding}</span>}
         {s.kind && s.kind !== "unknown" && <span className="pill kind">{s.kind.replace(/_/g, " ")}</span>}
@@ -210,7 +281,7 @@ function MappingCard({ v, verified, system }: { v: VerifiedMapping; verified: bo
           <span className="chip">{m.data_type === "personal" ? "personal data" : "non-personal"}</span>
         )}
         {m.relevance != null && <span className="chip">relevance {m.relevance.toFixed(2)}</span>}
-        {m.conflict_detected && <span className="chip warn">⚖ conflict flagged</span>}
+        {m.conflict_detected && <span className="chip warn">conflict flagged</span>}
         {v.classifier_agrees != null && (
           <span className={`chip ${v.classifier_agrees ? "ok" : "warn"}`}>
             NLI {v.classifier_agrees ? "agrees" : "disagrees"}
@@ -285,7 +356,7 @@ function LiveCard({ m }: { m: LiveMapping }) {
             sem {m.semantic_score.toFixed(2)} · kw {(m.keyword_score ?? 0).toFixed(2)}
           </span>
         )}
-        {m.conflict_detected && <span className="chip warn">⚖ conflict</span>}
+        {m.conflict_detected && <span className="chip warn">conflict</span>}
         <span className={`chip ${m.verbatim_ok ? "ok" : "warn"}`}>
           {m.verbatim_ok ? "✓ verbatim" : "✗ not verbatim"}
         </span>
@@ -448,7 +519,7 @@ function RowDetail({ r, onAudit }: { r: OutputRow; onAudit: () => void }) {
         {r.reasoning_trace && <Field label="Reasoning">{r.reasoning_trace}</Field>}
       </div>
       <div className="rd-badges">
-        {r.flag_for_review && <span className="chip warn">⚑ flagged for review</span>}
+        {r.flag_for_review && <span className="chip warn">flagged for review</span>}
         {/out_of_scope|government/i.test(r.notes) && (
           <span className="chip warn">out of scope: government-data carve-out</span>
         )}
@@ -492,6 +563,7 @@ export function App() {
   const [cache, setCache] = useState<"on" | "off">("on"); // off = fresh run (bypass both caches)
   const [gold, setGold] = useState<GoldResult | null>(null);
   const [openRow, setOpenRow] = useState<number | null>(null);
+  const [theme, toggleTheme] = useTheme();
   const endRef = useRef<HTMLDivElement>(null);
 
   const running = busy || (stage >= 0 && stage < 4);
@@ -649,22 +721,36 @@ export function App() {
 
   return (
     <div className="app">
-      <header>
+      <header className="masthead">
         <div className="brand">
-          <h1>ARDEA</h1>
+          <Logo />
+          <div>
+            <h1>ARDEA</h1>
+            <p className="tagline">Autonomous Regulatory Discovery &amp; Evidence Analyser</p>
+          </div>
+        </div>
+        <div className="masthead-actions">
           <span
             className={`badge-offline${live ? " live" : ""}`}
             title={`source: ${live ? "live crawl (real gov portals)" : "offline fixtures"} · mapper: ${engine === "live" ? "AI" : "stub"}`}
           >
-            {live ? "● live crawl" : "offline fixtures · $0.00"}
+            {live && <span className="live-dot" />}
+            {live ? "Live crawl" : "Offline · $0.00"}
           </span>
+          <button
+            className="theme-toggle"
+            onClick={toggleTheme}
+            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+            title="Toggle light / dark"
+          >
+            <ThemeIcon theme={theme} />
+          </button>
         </div>
-        <p className="tagline">Autonomous Regulatory Discovery &amp; Evidence Analyser</p>
-        <p className="sub">
-          Maps a country&rsquo;s data-protection law to the official RDTII Pillar 6 &amp; 7
-          indicators, with a verbatim, auditable citation behind every result.
-        </p>
       </header>
+      <p className="sub">
+        Maps a country&rsquo;s data-protection law to the official RDTII Pillar 6 &amp; 7
+        indicators, with a verbatim, auditable citation behind every result.
+      </p>
 
       <div className="controls">
         <label className="field">
@@ -749,7 +835,7 @@ export function App() {
           </div>
         </label>
         <button className="run" onClick={onRun} disabled={running}>
-          {running ? "Running…" : "▶ Run engine"}
+          {running ? "Running…" : "Run analysis"}
         </button>
       </div>
       <div className="chips-row">
@@ -770,7 +856,7 @@ export function App() {
 
       {!result && !running && (
         <section className="intro">
-          <h2>New here? Here’s what this does.</h2>
+          <h2>How it works</h2>
           <p>
             ARDEA reads a country’s data-protection &amp; digital-trade laws and pinpoints the exact
             legal clause that answers each official <b>RDTII</b> indicator, attaching a
@@ -779,7 +865,7 @@ export function App() {
           <ol className="how">
             <li>
               <b>Pick an economy</b> above (start with the <b>SG</b> chip · Pillar 6) and press
-              <b> ▶ Run engine</b>.
+              <b> Run analysis</b>.
             </li>
             <li>
               <b>Watch it work:</b> it finds official government sources, reads the law, maps clauses
@@ -869,8 +955,8 @@ export function App() {
                   <span className="tag KNOWN">KNOWN</span> already in the database.
                 </li>
                 <li>
-                  <span className="pill ok">✓ authoritative</span> an official government source ·{" "}
-                  <span className="pill bad">⛔ quarantined</span> a non-government link, blocked
+                  <span className="pill ok">Authoritative</span> an official government source ·{" "}
+                  <span className="pill bad">Quarantined</span> a non-government link, blocked
                   before it’s even read.
                 </li>
                 <li>
@@ -918,7 +1004,7 @@ export function App() {
                 <span className="hint">fetch → type-route (HTML / PDF / OCR) → chunk at article boundaries</span>
               </h2>
               <div className="extract-line">
-                📄 <b>{discover.documents.length}</b> binding document
+                <b>{discover.documents.length}</b> binding document
                 {discover.documents.length === 1 ? "" : "s"} fetched and chunked at article boundaries.
                 Guidance &amp; quarantined sources are kept for context but never mapped.
               </div>
@@ -1008,7 +1094,7 @@ export function App() {
                 <>
                   {stage >= 3 && (
                     <div className="extract-line verify-line">
-                      🔒 <b>{result.verified.length}</b> citations checked against the source text ·{" "}
+                      <b>{result.verified.length}</b> citations checked against the source text ·{" "}
                       <b>{reviewN}</b> queued for review · <b>{rejectedN}</b> rejected. No paraphrase
                       survives.
                     </div>
@@ -1097,7 +1183,7 @@ export function App() {
                       >
                         <td>
                           <code>{r.indicator_id}</code>
-                          {r.flag_for_review && <span className="flag-dot" title="flagged for review">⚑</span>}
+                          {r.flag_for_review && <span className="flag-dot" title="flagged for review">●</span>}
                         </td>
                         <td>
                           {r.coverage !== "unknown" ? r.coverage : "—"}
