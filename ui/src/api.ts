@@ -72,15 +72,22 @@ export async function discoverPhase(country: string, pillar: number): Promise<Di
   return res.json();
 }
 
+// Non-streaming run (POST /api/run). Used for raw-provision "paste a clause" mode,
+// which skips discovery and maps the pasted text directly, so there is no SSE phase.
 export async function runPipeline(
   country: string,
   pillar: number,
-  llm?: string,
+  opts?: { llm?: string; crawler?: string; provisionText?: string; noCache?: boolean },
 ): Promise<PipelineResult> {
+  const body: Record<string, unknown> = { country, pillar };
+  if (opts?.llm) body.llm = opts.llm;
+  if (opts?.crawler) body.crawler = opts.crawler;
+  if (opts?.provisionText) body.provision_text = opts.provisionText;
+  if (opts?.noCache) body.no_cache = true;
   const res = await fetch("/api/run", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ country, pillar, llm }),
+    body: JSON.stringify(body),
   });
   if (!res.ok) {
     const detail = await res.json().catch(() => ({ detail: res.statusText }));
