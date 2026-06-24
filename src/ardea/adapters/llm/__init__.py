@@ -62,13 +62,46 @@ _HORIZONTAL_RE = re.compile(
     r"\bany organisation\b|\bany organization\b|\bany person\b|\bacross sectors\b|\bhorizontal\b",
     re.I,
 )
+# Named-sector triggers (coverage=sectoral). A measure that binds a single named
+# sector scores LOWER than a horizontal one and must NOT be miscast as horizontal
+# (issue #47, e.g. a financial-sector cyber-hygiene notice is sectoral, not a
+# horizontal cybersecurity framework). Horizontal language always wins over these
+# — a general law that merely mentions banks is still horizontal.
+_SECTOR_RES: list[tuple[str, re.Pattern[str]]] = [
+    (
+        "financial",
+        re.compile(
+            r"\bbank(s|ing)?\b|\bfinancial institution|\binsurer|\binsurance\b|"
+            r"\bsecurities\b|\bcapital market",
+            re.I,
+        ),
+    ),
+    ("telecom", re.compile(r"\btelecommunication|\btelco\b|\bnetwork service provider", re.I)),
+    ("health", re.compile(r"\bhealthcare\b|\bhospital|\bmedical\b|\bpatient", re.I)),
+    ("energy", re.compile(r"\belectricity\b|\bpower grid\b|\benergy sector", re.I)),
+]
 
 
-def _classify_scope(chunk: str) -> tuple[str, str]:
-    """Deterministic (coverage, data_type) signal from a chunk, for the stub."""
-    coverage = "horizontal" if _HORIZONTAL_RE.search(chunk) else "unknown"
+def _detect_sector(chunk: str) -> str:
+    """Return the first named sector the chunk binds, or '' if none/horizontal."""
+    for sector, pattern in _SECTOR_RES:
+        if pattern.search(chunk):
+            return sector
+    return ""
+
+
+def _classify_scope(chunk: str) -> tuple[str, str, str]:
+    """Deterministic (coverage, data_type, sector) signal from a chunk, for the stub.
+
+    Coverage precedence: explicit horizontal language wins; otherwise a named
+    sector marks the measure sectoral (carrying that sector); else unknown."""
     data_type = "personal" if _PERSONAL_RE.search(chunk) else "unknown"
-    return coverage, data_type
+    if _HORIZONTAL_RE.search(chunk):
+        return "horizontal", data_type, ""
+    sector = _detect_sector(chunk)
+    if sector:
+        return "sectoral", data_type, sector
+    return "unknown", data_type, ""
 
 
 class StubLlm:
@@ -95,7 +128,7 @@ class StubLlm:
                 excerpt = _excerpt_around(chunk, kw)
                 if excerpt is None:
                     continue
-                cov, dtype = _classify_scope(chunk)
+                cov, dtype, sec = _classify_scope(chunk)
                 provisions.append(
                     {
                         "indicator_code": code,
@@ -110,7 +143,7 @@ class StubLlm:
                         # Deterministic RDTII scoping signals so the offline path
                         # exercises coverage/data_type/relevance like a live mapper.
                         "coverage": cov,
-                        "sector": "",
+                        "sector": sec,
                         "data_type": dtype,
                         "relevance": round(min(0.95, 0.6 + 0.02 * len(kw.split())), 2),
                     }
