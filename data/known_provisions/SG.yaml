@@ -40,3 +40,23 @@ provisions:
   - country: SG
     law: "Criminal Procedure Code 2010"
     article: "Section 39"           # 7.5 — lawful access
+
+# Law-level "known laws" + their official source URL, for Round-1 URL REUSE
+# (KnownProvisionIndex.urls_for): a law ARDEA rediscovers cites the canonical
+# government URL instead of leaving Source URL blank. This is an OFFLINE MIRROR —
+# when the organisers' Round 1 Database legal-inventory CSV is present under
+# Database/, that file is authoritative and this block is ignored entirely (see
+# config/loaders.load_known_provisions). URLs are Singapore Statutes Online
+# (sso.agc.gov.sg) short-links, which resolve to the in-force version. Reuse is
+# law-level and NEVER changes the article-level NEW/KNOWN tag.
+known_laws:
+  - law: "Personal Data Protection Act 2012"
+    url: "https://sso.agc.gov.sg/Act/PDPA2012"
+  - law: "Companies Act 1967"
+    url: "https://sso.agc.gov.sg/Act/CoA1967"
+  - law: "Income Tax Act 1947"
+    url: "https://sso.agc.gov.sg/Act/ITA1947"
+  - law: "Employment Act 1968"
+    url: "https://sso.agc.gov.sg/Act/EmA1968"
+  - law: "Criminal Procedure Code 2010"
+    url: "https://sso.agc.gov.sg/Act/CPC2010"

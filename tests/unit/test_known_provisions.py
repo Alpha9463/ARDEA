@@ -94,6 +94,46 @@ def test_my_known(law: str, article: str) -> None:
     assert load_known_provisions("MY").classify("MY", law, article) is DiscoveryTag.KNOWN
 
 
+# Round-1 URL REUSE from the bundled `known_laws:` block — offline, with NO
+# organiser Database/ CSV present. Regression guard for #41: the loader used to
+# read only `provisions:` and ignore YAML URLs, so `urls_for` was a live-but-empty
+# no-op on a bare clone. One representative law per economy + URL scheme.
+_REUSE_URLS = [
+    ("SG", "Personal Data Protection Act 2012", "https://sso.agc.gov.sg/Act/PDPA2012"),
+    ("SG", "Companies Act 1967", "https://sso.agc.gov.sg/Act/CoA1967"),
+    ("AU", "Privacy Act 1988", "https://www.legislation.gov.au/C2004A03712/latest"),
+    (
+        "AU",
+        "Data Availability and Transparency Act 2022",
+        "https://www.legislation.gov.au/C2022A00011/latest",
+    ),
+    ("MY", "Personal Data Protection Act 2010", "https://lom.agc.gov.my/akta/Act709"),
+    ("MY", "Criminal Procedure Code 2018", "https://lom.agc.gov.my/akta/Act593"),
+]
+
+
+@pytest.mark.parametrize(("cc", "law", "url"), _REUSE_URLS)
+def test_bundled_known_laws_supply_reuse_urls_offline(cc: str, law: str, url: str) -> None:
+    assert url in load_known_provisions(cc).urls_for(cc, law)
+
+
+def test_reuse_url_matches_law_tolerantly_without_year() -> None:
+    # A live document titling the act without its year ("...Act") still reuses the URL.
+    idx = load_known_provisions("SG")
+    assert idx.urls_for("SG", "Personal Data Protection Act") == [
+        "https://sso.agc.gov.sg/Act/PDPA2012"
+    ]
+
+
+def test_bundled_url_reuse_does_not_change_tagging() -> None:
+    # URL reuse is law-level; a non-surveyed article of a known law is still NEW.
+    idx = load_known_provisions("MY")
+    assert idx.urls_for("MY", "Personal Data Protection Act 2010")  # carries a reuse URL
+    assert (
+        idx.classify("MY", "Personal Data Protection Act 2010", "Section 999") is DiscoveryTag.NEW
+    )
+
+
 def test_misattributed_provisions_are_not_known() -> None:
     # Regression: sections that the DB attributes to a DIFFERENT act, or that were
     # decimal-code mis-harvests, must NOT be tagged KNOWN under the wrong law.
