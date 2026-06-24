@@ -13,6 +13,7 @@ from typing import TypeVar
 
 from ardea.adapters.embed import cosine
 from ardea.container import Container
+from ardea.domain.confidence import ConfidenceSignals, calibrate_confidence
 from ardea.domain.discovery import KnownProvisionIndex
 from ardea.domain.indicators import IndicatorSpec
 from ardea.domain.models import (
@@ -159,11 +160,13 @@ def map_documents(
                 spec = by_code.get(prov.indicator_code)
                 if spec is None:  # model invented an out-of-set code -> drop
                     continue
+                # Thread the Pass-1 candidate so calibration can corroborate with the
+                # semantic + keyword sub-scores (issue #36).
+                rc = rank_by_code.get(prov.indicator_code)
                 vm = _verify_and_route(
-                    container, document, chunk, prov, spec, country, known, prompt, raw_json
+                    container, document, chunk, prov, spec, country, known, prompt, raw_json, rc
                 )
                 # Reveal the Pass-1 ranking sub-scores + which model served the call.
-                rc = rank_by_code.get(prov.indicator_code)
                 if rc is not None:
                     vm.semantic_score = round(rc.semantic, 4)
                     vm.keyword_score = round(rc.keyword, 4)
@@ -184,6 +187,8 @@ def map_documents(
                     data_type=vm.mapping.data_type.value,
                     relevance=vm.mapping.relevance,
                     confidence=vm.mapping.confidence,
+                    self_reported_confidence=vm.mapping.self_reported_confidence,
+                    confidence_rationale=vm.confidence_rationale,
                     conflict_detected=vm.mapping.conflict_detected,
                     classifier_agrees=vm.classifier_agrees,
                     excerpt=vm.mapping.source_span.verbatim_excerpt,
@@ -206,13 +211,16 @@ def _verify_and_route(
     known: KnownProvisionIndex,
     llm_prompt: str = "",
     llm_response: str = "",
+    ranked: RankedCandidate | None = None,
 ) -> VerifiedMapping:
     # `prov` is an LlmProvision; read fields structurally to avoid import cycle.
     excerpt = getattr(prov, "verbatim_excerpt", "")
     rationale = getattr(prov, "mapping_rationale", "")
     conflict = bool(getattr(prov, "conflict_detected", False))
     reasoning = getattr(prov, "reasoning_trace", "")
-    confidence = float(getattr(prov, "confidence", 0.0))
+    # The model's RAW self-report; the stored `confidence` becomes the CALIBRATED
+    # value derived from corroboration signals below (issue #36).
+    self_reported = float(getattr(prov, "confidence", 0.0))
     coverage = _coerce(getattr(prov, "coverage", ""), Coverage, Coverage.UNKNOWN)
     data_type = _coerce(getattr(prov, "data_type", ""), DataType, DataType.UNKNOWN)
     sector = str(getattr(prov, "sector", "") or "")
@@ -242,20 +250,42 @@ def _verify_and_route(
         mapping_rationale=rationale,
         conflict_detected=conflict,
         reasoning_trace=reasoning,
-        confidence=confidence,
+        confidence=0.0,  # set from calibration below
+        self_reported_confidence=self_reported,
         coverage=coverage,
         sector=sector,
         data_type=data_type,
         relevance=scope.relevance,
     )
 
+    # Pass-1 corroboration sub-scores (semantic cosine, keyword overlap), when a
+    # candidate was threaded; absent in direct-call paths (treated as neutral).
+    semantic = ranked.semantic if ranked is not None else None
+    keyword = ranked.keyword if ranked is not None else None
+    threshold = container.registry.semantic_threshold
+
     if not outcome.ok:
+        # Verbatim failure is a hard gate -> calibrated confidence 0.0.
+        calib = calibrate_confidence(
+            ConfidenceSignals(
+                verbatim_ok=False,
+                relevance=scope.relevance,
+                self_reported=self_reported,
+                classifier_agrees=None,
+                conflict_detected=conflict,
+                semantic=semantic,
+                keyword=keyword,
+                semantic_threshold=threshold,
+            )
+        )
+        mapping.confidence = calib.value
         return VerifiedMapping(
             document_id=document.id,
             mapping=mapping,
             status=ReviewStatus.REJECTED,
             verbatim_ok=False,
             notes=f"verbatim_check_failed:{outcome.reason}",
+            confidence_rationale=calib.rationale,
             llm_prompt=llm_prompt,
             llm_response=llm_response,
         )
@@ -263,7 +293,23 @@ def _verify_and_route(
     classifier = container.verifier.agrees(
         outcome.canonical_excerpt or excerpt, spec.code, spec.definition
     )
-    status = _route(confidence, conflict, classifier)
+    # Calibrated, evidence-derived confidence (issue #36): pool the corroboration
+    # signals instead of trusting the model's self-report. Routing decides against
+    # the CALIBRATED value so auto-accept requires real corroboration.
+    calib = calibrate_confidence(
+        ConfidenceSignals(
+            verbatim_ok=True,
+            relevance=scope.relevance,
+            self_reported=self_reported,
+            classifier_agrees=classifier,
+            conflict_detected=conflict,
+            semantic=semantic,
+            keyword=keyword,
+            semantic_threshold=threshold,
+        )
+    )
+    mapping.confidence = calib.value
+    status = _route(calib.value, conflict, classifier)
     # OCR quality gate: a poor scan (CER above the proxy threshold) is never
     # auto-accepted, however confident the mapper is — downgrade to human review
     # so a garbled source cannot slip through as final. The runner surfaces the
@@ -292,6 +338,7 @@ def _verify_and_route(
         classifier_agrees=classifier,
         discovery_tag=tag,
         notes="; ".join(note_parts),
+        confidence_rationale=calib.rationale,
         llm_prompt=llm_prompt,
         llm_response=llm_response,
     )
