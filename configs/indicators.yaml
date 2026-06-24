@@ -40,6 +40,10 @@ profiles:
               Measures applied to GOVERNMENT data are NOT scored — the indicator
               targets commercial transactions. Personal-data and horizontal
               (cross-sector) measures score higher than non-personal / sectoral.
+              A confidentiality / secrecy duty (e.g. a bank's duty not to DISCLOSE
+              customer information) is NOT a cross-border transfer ban — do not map
+              it here. Map only an actual prohibition on TRANSFERRING / localisation
+              of data, not a non-disclosure obligation.
             # Tightened against real drafting: "processed in" matched "processed in
             # accordance with"; bare "ban" matched "urban" etc. Cover the "must not
             # transfer" variant (Singapore PDPA) alongside "shall not transfer".
@@ -162,7 +166,12 @@ profiles:
             definition: >-
               Whether the economy has a dedicated cybersecurity law (horizontal or
               sectoral), as opposed to relying on general laws. "Lack" scores high.
-            scope_notes: "Dedicated horizontal -> 0. Non-dedicated or dedicated-sectoral -> 0.5. None -> 1."
+            scope_notes: >-
+              Dedicated horizontal -> 0. Non-dedicated or dedicated-sectoral -> 0.5.
+              None -> 1. A sector regulator's cyber notice (e.g. a financial-sector
+              cyber-hygiene notice binding only banks) is SECTORAL (coverage=sectoral,
+              0.5), NOT a horizontal cybersecurity framework (0) — set coverage by
+              who the measure binds, not by the presence of cyber vocabulary.
             keywords: [cybersecurity act, cyber security, computer misuse, critical information
                        infrastructure, incident response, cybercrime]
             scoring:
@@ -180,7 +189,12 @@ profiles:
               be retained and made available to authorities. Focus is on DURATION
               (distinct from local-storage 6.2 which is about LOCATION).
             scope_notes: "Government data not scored. A 'retain as long as necessary' rule with no minimum period -> 0."
+            # Real drafting puts the data object between the verb and the duration
+            # ("retain <X> for at least <N>"), so match the duration phrase itself
+            # ("for at least", "for a period of", "not less than") not just the rigid
+            # "retain for at least" (issue #47: 7.3 retention duration vs 6.2 storage).
             keywords: [retain for at least, retention period, kept for a period of,
+                       for at least, for a period of, not less than, minimum retention period,
                        store for, minimum retention, preserve records for]
             scoring:
               "1": "A minimum data-retention period is specified."
