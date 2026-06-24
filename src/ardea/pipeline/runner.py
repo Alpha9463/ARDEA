@@ -6,8 +6,9 @@ import re
 import time
 from urllib.parse import urlparse
 
-from ardea.config import load_known_provisions
+from ardea.config import load_commitments, load_known_provisions
 from ardea.container import Container
+from ardea.domain.commitments import commitment_rows, score_commitments
 from ardea.domain.discovery import parse_law_number
 from ardea.domain.models import (
     CostEstimate,
@@ -135,11 +136,20 @@ def _merge_sources(into: OutputRow, other: OutputRow) -> None:
 
 
 def _score_pillar(
-    container: Container, pillar: Pillar, verified: list[VerifiedMapping], result: PipelineResult
+    container: Container,
+    country: str,
+    pillar: Pillar,
+    verified: list[VerifiedMapping],
+    result: PipelineResult,
+    include_third_party: bool,
 ) -> None:
-    """Zone-3 (optional): score every regulatory indicator of the pillar from its
-    accepted, in-scope evidence, weight-aggregate into a pillar score, and stamp
-    each row with its indicator's score."""
+    """Zone-3 (optional): score every indicator of the pillar, weight-aggregate
+    into a pillar score, and stamp each row with its indicator's score.
+
+    Regulatory indicators are scored from their accepted, in-scope evidence.
+    Third-party indicators (e.g. 6.5, sourced from TAPED not statutes) are scored
+    and CITED from the curated binding-commitments reference set — so the pillar
+    aggregate is complete instead of silently dropping 6.5's weight."""
     specs = container.registry.regulatory_for_pillar(pillar)
     evidence: dict[str, list[Evidence]] = {s.code: [] for s in specs}
     for vm in verified:
@@ -159,6 +169,21 @@ def _score_pillar(
                 )
             )
     indicator_scores = [score_indicator(s, evidence[s.code]) for s in specs]
+
+    # Third-party indicators (TAPED-sourced, e.g. P6-I5): score + emit cited rows.
+    # Only on a full discovery run — the raw-text path maps a single pasted clause
+    # and must not append an unrelated treaty row.
+    if include_third_party:
+        for spec in container.registry.for_pillar(pillar):
+            if spec.is_regulatory:
+                continue
+            cset = load_commitments(country)
+            if cset is not None and cset.indicator != spec.code:
+                cset = None
+            indicator_scores.append(score_commitments(spec, cset))
+            if cset is not None:
+                result.rows.extend(commitment_rows(country, spec, cset))
+
     result.pillar_score = score_pillar(int(pillar), indicator_scores)
     score_by_code = {s.code: s.score for s in indicator_scores}
     for row in result.rows:
@@ -199,7 +224,11 @@ def run_pipeline_text(
     try:
         raw = RawContent(url="user://provision", content_type="text/plain", text=text)
         document = container.extractor.extract(raw, country.upper())
-        return _map_and_assemble(container, country, pillar, [document], result, started)
+        # Map ONLY the pasted clause: no discovery, and no third-party (treaty) rows
+        # appended — every exported row must cite the pasted text.
+        return _map_and_assemble(
+            container, country, pillar, [document], result, started, include_third_party=False
+        )
     finally:
         getattr(container.crawler, "close", lambda: None)()
 
@@ -223,9 +252,13 @@ def _map_and_assemble(
     documents: list[Document],
     result: PipelineResult,
     started: float,
+    include_third_party: bool = True,
 ) -> PipelineResult:
     """Shared tail of every run: ingest documents -> map -> verify -> rows -> score
-    -> cost. Used by both the discovery path (_run) and the raw-text path."""
+    -> cost. Used by both the discovery path (_run) and the raw-text path.
+
+    ``include_third_party`` emits the TAPED-sourced indicator rows (e.g. 6.5); the
+    raw-text path disables it so only the pasted clause is cited."""
     for document in documents:
         container.store.save_document(document)
         container.store.save_chunks(container.extractor.chunk(document))
@@ -267,7 +300,7 @@ def _map_and_assemble(
         else:
             _merge_sources(existing, row)
 
-    _score_pillar(container, pillar, verified, result)
+    _score_pillar(container, country, pillar, verified, result, include_third_party)
 
     elapsed = time.perf_counter() - started
     cpm = container.cost_per_mtok

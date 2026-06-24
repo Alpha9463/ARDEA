@@ -3,6 +3,7 @@
 from ardea.config.loaders import (
     find_repo_root,
     load_authorities,
+    load_commitments,
     load_indicator_registry,
     load_known_provisions,
     load_models_config,
@@ -14,6 +15,7 @@ __all__ = [
     "find_repo_root",
     "get_settings",
     "load_authorities",
+    "load_commitments",
     "load_indicator_registry",
     "load_known_provisions",
     "load_models_config",
