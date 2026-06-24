@@ -64,16 +64,37 @@ def load_models_config(override_dir: Path | None = None) -> dict[str, Any]:
 def load_known_provisions(country: str, override_dir: Path | None = None) -> KnownProvisionIndex:
     """Known provisions for NEW/KNOWN tagging.
 
-    Combines the bundled sample-kit registry (article-level) with the Round 1
-    Database legal inventory (law-level, reconciled by economy) when that
-    organiser file is present locally. The inventory is untracked, so absence is
-    normal (e.g. a deployed instance) and degrades to the sample kit only."""
+    Combines the bundled sample-kit registry (article-level ``provisions``) with a
+    law-level "known laws" list carrying each surveyed law's official source URL
+    (for Round-1 URL reuse, ``KnownProvisionIndex.urls_for``). The law-level list
+    comes from the organisers' Round 1 Database legal inventory when it is present
+    locally (authoritative), and otherwise from the bundled ``known_laws:`` block
+    in the YAML — an offline mirror so URL reuse works on a bare clone with no
+    network and no organiser files. The inventory is untracked, so its absence is
+    normal (e.g. a deployed instance)."""
     path = data_dir(override_dir) / "known_provisions" / f"{country.upper()}.yaml"
     entries: list[dict[str, str]] = []
+    yaml_laws: list[dict[str, str]] = []
+    code = country.upper()
     if path.is_file():
         raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-        entries = raw.get("provisions", []) if isinstance(raw, dict) else []
-    return KnownProvisionIndex(entries, known_laws=_load_round1_known_laws(country))
+        if isinstance(raw, dict):
+            entries = raw.get("provisions", []) or []
+            for kl in raw.get("known_laws", []) or []:
+                if isinstance(kl, dict) and (kl.get("law") or "").strip():
+                    yaml_laws.append(
+                        {
+                            "country": code,
+                            "law": str(kl.get("law", "")).strip(),
+                            "url": str(kl.get("url", "")).strip(),
+                            "timeframe": str(kl.get("timeframe", "")).strip(),
+                        }
+                    )
+    # The Round 1 Database is the single source of truth when present; the bundled
+    # YAML known_laws are the fallback (not merged) so a row never cites both the
+    # organisers' recorded URL and our canonical mirror for the same law.
+    csv_laws = _load_round1_known_laws(country)
+    return KnownProvisionIndex(entries, known_laws=csv_laws or yaml_laws)
 
 
 def load_commitments(country: str, override_dir: Path | None = None) -> CommitmentSet | None:
