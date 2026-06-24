@@ -89,8 +89,12 @@ def test_run_surfaces_ranking_subscores_and_model_provenance() -> None:
     from ardea.pipeline import run_pipeline
 
     result = run_pipeline(build_container(get_settings()), "SG", Pillar.CROSS_BORDER)
-    assert result.rows
-    for row in result.rows:
+    # Pass-1 ranking + model provenance applies to MAPPED rows; third-party
+    # indicator rows (e.g. 6.5, sourced from TAPED not statutes) are reference-cited
+    # and carry no ranking sub-scores.
+    mapped = [r for r in result.rows if r.served_by != "taped-reference"]
+    assert mapped
+    for row in mapped:
         assert row.served_by == "stub-deterministic-v1"  # offline mapper provenance
         assert row.semantic_score is not None  # Pass-1 cosine surfaced
         assert row.keyword_score is not None and 0.0 <= row.keyword_score <= 1.0

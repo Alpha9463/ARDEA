@@ -9,6 +9,7 @@ from typing import Any
 
 import yaml
 
+from ardea.domain.commitments import CommitmentSet
 from ardea.domain.countries import UnknownCountryError, normalize_country
 from ardea.domain.discovery import KnownProvisionIndex
 from ardea.domain.indicators import IndicatorRegistry
@@ -73,6 +74,19 @@ def load_known_provisions(country: str, override_dir: Path | None = None) -> Kno
         raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
         entries = raw.get("provisions", []) if isinstance(raw, dict) else []
     return KnownProvisionIndex(entries, known_laws=_load_round1_known_laws(country))
+
+
+def load_commitments(country: str, override_dir: Path | None = None) -> CommitmentSet | None:
+    """Binding cross-border data-flow commitments for the third-party indicator
+    6.5 (P6-I5), from ``data/commitments/<COUNTRY>.yaml``. Returns None when no
+    record exists for the economy (degrades to 'no binding agreement -> score 1')."""
+    path = data_dir(override_dir) / "commitments" / f"{country.upper()}.yaml"
+    if not path.is_file():
+        return None
+    raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    if not isinstance(raw, dict):
+        return None
+    return CommitmentSet.model_validate(raw)
 
 
 def _load_round1_known_laws(country: str) -> list[dict[str, str]]:

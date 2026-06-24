@@ -1,0 +1,37 @@
+# Binding cross-border data-flow commitments for indicator P6-I5 (RDTII 6.5).
+# RDTII scores 6.5 from the TAPED dataset (treaty status), not from statutes, so
+# ARDEA records it from this curated, citation-bearing reference set. Each
+# `verbatim_excerpt` is a substring of its `context` so the row keeps a checkable
+# quote — the same anti-hallucination invariant as a mined statute.
+# Polarity: party to >=1 BINDING agreement -> 6.5 scores 0 (open); none/mixed -> 1.
+country: SG
+indicator: P6-I5
+commitments:
+  - agreement: "Comprehensive and Progressive Agreement for Trans-Pacific Partnership"
+    short_name: "CPTPP"
+    provision_ref: "Article 14.11"
+    binding: binding
+    in_force: "2018-12-30"
+    source_url: "https://www.mti.gov.sg/Trade/Free-Trade-Agreements/CPTPP"
+    verbatim_excerpt: >-
+      Each Party shall allow the cross-border transfer of information by
+      electronic means, including personal information, when this activity is
+      for the conduct of the business of a covered person.
+    context: >-
+      Article 14.11: Cross-Border Transfer of Information by Electronic Means.
+      1. The Parties recognise that each Party may have its own regulatory
+      requirements concerning the transfer of information by electronic means.
+      2. Each Party shall allow the cross-border transfer of information by
+      electronic means, including personal information, when this activity is
+      for the conduct of the business of a covered person.
+      3. Nothing in this Article shall prevent a Party from adopting or
+      maintaining measures inconsistent with paragraph 2 to achieve a
+      legitimate public policy objective, provided that the measure is not
+      applied in a manner which would constitute a means of arbitrary or
+      unjustifiable discrimination or a disguised restriction on trade and does
+      not impose restrictions on transfers of information greater than are
+      required to achieve the objective.
+also_party_to:
+  - "Digital Economy Partnership Agreement (DEPA)"
+  - "Australia–Singapore Digital Economy Agreement (SADEA)"
+  - "Regional Comprehensive Economic Partnership (RCEP)"
