@@ -172,6 +172,10 @@ class ProvisionMapping(BaseModel):
     conflict_detected: bool = False
     reasoning_trace: str = ""
     confidence: float = Field(default=0.0, ge=0.0, le=1.0)
+    # The model's RAW self-reported confidence, kept for the technical judge.
+    # `confidence` above is the CALIBRATED value (issue #36); this preserves the
+    # uncalibrated self-report so the two can be compared. None pre-calibration.
+    self_reported_confidence: float | None = Field(default=None, ge=0.0, le=1.0)
     # RDTII scoping signals (issue: scope-aware mapping). Coverage + data_type
     # drive the indicator score; relevance is in-scope confidence, kept SEPARATE
     # from extraction `confidence` per the methodology.
@@ -191,6 +195,9 @@ class VerifiedMapping(BaseModel):
     classifier_agrees: bool | None = None
     discovery_tag: DiscoveryTag = DiscoveryTag.NEW
     notes: str = ""
+    # How the calibrated `mapping.confidence` was derived from the corroboration
+    # signals (issue #36) — surfaced so "why is this 0.72?" is auditable.
+    confidence_rationale: str = ""
     # Full model I/O for transparency (the front-end reveals these): the exact user
     # prompt the model received for this chunk (source text + candidate indicators)
     # and the raw structured response it returned.
@@ -322,6 +329,10 @@ class OutputRow(BaseModel):
     semantic_score: float | None = None  # Pass-1 cosine similarity for the mapped indicator
     keyword_score: float | None = None  # Pass-1 keyword-overlap fraction
     served_by: str = ""  # model that produced this mapping (primary or open-weights fallback)
+    # Calibrated-confidence transparency (issue #36): the model's raw self-report
+    # (vs. the calibrated `confidence`) and the per-signal derivation of the latter.
+    self_reported_confidence: float | None = None
+    confidence_rationale: str = ""
 
     def all_urls(self) -> list[str]:
         return self.source_urls or ([self.source_url] if self.source_url else [])

@@ -47,7 +47,7 @@ def test_ocr_cer_gate_downgrades_confident_mapping_on_poor_scan() -> None:
     from ardea.container import build_container
     from ardea.domain.discovery import KnownProvisionIndex
     from ardea.domain.models import Chunk, Document, DocumentType, Pillar, ReviewStatus
-    from ardea.pipeline.nodes import _verify_and_route
+    from ardea.pipeline.nodes import RankedCandidate, _verify_and_route
 
     container = build_container(get_settings())
     spec = container.registry.regulatory_for_pillar(Pillar.CROSS_BORDER)[0]
@@ -68,6 +68,11 @@ def test_ocr_cer_gate_downgrades_confident_mapping_on_poor_scan() -> None:
         confidence=0.95,
     )
     known = KnownProvisionIndex()
+    # Issue #36: routing now decides on the CALIBRATED confidence, which auto-accepts
+    # only on real corroboration (not the model's self-report alone). Thread a Pass-1
+    # candidate with a full keyword match so this mapping is genuinely auto-acceptable
+    # — that is exactly what the scan-quality gate must override for the dirty twin.
+    rc = RankedCandidate(spec=spec, semantic=0.0, keyword=1.0, final_rank=1.1)
 
     def _doc(cer: float, did: str) -> Document:
         return Document(
@@ -81,8 +86,12 @@ def test_ocr_cer_gate_downgrades_confident_mapping_on_poor_scan() -> None:
             ocr_cer=cer,
         )
 
-    clean = _verify_and_route(container, _doc(0.01, "d1"), chunk, prov, spec, "SG", known)
-    dirty = _verify_and_route(container, _doc(0.20, "d2"), chunk, prov, spec, "SG", known)
+    clean = _verify_and_route(
+        container, _doc(0.01, "d1"), chunk, prov, spec, "SG", known, ranked=rc
+    )
+    dirty = _verify_and_route(
+        container, _doc(0.20, "d2"), chunk, prov, spec, "SG", known, ranked=rc
+    )
 
     assert clean.verbatim_ok and dirty.verbatim_ok
     assert clean.status is ReviewStatus.AUTO_ACCEPT  # clean scan + confident -> auto-accept

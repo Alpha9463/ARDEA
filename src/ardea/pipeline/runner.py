@@ -114,6 +114,8 @@ def _row(vm: VerifiedMapping, document: Document) -> OutputRow:
         semantic_score=vm.semantic_score,
         keyword_score=vm.keyword_score,
         served_by=vm.served_by,
+        self_reported_confidence=m.self_reported_confidence,
+        confidence_rationale=vm.confidence_rationale,
     )
 
 
