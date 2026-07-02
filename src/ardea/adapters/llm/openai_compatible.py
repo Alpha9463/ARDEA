@@ -56,6 +56,16 @@ class OpenAiCompatibleLlm:
             self._client = httpx.Client(timeout=self._timeout)
         return self._client
 
+    def close(self) -> None:
+        """Release the httpx connection pool (#56). Without this the lazily-created
+        client lives until GC — fine for the run-scoped CLI, but a long-lived server
+        building a container per request would accumulate pools. Idempotent, and the
+        adapter stays usable afterwards (the next call lazily re-creates the client).
+        Called from the pipeline's cleanup path, mirroring ``crawler.close()``."""
+        if self._client is not None:
+            self._client.close()
+            self._client = None
+
     def structured_generate(
         self, *, system: str, prompt: str, schema: type[BaseModel]
     ) -> tuple[dict[str, object], LlmUsage]:

@@ -196,6 +196,27 @@ class FallbackLlm:
                 raise
             return self._fallback.structured_generate(system=system, prompt=prompt, schema=schema)
 
+    def close(self) -> None:
+        """Release both backends' resources (duck-typed, like ``crawler.close``)."""
+        getattr(self._primary, "close", lambda: None)()
+        getattr(self._fallback, "close", lambda: None)()
+
+
+# Clear programming errors that must SURFACE instead of silently re-routing to the
+# fallback (#56): a TypeError/AttributeError/NameError in the primary call path is a
+# code bug (e.g. a schema misuse), and masking it behind the fallback makes it
+# undiagnosable. Deliberately NOT included: KeyError/IndexError/JSONDecodeError —
+# in the adapters those arise from a MALFORMED PROVIDER PAYLOAD (e.g. a 200 with an
+# error body missing ``choices``), which is exactly the provider misbehaviour the
+# fallback exists for. Everything else stays resilience-first (fall back).
+_PROGRAMMING_ERRORS = (TypeError, AttributeError, NameError)
+
+
+def default_should_fallback(exc: Exception) -> bool:
+    """Container-default fallback predicate: re-route on provider/transport errors,
+    re-raise obvious programming errors."""
+    return not isinstance(exc, _PROGRAMMING_ERRORS)
+
 
 class CachingLlm:
     """Decorator: cache structured LLM responses on disk, keyed by model+system+prompt.
@@ -261,3 +282,7 @@ class CachingLlm:
         except OSError:
             pass  # a cache write failure must never break a run
         return payload, usage
+
+    def close(self) -> None:
+        """Pass close through to the wrapped adapter (duck-typed)."""
+        getattr(self._inner, "close", lambda: None)()
