@@ -25,6 +25,17 @@ from ardea.pipeline import run_pipeline
         ("AU", Pillar.CROSS_BORDER, "P6-I1", "C2012A00063"),  # My Health Records — localisation
         ("MY", Pillar.DOMESTIC, "P7-I3", "Act53"),  # Income Tax Act s82 — retention
         ("MY", Pillar.DOMESTIC, "P7-I2", "Act854"),  # Cyber Security Act 2024
+        # Faithful enrichment: each below mirrors the exact law the Round-1 gold
+        # cites for a previously-missed indicator (score > 0), never a fabrication.
+        ("AU", Pillar.DOMESTIC, "P7-I1", "C2004A03712"),  # Privacy Act APP 3 — framework exists
+        ("AU", Pillar.DOMESTIC, "P7-I2", "C2018A00029"),  # SOCI Act 2018 — cyber framework
+        ("AU", Pillar.DOMESTIC, "P7-I3", "C2004A02124"),  # TIA Act s187C — 2-year retention
+        ("AU", Pillar.DOMESTIC, "P7-I5", "C2004A02124"),  # TIA Act s178 — warrantless access
+        ("AU", Pillar.CROSS_BORDER, "P6-I2", "C2012A00063"),  # My Health Records — local storage
+        ("MY", Pillar.DOMESTIC, "P7-I4", "Act709"),  # PDPA s12A (2024 amendment) — DPO
+        ("MY", Pillar.DOMESTIC, "P7-I5", "Act747"),  # Security Offences Act — access
+        ("MY", Pillar.CROSS_BORDER, "P6-I2", "Act53"),  # Income Tax Act — kept in Malaysia
+        ("SG", Pillar.DOMESTIC, "P7-I5", "CPC2010"),  # Criminal Procedure Code — police access
     ],
 )
 def test_enriched_gold_provision_is_covered(
