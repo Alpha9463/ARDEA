@@ -32,6 +32,9 @@ def test_run_pipeline_text_maps_pasted_clause_without_discovery() -> None:
     assert not result.sources  # discovery was skipped — no crawl
     assert result.rows, "the pasted clause should map to at least one P6 indicator"
     assert any(r.indicator_id.startswith("P6-") for r in result.rows)
+    # A single pasted clause must not fan out into unrelated absence rows (#49) —
+    # those are a full-discovery-run concept, like the third-party treaty rows.
+    assert not any(r.notes.startswith("absence_row:") for r in result.rows)
     # anti-hallucination: every exported snippet is verbatim-present in the input.
     normalised_input = " ".join(_CLAUSE.split())
     for r in result.rows:

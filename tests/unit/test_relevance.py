@@ -37,3 +37,53 @@ def test_government_data_carveout_forces_out_of_scope() -> None:
     v = assess_relevance(_spec("P6-I1"), "applies to government data held by a public agency", 0.95)
     assert v.in_scope is False
     assert v.reason == "out_of_scope:government_data"
+
+
+# --- #49: enabling power != measure ---
+
+
+def test_bare_enabling_power_is_out_of_scope() -> None:
+    v = assess_relevance(
+        _spec(),
+        "The Minister may make regulations providing for the transfer of personal data.",
+        model_relevance=0.9,
+    )
+    assert v.in_scope is False
+    assert v.reason == "out_of_scope:enabling_power"
+    assert v.relevance <= 0.2  # excluded from scoring like the gov-data carve-out
+
+
+def test_power_plus_obligation_is_substantive_and_scores() -> None:
+    # A clause that empowers AND imposes duties is a measure, not a bare power.
+    v = assess_relevance(
+        _spec(),
+        "The Authority may issue codes of practice, and an organisation shall not "
+        "transfer personal data outside Singapore except in accordance with them.",
+        model_relevance=0.9,
+    )
+    assert v.in_scope is True
+    assert v.reason == "in_scope"
+
+
+def test_obligation_without_power_language_unaffected() -> None:
+    v = assess_relevance(
+        _spec(),
+        "An organisation shall not transfer any personal data to a country outside "
+        "Singapore except in accordance with prescribed requirements.",
+        model_relevance=0.9,
+    )
+    assert v.in_scope is True
+
+
+def test_enabling_power_detector_is_sentence_bounded() -> None:
+    # The power phrase and the instrument type in DIFFERENT sentences must not
+    # combine into a false positive across the '.' boundary.
+    from ardea.domain.relevance import is_bare_enabling_power
+
+    assert is_bare_enabling_power("The Minister may make regulations for this Part.") is True
+    assert (
+        is_bare_enabling_power(
+            "The Minister may decide. Data controllers keep records under the regulations."
+        )
+        is False
+    )

@@ -76,6 +76,29 @@ def test_flag_for_review_is_selective_not_universal() -> None:
 
 
 @pytest.mark.integration
+def test_no_evidence_indicator_ships_a_cited_absence_row() -> None:
+    """#49: an indicator with no accepted evidence appears as a cited score-0 row
+    naming the general framework law — not a silently omitted row. Offline, SG P6
+    yields nothing for at least one regulatory indicator, so an absence row citing
+    the PDPA must be present, honest (no fabricated snippet, KNOWN, verify-me),
+    and score-stamped by the Zone-3 pass."""
+    result = run_pipeline(build_container(get_settings()), "SG", Pillar.CROSS_BORDER)
+    absent = [r for r in result.rows if r.notes.startswith("absence_row:")]
+    assert absent, "expected at least one absence row on the offline SG P6 run"
+    for row in absent:
+        assert row.law_name == "Personal Data Protection Act 2012"
+        assert row.source_url == "https://sso.agc.gov.sg/Act/PDPA2012"
+        assert row.verbatim_snippet == ""  # never fabricated
+        assert row.discovery_tag.value == "KNOWN"  # no NEW inflation
+        assert row.needs_verification  # a crawl miss can masquerade as absence
+        assert row.rdtii_score is not None  # stamped by the pillar scorer
+        assert 0 < len(row.mapping_rationale) <= 300
+    # An absence row exists ONLY for indicators with no mapped evidence.
+    evidenced = {r.indicator_id for r in result.rows if not r.notes.startswith("absence_row:")}
+    assert not any(r.indicator_id in evidenced for r in absent)
+
+
+@pytest.mark.integration
 def test_reference_chasing_surfaces_subsidiary_regs() -> None:
     """The agent navigates sso portal -> PDPA -> Transfer Regulations (NEW evidence)."""
     container = build_container(get_settings())

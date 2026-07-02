@@ -89,10 +89,12 @@ def test_run_surfaces_ranking_subscores_and_model_provenance() -> None:
     from ardea.pipeline import run_pipeline
 
     result = run_pipeline(build_container(get_settings()), "SG", Pillar.CROSS_BORDER)
-    # Pass-1 ranking + model provenance applies to MAPPED rows; third-party
-    # indicator rows (e.g. 6.5, sourced from TAPED not statutes) are reference-cited
-    # and carry no ranking sub-scores.
-    mapped = [r for r in result.rows if r.served_by != "taped-reference"]
+    # Pass-1 ranking + model provenance applies to MAPPED rows; synthesized rows —
+    # third-party TAPED citations (6.5) and no-evidence absence rows (#49) — are
+    # reference-derived, not model-mapped, and carry no ranking sub-scores.
+    mapped = [
+        r for r in result.rows if r.served_by not in ("taped-reference", "absence-synthesis")
+    ]
     assert mapped
     for row in mapped:
         assert row.served_by == "stub-deterministic-v1"  # offline mapper provenance
