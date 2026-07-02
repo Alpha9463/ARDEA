@@ -28,11 +28,12 @@ jobs:
       - uses: actions/checkout@v4
 
       # The live stack runs on OCI Ampere A1 (arm64) — see docs/adr/0007 — but the
-      # deploy (infra/oci/deploy.sh) rebuilds the images NATIVELY on the A1 box, so
-      # CI's arm64 build is only a "does it compile on arm" check. It is expensive
-      # (QEMU emulation, ~10-20 min), so run it ONLY on push to main (pre-deploy);
-      # PRs build amd64 only (fast) to keep runner minutes down.
-      - if: github.event_name == 'push'
+      # deploy (infra/oci/deploy.sh) rebuilds the images NATIVELY on the A1 box, so a
+      # CI arm64 build proves nothing the deploy doesn't, and the QEMU-emulated arm64
+      # build is by far the slowest job (~10-20 min). So CI builds amd64 only on both
+      # PRs and main; the arm64 cross-build is opt-in via workflow_dispatch (a
+      # pre-deploy spot-check) rather than firing on every merge.
+      - if: github.event_name == 'workflow_dispatch'
         uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
 
@@ -42,7 +43,7 @@ jobs:
           context: .
           file: infra/Dockerfile
           push: false
-          platforms: ${{ github.event_name == 'push' && 'linux/amd64,linux/arm64' || 'linux/amd64' }}
+          platforms: ${{ github.event_name == 'workflow_dispatch' && 'linux/amd64,linux/arm64' || 'linux/amd64' }}
           tags: ardea-api:ci
 
       - name: Build UI image
@@ -51,7 +52,7 @@ jobs:
           context: ui
           file: ui/Dockerfile
           push: false
-          platforms: ${{ github.event_name == 'push' && 'linux/amd64,linux/arm64' || 'linux/amd64' }}
+          platforms: ${{ github.event_name == 'workflow_dispatch' && 'linux/amd64,linux/arm64' || 'linux/amd64' }}
           tags: ardea-ui:ci
 
   compose-config:
