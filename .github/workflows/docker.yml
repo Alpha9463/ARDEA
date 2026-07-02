@@ -14,6 +14,12 @@ on:
       - "ui/**"
   workflow_dispatch:
 
+# Cancel an in-flight build when a new commit is pushed to the same ref — a rapid
+# series of PR pushes no longer runs several multi-minute image builds to completion.
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-images:
     name: build api + ui images
@@ -21,9 +27,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The live stack runs on OCI Ampere A1 (arm64) — see docs/adr/0007.
-      # Build both arches so a CI pass guarantees the images run on the host.
-      - uses: docker/setup-qemu-action@v3
+      # The live stack runs on OCI Ampere A1 (arm64) — see docs/adr/0007 — but the
+      # deploy (infra/oci/deploy.sh) rebuilds the images NATIVELY on the A1 box, so
+      # CI's arm64 build is only a "does it compile on arm" check. It is expensive
+      # (QEMU emulation, ~10-20 min), so run it ONLY on push to main (pre-deploy);
+      # PRs build amd64 only (fast) to keep runner minutes down.
+      - if: github.event_name == 'push'
+        uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
 
       - name: Build API image
@@ -32,7 +42,7 @@ jobs:
           context: .
           file: infra/Dockerfile
           push: false
-          platforms: linux/amd64,linux/arm64
+          platforms: ${{ github.event_name == 'push' && 'linux/amd64,linux/arm64' || 'linux/amd64' }}
           tags: ardea-api:ci
 
       - name: Build UI image
@@ -41,7 +51,7 @@ jobs:
           context: ui
           file: ui/Dockerfile
           push: false
-          platforms: linux/amd64,linux/arm64
+          platforms: ${{ github.event_name == 'push' && 'linux/amd64,linux/arm64' || 'linux/amd64' }}
           tags: ardea-ui:ci
 
   compose-config:
