@@ -35,7 +35,7 @@ the methodology gap backlog). UI in `ui/` (React/Vite). Eval harness in `eval/`.
 Only rubric figures **stated verbatim in the repo** are cited (per `docs/pitch.md` "Rubric
 alignment", which deliberately quotes no number the repo doesn't state). Two judge personas:
 **policy judge** (13-column official CSV, `<C>_P<n>.csv`) and **technical judge** (JSON +
-19-column extended CSV, `<C>_P<n>_extended.csv`). Verdicts are grounded in file:line or a
+20-column extended CSV, `<C>_P<n>_extended.csv`). Verdicts are grounded in file:line or a
 re-runnable command — not vibes.
 
 | Rubric area (weight) | State | Justification (grounded) | Concrete gap | Best-in-class would be |
@@ -52,7 +52,7 @@ re-runnable command — not vibes.
 
 | Pitch claim | Reality (verified) |
 |---|---|
-| "It produces **four files**" (`pitch.md:44`); the four-file table | **Five** files now: `SG_P6.csv`, `SG_P6.json`, `SG_P6_extended.csv`, `discovery_log.json`, `cost_estimate.json`. The 19-col extended CSV is unmentioned. |
+| "It produces **four files**" (`pitch.md:44`); the four-file table | **Five** files now: `SG_P6.csv`, `SG_P6.json`, `SG_P6_extended.csv`, `discovery_log.json`, `cost_estimate.json`. The 20-col extended CSV is unmentioned. |
 | "`rows=5  new_evidence=4  sources=6`" terminal output (`pitch.md:39`) | Live SG P6 is now `rows=6  new_evidence=3  sources=13`. The exact transcript is wrong. |
 | "Populating AU/MY is the remaining step" (`pitch.md:77`) | **Done** — `data/known_provisions/{AU,MY}.yaml` are populated; all six slices run. |
 | Pitch never mentions **Zone-3 scoring**, **calibrated confidence**, **relevance gate**, **flag-for-review**, **P6-I5 TAPED commitments** | All shipped (see §4 "recently closed"). The pitch *undersells* the current system — these are points-bearing and should be in the narrative. |
@@ -105,7 +105,7 @@ The biggest unrealised points are in **Substantive Accuracy (40%)** — weight a
 | 7 | **LLM fallback hardening** — httpx client lifecycle + narrowable fallback predicate. | Technical Resilience | S | — | **#56** (P3) |
 | 8 | **Multi-law / multi-URL per provision** — one row = one `law_number` + one `source_url`; can't represent Act→Decree→Rule or URL1..URL5; reference-chased amendments aren't joined back. | Substantive Accuracy | M–L | — | _untracked_ — see `rdtii-stack-gap-analysis.md §(2)b_ |
 | 9 | **Fix stale `pitch.md`** (4→5 files, wrong transcript, AU/MY "remaining", missing scoring/confidence/commitments narrative). Cheap, high-credibility-return. | Cross-cutting (judge trust) | S | — | _untracked — propose new issue_ |
-| 10 | **Demo optics: every regulatory row is `Flag for Review = Yes`** — calibrated confidence (~0.67) sits below `AUTO_ACCEPT=0.75` without corroboration, so the policy CSV shows every substantive row flagged. Correct by design ("precision over recall") but reads as "the system trusts nothing." | Substantive Accuracy (optics) | S–M | — | _untracked — propose new issue_ |
+| 10 | ~~**Demo optics: every regulatory row is `Flag for Review = Yes`**~~ — **DONE (#70).** `Flag for Review` is now scoped to genuine legal-ambiguity (conflict / out-of-scope carve-out / OCR garble); the below-auto-accept routing signal moved to a separate `needs_verification` column (extended CSV + JSON only, official CSV untouched). Clean SG P6 run now flags 0/8 rows instead of all. | Substantive Accuracy (optics) | — | — | **#70** (done) |
 
 > **Newly-surfaced, untracked gaps (#8–#10)** are not yet GitHub issues. Consider filing them.
 
@@ -147,7 +147,7 @@ Verified-clean baseline (2026-06-24): ruff format/check clean · pytest **205 pa
   `ARDEA_LLM_MODEL`** or `.env`'s `ARDEA_LLM_MODEL=deepseek-chat` leaks to Gemini. The `.env`
   ANTHROPIC/DeepSeek key is invalid (401); the **Gemini key works**.
 - **Two CSVs ship**, not one: `<C>_P<n>.csv` = 13-col **official** template (policy judge),
-  `<C>_P<n>_extended.csv` = 19-col **extended** (technical judge). Don't break the official column
+  `<C>_P<n>_extended.csv` = 20-col **extended** (technical judge). Don't break the official column
   order/count in `domain/models.py:OFFICIAL_COLUMNS` — it must match the submission template exactly.
 - **Git convention:** branch off `main`, **never commit to main**; open a PR; end commit messages with
   `Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>` and PR bodies with the Claude Code footer;
@@ -166,7 +166,7 @@ Recently closed and confirmed in code (git `31aa19b…94cdf7d`):
 | P6-I5 (TAPED binding cross-border commitments) — cited + scored, not blank | `domain/commitments.py`, `data/commitments/*.yaml` | #44 |
 | Relevance gate separate from confidence + government-data carve-out | `domain/relevance.py` | — |
 | `flag_for_review` first-class boolean | `domain/models.py:OutputRow` | — |
-| 13-col official + 19-col extended CSV | `domain/models.py:OFFICIAL_COLUMNS/OUTPUT_COLUMNS` | #40 |
+| 13-col official + 20-col extended CSV | `domain/models.py:OFFICIAL_COLUMNS/OUTPUT_COLUMNS` | #40 |
 | Sectoral coverage detector + misinterpretation-trap fixtures | `adapters/llm/__init__.py`, `tests/unit/test_misinterpretation_traps.py` | #47, #45 |
 | Pinpoint page locators (char-offset → page) | `adapters/extract` | #46 |
 | OpenAI-compatible + Gemini fallback adapters | `adapters/llm/{openai_compatible,gemini}.py` | #37 |
