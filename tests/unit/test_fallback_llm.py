@@ -248,3 +248,88 @@ def test_run_pipeline_closes_llm() -> None:
     container.llm = spy
     run_pipeline(container, "SG", Pillar.CROSS_BORDER)
     assert spy.closed == 1  # the cleanup path releases the LLM like the crawler
+
+
+# --- gate follow-up: malformed 200 payloads normalise to ValueError (fallback-eligible) ---
+
+
+class _FakeResp:
+    def __init__(self, data: object):
+        self._data = data
+
+    def raise_for_status(self) -> None:  # 200 OK
+        pass
+
+    def json(self) -> object:
+        return self._data
+
+
+class _FakeHttpClient:
+    def __init__(self, data: object):
+        self._data = data
+
+    def post(self, url: str, **kw: object) -> _FakeResp:  # type: ignore[no-untyped-def]
+        return _FakeResp(self._data)
+
+
+def _openai_llm_with_payload(data: object):  # type: ignore[no-untyped-def]
+    from ardea.adapters.llm.openai_compatible import OpenAiCompatibleLlm
+
+    llm = OpenAiCompatibleLlm(model="m", base_url="http://localhost:11434/v1")
+    llm._client = _FakeHttpClient(data)  # inject: no network
+    return llm
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        {"choices": None},  # null choices -> TypeError if unguarded
+        {"choices": [None]},  # null element -> TypeError if unguarded
+        {"choices": [{"message": None}]},  # null message -> TypeError if unguarded
+        {},  # missing choices -> KeyError if unguarded
+        {"choices": [{"message": {"content": 42}}]},  # non-string content
+    ],
+)
+def test_malformed_200_payload_raises_value_error(data: object) -> None:
+    # The adapter normalises EVERY malformed-payload shape to ValueError so the
+    # narrowed predicate treats it as provider misbehaviour (falls back), never as
+    # a programming error (which would surface and skip the fallback).
+    from ardea.adapters.llm import default_should_fallback
+
+    llm = _openai_llm_with_payload(data)
+    with pytest.raises(ValueError) as exc_info:
+        llm.structured_generate(system="s", prompt="p", schema=LlmMappingResponse)
+    assert default_should_fallback(exc_info.value) is True  # fallback-eligible
+
+
+def test_content_parts_list_is_joined_not_rejected() -> None:
+    # Some OpenAI-compatible servers emit the content-parts form; join the text.
+    data = {
+        "choices": [
+            {
+                "message": {
+                    "content": [
+                        {"type": "text", "text": '{"provisions"'},
+                        {"type": "text", "text": ": []}"},
+                    ]
+                }
+            }
+        ]
+    }
+    payload, _usage = _openai_llm_with_payload(data).structured_generate(
+        system="s", prompt="p", schema=LlmMappingResponse
+    )
+    assert payload == {"provisions": []}
+
+
+def test_malformed_primary_payload_reroutes_to_fallback() -> None:
+    # End-to-end: a primary served a pathological 200 -> ValueError -> fallback serves.
+    from ardea.adapters.llm import default_should_fallback
+
+    primary = _openai_llm_with_payload({"choices": None})
+    fb = FallbackLlm(
+        primary, _Ok("fallback", {"provisions": [2]}), should_fallback=default_should_fallback
+    )
+    payload, usage = _gen(fb)
+    assert payload == {"provisions": [2]}
+    assert usage.model == "fallback"

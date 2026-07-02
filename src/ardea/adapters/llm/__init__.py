@@ -205,10 +205,12 @@ class FallbackLlm:
 # Clear programming errors that must SURFACE instead of silently re-routing to the
 # fallback (#56): a TypeError/AttributeError/NameError in the primary call path is a
 # code bug (e.g. a schema misuse), and masking it behind the fallback makes it
-# undiagnosable. Deliberately NOT included: KeyError/IndexError/JSONDecodeError —
-# in the adapters those arise from a MALFORMED PROVIDER PAYLOAD (e.g. a 200 with an
-# error body missing ``choices``), which is exactly the provider misbehaviour the
-# fallback exists for. Everything else stays resilience-first (fall back).
+# undiagnosable. Deliberately NOT included: KeyError/IndexError/JSONDecodeError/
+# ValueError — those arise from a MALFORMED PROVIDER PAYLOAD, which is exactly the
+# provider misbehaviour the fallback exists for. This contract requires adapters to
+# NORMALISE payload-shape failures to ValueError rather than let a null field leak a
+# raw TypeError/AttributeError (see OpenAiCompatibleLlm.structured_generate).
+# Everything else stays resilience-first (fall back).
 _PROGRAMMING_ERRORS = (TypeError, AttributeError, NameError)
 
 
