@@ -17,6 +17,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
+from ardea.domain.absence import ABSENCE_SERVED_BY
 from ardea.domain.indicators import IndicatorSpec
 from ardea.domain.models import Coverage, DiscoveryTag, IndicatorScore, OutputRow
 
@@ -130,3 +131,46 @@ def commitment_rows(country: str, spec: IndicatorSpec, cset: CommitmentSet) -> l
             )
         )
     return rows
+
+
+def no_commitment_row(country: str, spec: IndicatorSpec, score: IndicatorScore) -> OutputRow:
+    """A cited score-carrying row for 6.5 when the economy has NO recorded binding
+    agreement (e.g. India / Mongolia / Russia — not RCEP/CPTPP parties).
+
+    Without this, 6.5 was scored in the pillar aggregate but never appeared as a
+    row, so the Provisions table and CSV silently dropped an indicator the Score
+    tab showed (#UI-p6i5). It mirrors an absence row's honesty rules: nothing to
+    quote (empty snippet), KNOWN tag, recall-bounded (``needs_verification``), and
+    the ``absence-synthesis`` marker so it never counts as discovered evidence."""
+    return OutputRow(
+        economy=country.upper(),
+        law_name="",  # no agreement to name — never fabricated
+        law_number="",
+        last_amended="",
+        pillar=int(spec.pillar),
+        indicator_id=spec.code,
+        coverage=Coverage.UNKNOWN,
+        sector="",
+        article_section="",
+        discovery_tag=DiscoveryTag.KNOWN,
+        location_reference="",
+        verbatim_snippet="",  # no treaty provision exists to quote
+        mapping_rationale=(
+            f"{score.rationale} Scored from the TAPED reference dataset (indicator "
+            f"6.5 is not mined from statutes)."
+        )[:300],
+        source_url="",
+        confidence=None,
+        relevance=None,
+        flag_for_review=False,
+        needs_verification=True,  # a treaty-status gap should be human-confirmed
+        source_urls=[],
+        law_names=[],
+        notes=f"absence_row: no binding cross-border data-flow agreement on record; {score.rationale}",
+        raw_context="",
+        reasoning_trace=(
+            "No binding data-flow commitment recorded for this economy, so 6.5 is "
+            "scored restrictive (1.0) and cited as an absence, not as evidence."
+        ),
+        served_by=ABSENCE_SERVED_BY,
+    )

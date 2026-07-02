@@ -183,7 +183,11 @@ def source(url: str) -> Response:
         raw = crawler.fetch(url)
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
-    data = raw.data if raw.data is not None else (raw.text or "").encode("utf-8")
+    # RawContent.data defaults to b"" (never None) — HTML fixtures carry their
+    # payload in .text, so fall back on truthiness, not `is not None`; the old
+    # check served a 200 with an EMPTY body for every HTML document (blank
+    # audit iframe), while PDFs worked only because they populate .data.
+    data = raw.data or (raw.text or "").encode("utf-8")
     return Response(content=data, media_type=raw.content_type)
 
 

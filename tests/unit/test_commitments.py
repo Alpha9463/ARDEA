@@ -10,10 +10,12 @@ from __future__ import annotations
 import pytest
 
 from ardea.config import load_commitments, load_indicator_registry
+from ardea.domain.absence import ABSENCE_SERVED_BY
 from ardea.domain.commitments import (
     Commitment,
     CommitmentSet,
     commitment_rows,
+    no_commitment_row,
     score_commitments,
 )
 from ardea.domain.models import DiscoveryTag
@@ -84,6 +86,22 @@ def test_commitment_row_is_cited_and_known(p6i5):
     # Citation invariant: the verbatim snippet must appear in its raw context.
     assert row.verbatim_snippet in row.raw_context
     assert row.served_by == "taped-reference"
+
+
+def test_no_commitment_row_cites_absence_without_fabrication(p6i5):
+    """A non-RCEP/CPTPP economy still gets a P6-I5 ROW so the Provisions table +
+    CSV match the scored indicators shown on the Score tab (#UI-p6i5). It cites no
+    treaty (empty snippet, no law name), is score-1, and carries the absence marker
+    so it never counts as discovered evidence in the recall metric."""
+    score = score_commitments(p6i5, None)
+    row = no_commitment_row("IN", p6i5, score)
+    assert row.indicator_id == "P6-I5"
+    assert row.economy == "IN"
+    assert row.rdtii_score is None  # stamped by the pillar scorer downstream, not here
+    assert row.verbatim_snippet == "" and row.law_name == ""  # nothing fabricated
+    assert row.discovery_tag is DiscoveryTag.KNOWN
+    assert row.needs_verification is True
+    assert row.served_by == ABSENCE_SERVED_BY  # excluded from gold-recall like any absence
 
 
 @pytest.mark.parametrize("country", ["SG", "AU", "MY"])

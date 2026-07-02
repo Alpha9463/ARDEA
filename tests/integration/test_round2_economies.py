@@ -97,11 +97,18 @@ def test_offline_run_yields_cited_submission(cc: str) -> None:
     absence rows naming the anchor law (and, for RCEP parties, the 6.5 treaty row)."""
     result = run_pipeline(build_container(get_settings()), cc, Pillar.CROSS_BORDER)
     assert result.rows, f"{cc}: expected absence/commitment rows offline"
-    absence = [r for r in result.rows if r.notes.startswith("absence_row:")]
+    absence = [r for r in result.rows if r.notes.startswith("absence_row:") and r.law_name]
     assert absence, f"{cc}: expected cited absence rows"
     assert all(r.law_name == _ANCHOR[cc] for r in absence)
     assert all(r.rdtii_score is not None for r in absence)  # scored by Zone-3
     assert result.pillar_score is not None
+    # 6.5 (third-party) must appear as a ROW for every economy — a treaty citation
+    # for RCEP parties, else a cited "no agreement on record" absence (#UI-p6i5) —
+    # so the Provisions table/CSV never silently drop an indicator the score shows.
+    i5 = [r for r in result.rows if r.indicator_id == "P6-I5"]
+    assert i5, f"{cc}: P6-I5 must be emitted as a row, not only scored"
+    if cc not in _RCEP:
+        assert i5[0].served_by == "absence-synthesis"  # no treaty -> absence-marked
 
 
 def test_gold_ingests_round2_when_present() -> None:

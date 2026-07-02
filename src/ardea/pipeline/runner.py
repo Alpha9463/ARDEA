@@ -9,7 +9,7 @@ from urllib.parse import urlparse
 from ardea.config import load_commitments, load_general_laws, load_known_provisions
 from ardea.container import Container
 from ardea.domain.absence import absence_row
-from ardea.domain.commitments import commitment_rows, score_commitments
+from ardea.domain.commitments import commitment_rows, no_commitment_row, score_commitments
 from ardea.domain.discovery import parse_law_number
 from ardea.domain.models import (
     CostEstimate,
@@ -219,9 +219,15 @@ def _score_pillar(
             cset = load_commitments(country)
             if cset is not None and cset.indicator != spec.code:
                 cset = None
-            indicator_scores.append(score_commitments(spec, cset))
-            if cset is not None:
+            tp_score = score_commitments(spec, cset)
+            indicator_scores.append(tp_score)
+            if cset is not None and cset.commitments:
                 result.rows.extend(commitment_rows(country, spec, cset))
+            else:
+                # No recorded agreement (non-RCEP/CPTPP economy): still emit a cited
+                # score-carrying row so the Provisions table + CSV match the scored
+                # indicators shown on the Score tab (#UI-p6i5).
+                result.rows.append(no_commitment_row(country, spec, tp_score))
 
     result.pillar_score = score_pillar(int(pillar), indicator_scores)
     score_by_code = {s.code: s.score for s in indicator_scores}

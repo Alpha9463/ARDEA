@@ -82,6 +82,25 @@ def test_run_stream_emits_live_events_then_result() -> None:
     assert result["rows"]  # the final event carries the complete PipelineResult
 
 
+def test_source_serves_html_fixture_body() -> None:
+    """The HTML audit viewer renders the source via /api/source. RawContent.data
+    defaults to b"" (HTML payload lives in .text), so the endpoint must fall back
+    to .text — else it returns a 200 with an EMPTY body and the audit iframe is
+    blank (the bug that shipped: PDFs worked, HTML didn't)."""
+    url = "https://sso.agc.gov.sg/Act/PDPA2012"  # a bundled HTML fixture
+    r = client.get("/api/source", params={"url": url})
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("text/html")
+    assert len(r.content) > 0
+    assert "Personal Data Protection Act" in r.text  # real body, not an empty shell
+
+
+def test_source_404s_for_unregistered_url() -> None:
+    # manifest-gated: never an open proxy.
+    r = client.get("/api/source", params={"url": "https://example.com/not-a-fixture"})
+    assert r.status_code == 404
+
+
 def test_run_accepts_source_crawler_override() -> None:
     # the UI's Offline/Live toggle sends crawler=fixture|playwright per request;
     # fixture (offline) must work without touching the network.

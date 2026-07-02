@@ -9,7 +9,7 @@ export function streamRun(
   llm: string | undefined,
   crawler: string | undefined,
   onEvent: (ev: StreamEvent) => void,
-  opts?: { noCache?: boolean },
+  opts?: { noCache?: boolean; signal?: AbortSignal },
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     const params = new URLSearchParams({ country, pillar: String(pillar) });
@@ -22,8 +22,17 @@ export function streamRun(
       if (settled) return;
       settled = true;
       es.close();
+      opts?.signal?.removeEventListener("abort", onAbort);
       err ? reject(err) : resolve();
     };
+    // Superseded by a newer run: close the connection so the backend stops
+    // streaming (matters in live mode) and reject with an AbortError the caller
+    // recognises and swallows.
+    const onAbort = () => finish(new DOMException("run superseded", "AbortError"));
+    if (opts?.signal) {
+      if (opts.signal.aborted) return finish(new DOMException("run superseded", "AbortError"));
+      opts.signal.addEventListener("abort", onAbort);
+    }
     es.onmessage = (e) => {
       try {
         onEvent(JSON.parse(e.data) as StreamEvent);
