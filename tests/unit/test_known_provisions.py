@@ -6,11 +6,28 @@ real: a provision in the Round 1 Database tags KNOWN, anything beyond it tags NE
 
 from __future__ import annotations
 
+from functools import lru_cache
+
 import pytest
+import yaml
 
 from ardea.config import load_known_provisions
+from ardea.config.loaders import find_repo_root
 from ardea.domain.discovery import KnownProvisionIndex
 from ardea.domain.models import DiscoveryTag
+
+
+@lru_cache(maxsize=8)
+def mirror_index(cc: str) -> KnownProvisionIndex:
+    """A KnownProvisionIndex built ONLY from the bundled YAML mirror — the
+    bare-clone reuse path. Unlike ``load_known_provisions`` it never consults the
+    organisers' Round-1 CSV, so URL-reuse assertions are deterministic whether or
+    not the untracked ``Database/`` files happen to be present on this machine."""
+    raw = yaml.safe_load(
+        (find_repo_root() / "data" / "known_provisions" / f"{cc}.yaml").read_text()
+    )
+    known_laws = [{"country": cc, "law": k["law"], "url": k["url"]} for k in raw["known_laws"]]
+    return KnownProvisionIndex(raw.get("provisions"), known_laws=known_laws)
 
 
 def test_url_reuse_is_law_level_and_does_not_change_tagging() -> None:
@@ -114,12 +131,38 @@ _REUSE_URLS = [
 
 @pytest.mark.parametrize(("cc", "law", "url"), _REUSE_URLS)
 def test_bundled_known_laws_supply_reuse_urls_offline(cc: str, law: str, url: str) -> None:
-    assert url in load_known_provisions(cc).urls_for(cc, law)
+    assert url in mirror_index(cc).urls_for(cc, law)
+
+
+# Laws the mirror gained when it was reconciled to the full Round-1 baseline
+# (#41, reconciliation half): P6/P7 statutes the DB surveys that were previously
+# absent from the hand-picked `known_laws:` subset. Asserted against the BUNDLED
+# YAML directly (not `load_known_provisions`, which prefers the organiser CSV when
+# it is present) so this is deterministic on any machine — it is the mirror, i.e.
+# the bare-clone reuse path, that must carry these.
+_MIRROR_RECONCILED = [
+    ("SG", "Cybersecurity Act 2018", "https://sso.agc.gov.sg/Acts-Supp/9-2018/"),
+    ("SG", "Telecommunications Act 1999", "https://sso.agc.gov.sg/Act/TA1999"),
+    ("SG", "Banking Act 1970", "https://sso.agc.gov.sg/Act/BA1970"),
+    (
+        "AU",
+        "Security of Critical Infrastructure Act 2018",
+        "https://www.legislation.gov.au/C2018A00029/latest",
+    ),
+    ("AU", "Criminal Code Act 1995", "https://www.legislation.gov.au/C2004A04868/latest"),
+    ("AU", "Telecommunications Act 1997", "https://www.legislation.gov.au/C2004A05145/latest"),
+    ("MY", "Computer Crimes Act 1997", "https://lom.agc.gov.my/akta/Act563"),
+]
+
+
+@pytest.mark.parametrize(("cc", "law", "url"), _MIRROR_RECONCILED)
+def test_reconciled_mirror_supplies_reuse_url(cc: str, law: str, url: str) -> None:
+    assert url in mirror_index(cc).urls_for(cc, law)
 
 
 def test_reuse_url_matches_law_tolerantly_without_year() -> None:
     # A live document titling the act without its year ("...Act") still reuses the URL.
-    idx = load_known_provisions("SG")
+    idx = mirror_index("SG")
     assert idx.urls_for("SG", "Personal Data Protection Act") == [
         "https://sso.agc.gov.sg/Act/PDPA2012"
     ]
@@ -127,7 +170,7 @@ def test_reuse_url_matches_law_tolerantly_without_year() -> None:
 
 def test_bundled_url_reuse_does_not_change_tagging() -> None:
     # URL reuse is law-level; a non-surveyed article of a known law is still NEW.
-    idx = load_known_provisions("MY")
+    idx = mirror_index("MY")
     assert idx.urls_for("MY", "Personal Data Protection Act 2010")  # carries a reuse URL
     assert (
         idx.classify("MY", "Personal Data Protection Act 2010", "Section 999") is DiscoveryTag.NEW
