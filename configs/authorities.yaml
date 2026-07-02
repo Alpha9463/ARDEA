@@ -186,6 +186,18 @@ countries:
         binding: true
         via: fixture_en
         note: "DPDP Act 2023 on India Code (English, natively enacted) — offline mining mirror of the section text."
+      - url: "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=11244"
+        kind: legislation
+        binding: true
+        note: "RBI Storage of Payment System Data Directive 2018 — gold-cited for P6-I2 (payment-data localisation)."
+      - url: "https://www.meity.gov.in/content/it-spdi-rules-2011"
+        kind: legislation
+        binding: true
+        note: "IT (SPDI) Rules 2011 — gold-cited for P6-I4 (conditional cross-border transfer of sensitive personal data)."
+      - url: "https://www.indiacode.nic.in/handle/123456789/1999/it-act-2000"
+        kind: legislation
+        binding: true
+        note: "IT Act 2000 — gold-cited for P7-I5 (s69 access), P7-I3 (s67C retention), P7-I2 (s70B CERT-In)."
       - url: "https://www.meity.gov.in/"
         kind: data_protection_authority
         binding: false

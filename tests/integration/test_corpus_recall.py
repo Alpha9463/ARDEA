@@ -36,6 +36,24 @@ from ardea.pipeline import run_pipeline
         ("MY", Pillar.DOMESTIC, "P7-I5", "Act747"),  # Security Offences Act — access
         ("MY", Pillar.CROSS_BORDER, "P6-I2", "Act53"),  # Income Tax Act — kept in Malaysia
         ("SG", Pillar.DOMESTIC, "P7-I5", "CPC2010"),  # Criminal Procedure Code — police access
+        # India's data regime is spread across sectoral laws (the gold cites RBI,
+        # IT Rules, IT Act), not just the DPDP Act — faithful mirrors of each.
+        ("IN", Pillar.CROSS_BORDER, "P6-I1", "dpdp-2023"),  # DPDP s16 — restrict transfer
+        ("IN", Pillar.CROSS_BORDER, "P6-I2", "rbi.org.in"),  # RBI 2018 — payment-data localisation
+        (
+            "IN",
+            Pillar.CROSS_BORDER,
+            "P6-I4",
+            "spdi-rules",
+        ),  # IT (SPDI) Rules — conditional transfer
+        ("IN", Pillar.DOMESTIC, "P7-I2", "it-act-2000"),  # IT Act s70B — CERT-In cyber framework
+        ("IN", Pillar.DOMESTIC, "P7-I3", "it-act-2000"),  # IT Act s67C — 90-day retention
+        (
+            "IN",
+            Pillar.DOMESTIC,
+            "P7-I5",
+            "it-act-2000",
+        ),  # IT Act s69 — access without a court order
     ],
 )
 def test_enriched_gold_provision_is_covered(
