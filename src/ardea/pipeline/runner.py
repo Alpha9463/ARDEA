@@ -27,18 +27,25 @@ from ardea.pipeline.discovery import DiscoveryAgent
 from ardea.pipeline.nodes import map_documents
 from ardea.ports import RawContent
 
-# Rejected mappings never reach output; everything else is exported with a status note.
-_NOTE_STATUS = {
-    ReviewStatus.REVIEW: "queued_for_review",
-    ReviewStatus.CONFLICT: "conflict_needs_legal_review",
-}
-
 _PDF_TYPES = (DocumentType.PDF_NATIVE, DocumentType.PDF_SCANNED)
 _CONTEXT_PAD = 160  # chars of source text on each side of the cited span (raw_context)
 _SECTION_NUM_RE = re.compile(r"(\d{1,3}[A-Z]?)")
 _PILLAR_RE = re.compile(r"P(\d+)")
-# Statuses that mean a human should look before this row is trusted as final.
-_FLAG_STATUSES = (ReviewStatus.REVIEW, ReviewStatus.CONFLICT)
+# Statuses that were not auto-accepted -> OutputRow.needs_verification (the
+# precision-first routing signal, distinct from the legal-ambiguity flag_for_review).
+_NEEDS_VERIFICATION_STATUSES = (ReviewStatus.REVIEW, ReviewStatus.CONFLICT)
+
+
+def _status_note(vm: VerifiedMapping) -> str | None:
+    """A human-readable routing note. A REVIEW row is distinguished by WHY: a
+    substantive/legal-ambiguity flag reads as 'queued_for_review', whereas a row
+    that is merely below auto-accept confidence reads as conservatism, not doubt."""
+    if vm.status is ReviewStatus.CONFLICT:
+        return "conflict_needs_legal_review"
+    if vm.status is ReviewStatus.REVIEW:
+        return "queued_for_review" if vm.flag_for_review else "below_auto_accept_confidence"
+    return None
+
 
 # Upper bound on a pasted raw provision (≈ a long statute chapter). Bounds the
 # per-chunk LLM fan-out of the raw-text path so an oversized paste can't drive
@@ -76,8 +83,9 @@ def _row(vm: VerifiedMapping, document: Document) -> OutputRow:
     notes = []
     if document.ocr_cer is not None and document.ocr_cer > 0.05:
         notes.append(f"ocr_cer={document.ocr_cer:.3f}")
-    if vm.status in _NOTE_STATUS:
-        notes.append(_NOTE_STATUS[vm.status])
+    status_note = _status_note(vm)
+    if status_note:
+        notes.append(status_note)
     if vm.notes:
         notes.append(vm.notes)
     # raw_context: the source-text window the mapping was drawn from, so the
@@ -103,7 +111,8 @@ def _row(vm: VerifiedMapping, document: Document) -> OutputRow:
         source_url=document.source_url,
         confidence=m.confidence,
         relevance=m.relevance,
-        flag_for_review=vm.status in _FLAG_STATUSES,
+        flag_for_review=vm.flag_for_review,
+        needs_verification=vm.status in _NEEDS_VERIFICATION_STATUSES,
         source_urls=[document.source_url],
         law_names=[document.title] if document.title else [],
         notes="; ".join(notes),
@@ -123,14 +132,15 @@ def _merge_sources(into: OutputRow, other: OutputRow) -> None:
     """Fold a duplicate provision's law + URL into the kept row (de-duplicated).
 
     A human-review signal must survive consolidation: if any contributing instrument
-    was flagged (e.g. a scanned twin downgraded to review), the merged row stays
-    flagged and keeps that instrument's note."""
+    was flagged (e.g. a scanned twin downgraded to review) or needed verification,
+    the merged row inherits that signal and keeps the flagged twin's note."""
     for url in other.all_urls():
         if url and url not in into.source_urls:
             into.source_urls.append(url)
     for law in other.all_laws():
         if law and law not in into.law_names:
             into.law_names.append(law)
+    into.needs_verification = into.needs_verification or other.needs_verification
     if other.flag_for_review and not into.flag_for_review:
         into.flag_for_review = True
         if other.notes and other.notes not in into.notes:

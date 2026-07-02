@@ -314,11 +314,8 @@ def _verify_and_route(
     # auto-accepted, however confident the mapper is — downgrade to human review
     # so a garbled source cannot slip through as final. The runner surfaces the
     # CER value in the row notes.
-    if (
-        status is ReviewStatus.AUTO_ACCEPT
-        and document.ocr_cer is not None
-        and document.ocr_cer > OCR_CER_REVIEW_THRESHOLD
-    ):
+    ocr_garble = document.ocr_cer is not None and document.ocr_cer > OCR_CER_REVIEW_THRESHOLD
+    if status is ReviewStatus.AUTO_ACCEPT and ocr_garble:
         status = ReviewStatus.REVIEW
     # Scope gate: an out-of-scope clause (e.g. a government-data carve-out) is
     # never auto-accepted — it is flagged for review and excluded from scoring.
@@ -330,6 +327,7 @@ def _verify_and_route(
     tag = known.classify(country, document.title, chunk.article_ref)
     if document.discovered_via != "seed":
         note_parts.append(f"discovered_via={document.discovered_via}")
+    flag_for_review = _legal_ambiguity_flag(status, scope.in_scope, ocr_garble)
     return VerifiedMapping(
         document_id=document.id,
         mapping=mapping,
@@ -337,6 +335,7 @@ def _verify_and_route(
         verbatim_ok=True,
         classifier_agrees=classifier,
         discovery_tag=tag,
+        flag_for_review=flag_for_review,
         notes="; ".join(note_parts),
         confidence_rationale=calib.rationale,
         llm_prompt=llm_prompt,
@@ -350,6 +349,16 @@ def _coerce(value: object, enum: type[_E], default: _E) -> _E:
         return enum(str(value).strip().lower())
     except ValueError:
         return default
+
+
+def _legal_ambiguity_flag(status: ReviewStatus, in_scope: bool, ocr_garble: bool) -> bool:
+    """The policy `Flag for Review` boolean (#70): True only for a SUBSTANTIVE reason
+    a human should look — a conflicting / classifier-disagreed mapping (CONFLICT), an
+    out-of-scope carve-out, or a garbled OCR source. Deliberately NOT set for a
+    verbatim-verified, in-scope, non-conflicting mapping that is merely below
+    auto-accept confidence: that precision-first conservatism is carried by the
+    separate `needs_verification` signal, so flags stay selective and meaningful."""
+    return status is ReviewStatus.CONFLICT or not in_scope or ocr_garble
 
 
 def _route(confidence: float, conflict: bool, classifier: bool | None) -> ReviewStatus:

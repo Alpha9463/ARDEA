@@ -194,6 +194,13 @@ class VerifiedMapping(BaseModel):
     verbatim_ok: bool
     classifier_agrees: bool | None = None
     discovery_tag: DiscoveryTag = DiscoveryTag.NEW
+    # Legal-ambiguity flag (#70): True only when a human should look for a
+    # SUBSTANTIVE reason — a conflicting/disagreed mapping, an out-of-scope
+    # carve-out, or a garbled OCR source — NOT merely because the calibrated
+    # confidence sits below auto-accept. That routing signal is carried separately
+    # (see OutputRow.needs_verification), so the flag stays meaningful and
+    # selective rather than firing on every conservatively-scored row.
+    flag_for_review: bool = False
     notes: str = ""
     # How the calibrated `mapping.confidence` was derived from the corroboration
     # signals (issue #36) — surfaced so "why is this 0.72?" is auditable.
@@ -242,7 +249,9 @@ class PillarScore(BaseModel):
 # OFFICIAL_COLUMNS mirrors OUTPUT_TEMPLATE_31MAY.xlsx EXACTLY (names + order) —
 # this is the policy-judge submission CSV. OUTPUT_COLUMNS is ARDEA's richer
 # "extended" view (adds Pillar / Coverage / Sector / Relevance / RDTII Score /
-# Flag for Review) for the technical judge; it ships as a second CSV + the JSON.
+# Flag for Review / Needs Verification) for the technical judge; it ships as a
+# second CSV + the JSON. Flag for Review is a SUBSTANTIVE / legal-ambiguity signal;
+# Needs Verification is the below-auto-accept routing signal — kept distinct (#70).
 # ----------------------------------------------------------------------------
 OFFICIAL_COLUMNS: tuple[str, ...] = (
     "Economy",
@@ -279,6 +288,7 @@ OUTPUT_COLUMNS: tuple[str, ...] = (
     "Relevance",
     "RDTII Score",
     "Flag for Review",
+    "Needs Verification",
     "Notes",
 )
 
@@ -314,7 +324,15 @@ class OutputRow(BaseModel):
     confidence: float | None = None  # extraction certainty (how sure the quote/map is)
     relevance: float | None = None  # in-RDTII-scope relevance, SEPARATE from confidence
     rdtii_score: float | None = None  # optional Zone-3 indicator score (0 / 0.5 / 1)
+    # Flag for Review (#70): a SUBSTANTIVE / legal-ambiguity signal — set only for a
+    # conflicting or disagreed mapping, an out-of-scope carve-out, or a garbled OCR
+    # source. NOT set merely because confidence is below auto-accept.
     flag_for_review: bool = False
+    # needs_verification (#70): the routing signal — True when the row was NOT
+    # auto-accepted (calibrated confidence below AUTO_ACCEPT, or any review trigger),
+    # so the technical judge still sees ARDEA's precision-first conservatism. Kept
+    # SEPARATE from flag_for_review and out of the official CSV (extended + JSON only).
+    needs_verification: bool = False
     # Multi-law / multi-URL: every instrument + URL that evidences this provision.
     # The scalar law_name/law_number/source_url stay the primary (first) entry.
     source_urls: list[str] = Field(default_factory=list)
@@ -381,6 +399,7 @@ class OutputRow(BaseModel):
             _fmt(self.relevance),
             _fmt(self.rdtii_score),
             "Yes" if self.flag_for_review else "No",
+            "Yes" if self.needs_verification else "No",
             self.notes,
         ]
 
