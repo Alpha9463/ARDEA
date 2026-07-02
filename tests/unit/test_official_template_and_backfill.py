@@ -1,35 +1,20 @@
 """The submission CSV matches the official template, and Law Number / Last Amended
-are parsed from the Round-1 inventory / title rather than left blank."""
+are parsed from the Round-1 inventory / title rather than left blank.
+
+(Template header pinning lives in test_official_template_pinning.py, which
+hardcodes the transcribed headers and cross-checks the xlsx when present.)"""
 
 from __future__ import annotations
 
 import csv
 from pathlib import Path
 
-from ardea.config import find_repo_root
 from ardea.domain.discovery import (
     KnownProvisionIndex,
     parse_last_amended,
     parse_law_number,
 )
 from ardea.domain.models import OFFICIAL_COLUMNS
-
-
-def test_official_columns_match_the_xlsx_template() -> None:
-    """OFFICIAL_COLUMNS must equal the header row of OUTPUT_TEMPLATE_31MAY.xlsx."""
-    import pytest
-
-    openpyxl = pytest.importorskip("openpyxl")
-    tmpls = list((find_repo_root() / "Round 1 Submission Templates").glob("*.xlsx"))
-    if not tmpls:
-        pytest.skip("official template xlsx not present (untracked organiser file)")
-    ws = openpyxl.load_workbook(tmpls[0]).active
-    header = next(
-        [c for c in row if c is not None]
-        for row in ws.iter_rows(values_only=True)
-        if (row[0] or "") == "Economy"
-    )
-    assert tuple(header) == OFFICIAL_COLUMNS
 
 
 def test_parse_law_number_ignores_year_in_title() -> None:
