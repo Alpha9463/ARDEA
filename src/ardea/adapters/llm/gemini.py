@@ -17,6 +17,20 @@ from pydantic import BaseModel
 from ardea.ports import LlmUsage
 
 
+def _finish_reason(resp: Any) -> str:
+    """Best-effort finish reason of the first candidate (e.g. 'STOP', 'MAX_TOKENS').
+
+    The SDK exposes it as an enum whose ``.name`` is the stable string; fall back to
+    ``str`` for older shapes. Empty string when unavailable."""
+    candidates = getattr(resp, "candidates", None) or []
+    if not candidates:
+        return ""
+    reason = getattr(candidates[0], "finish_reason", None)
+    if reason is None:
+        return ""
+    return getattr(reason, "name", None) or str(reason)
+
+
 class GeminiLlm:
     """LlmPort backed by Google Gemini (e.g. gemini-2.5-flash / -pro)."""
 
@@ -25,7 +39,7 @@ class GeminiLlm:
         *,
         model: str,
         api_key: str | None = None,
-        max_tokens: int = 2048,
+        max_tokens: int = 8192,
         temperature: float = 0.0,
     ):
         self._model = model
@@ -90,7 +104,18 @@ class GeminiLlm:
                 temperature=self._temperature,
             ),
         )
-        payload = cast("dict[str, object]", json.loads((resp.text or "{}").strip()))
+        # Normalise a malformed/truncated provider payload to ValueError so it is
+        # treated as provider misbehaviour (fallback-eligible per the FallbackLlm
+        # contract) instead of crashing the run with a raw JSONDecodeError. A
+        # MAX_TOKENS finish reason means the JSON was cut mid-string — surface that
+        # explicitly so the cause is diagnosable (and raise the ceiling, above).
+        finish = _finish_reason(resp)
+        text = (resp.text or "").strip()
+        try:
+            payload = cast("dict[str, object]", json.loads(text or "{}"))
+        except json.JSONDecodeError as exc:
+            hint = " (response truncated at max_output_tokens)" if finish == "MAX_TOKENS" else ""
+            raise ValueError(f"Gemini returned non-JSON output{hint}: {exc}") from exc
         um = getattr(resp, "usage_metadata", None)
         usage = LlmUsage(
             input_tokens=getattr(um, "prompt_token_count", 0) or 0,

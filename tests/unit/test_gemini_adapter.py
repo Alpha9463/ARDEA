@@ -8,7 +8,7 @@ Requires the ``gemini`` extra; skipped where the SDK is absent.
 from __future__ import annotations
 
 import time
-from typing import Any
+from typing import Any, ClassVar
 
 import pytest
 
@@ -62,3 +62,51 @@ def test_gemini_reraises_non_rate_limit_errors(monkeypatch) -> None:
 
     with pytest.raises(genai_errors.ClientError):
         llm.structured_generate(system="s", prompt="p", schema=LlmMappingResponse)
+
+
+def _client_returning(text: str, finish: str | None) -> Any:
+    """A fake client whose single candidate carries ``text`` + a finish reason."""
+
+    class _Reason:
+        name = finish
+
+    class _Cand:
+        finish_reason = _Reason() if finish is not None else None
+
+    class _Resp:
+        candidates: ClassVar = [_Cand()]
+        usage_metadata = None
+
+    _Resp.text = text  # type: ignore[attr-defined]
+
+    class _Models:
+        def generate_content(self, **_kw: object) -> Any:
+            return _Resp()
+
+    class _Client:
+        models = _Models()
+
+    return _Client()
+
+
+def test_gemini_truncated_json_normalised_to_valueerror() -> None:
+    """A response cut off at max_output_tokens (2.5-flash thinking budget) leaves
+    unterminated JSON. That is provider misbehaviour, not a code bug: the adapter
+    must raise a clean, diagnosable ValueError (fallback-eligible) — never let a
+    raw JSONDecodeError crash the run."""
+    llm = GeminiLlm(model="gemini-2.5-flash", api_key="x")
+    llm._client = _client_returning(
+        '{"provisions": [{"indicator_code": "P7-I1", "verbat', "MAX_TOKENS"
+    )
+
+    with pytest.raises(ValueError, match="truncated at max_output_tokens"):
+        llm.structured_generate(system="s", prompt="p", schema=LlmMappingResponse)
+
+
+def test_gemini_valid_json_still_parses() -> None:
+    """The happy path (STOP finish reason, complete JSON) is unaffected."""
+    llm = GeminiLlm(model="gemini-2.5-flash", api_key="x")
+    llm._client = _client_returning('{"provisions": []}', "STOP")
+
+    raw, _usage = llm.structured_generate(system="s", prompt="p", schema=LlmMappingResponse)
+    assert raw == {"provisions": []}
