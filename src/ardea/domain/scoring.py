@@ -24,6 +24,17 @@ _HORIZONTAL = re.compile(
     r"\bany organisation\b|\bany organization\b|\bany person\b|\bacross sectors\b|\bhorizontal\b",
     re.I,
 )
+# 7.4 four-level scale needs to tell a Data Protection OFFICER requirement (the
+# strongly-weighted level) from a Data Protection Impact ASSESSMENT one (the
+# 0.25 level), so the scorer inspects the evidence for each.
+_DPO = re.compile(
+    r"\bdata protection officer\b|\bDPO\b|(?:appoint|designate)\w*\b[^.]{0,40}\bofficer\b",
+    re.I,
+)
+_DPIA = re.compile(
+    r"\bdata protection impact assessment\b|\bDPIA\b|\bprivacy impact assessment\b",
+    re.I,
+)
 
 
 @dataclass(frozen=True)
@@ -73,6 +84,11 @@ def _is_binary(spec: IndicatorSpec) -> bool:
     return keys == {"1", "0"}
 
 
+def _is_four_level_dpo(spec: IndicatorSpec) -> bool:
+    """7.4 alone uses the DPO/DPIA four-level scale (1 / 0.5 / 0.25 / 0)."""
+    return set(spec.scoring) == {"1", "0.5", "0.25", "0"}
+
+
 def _is_absence_indicator(spec: IndicatorSpec) -> bool:
     """'Lack of ...' indicators invert: finding strong coverage scores LOW."""
     return spec.name.lower().startswith("lack of")
@@ -120,6 +136,24 @@ def score_indicator(spec: IndicatorSpec, evidence: list[Evidence] | list[str]) -
         if sig.is_horizontal:
             return out(0.0, "Comprehensive, cross-sectoral framework found.")
         return out(0.5, "Framework found but appears sector-specific.")
+
+    # 7.4 (DPO/DPIA), four levels: a Data Protection OFFICER requirement is the
+    # strongly-weighted level (horizontal 1 / sectoral 0.5); a DPIA-only rule with
+    # no DPO is the distinct 0.25 level. The generic graded scale below can only
+    # yield 1 / 0.5, so 0.25 would never be produced without this branch.
+    if _is_four_level_dpo(spec):
+        blob = "\n".join(e.text for e in ev)
+        if _DPO.search(blob):
+            if sig.is_sectoral and not sig.is_horizontal:
+                return out(0.5, "DPO required only for a specific sector.")
+            if sig.is_horizontal or sig.mentions_personal_data:
+                return out(1.0, "DPO required across all sectors (personal data).")
+            return out(0.5, "DPO requirement found; horizontal coverage unconfirmed.")
+        if _DPIA.search(blob):
+            return out(0.25, "Only a DPIA is required (no DPO).")
+        # Mapped to 7.4 but neither an officer nor an assessment phrase surfaced —
+        # treat as the weakest positive signal rather than a full DPO requirement.
+        return out(0.25, "Impact-assessment signal without an explicit DPO.")
 
     if _is_binary(spec):
         return out(1.0, "At least one qualifying requirement found.")
