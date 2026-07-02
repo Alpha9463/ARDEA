@@ -46,6 +46,10 @@ countries:
         kind: legislation
         binding: true
         note: "Personal Data Protection Act 2012 — principal data-protection Act (server-rendered HTML)."
+      - url: "https://sso.agc.gov.sg/Act/CPC2010"
+        kind: legislation
+        binding: true
+        note: "Criminal Procedure Code 2010 — gold-cited for P7-I5 (police access to data without a warrant)."
       - url: "https://www.pdpc.gov.sg/"
         kind: data_protection_authority
         binding: false
@@ -74,6 +78,14 @@ countries:
         kind: legislation
         binding: true
         note: "Privacy Act 1988 — principal data-protection Act (full text at /latest/text)."
+      - url: "https://www.legislation.gov.au/C2004A02124/latest"
+        kind: legislation
+        binding: true
+        note: "Telecommunications (Interception and Access) Act 1979 — gold-cited for P7-I3 (metadata retention) + P7-I5 (agency access)."
+      - url: "https://www.legislation.gov.au/C2018A00029/latest"
+        kind: legislation
+        binding: true
+        note: "Security of Critical Infrastructure Act 2018 — gold-cited for P7-I2 (dedicated cyber-security framework)."
       - url: "https://www.oaic.gov.au/"
         kind: data_protection_authority
         binding: false
@@ -103,6 +115,10 @@ countries:
         kind: legislation
         binding: true
         note: "PDPA 2010 (Act 709) — official English PDF (the /akta/ HTML route 500s; this is the canonical text)."
+      - url: "https://lom.agc.gov.my/akta/Act747"
+        kind: legislation
+        binding: true
+        note: "Security Offences (Special Measures) Act 2012 (Act 747) — gold-cited for P7-I5 (warrantless access to personal data for security offences)."
       - url: "https://www.pdp.gov.my/"
         kind: data_protection_authority
         binding: true
