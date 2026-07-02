@@ -141,10 +141,16 @@ def _merge_sources(into: OutputRow, other: OutputRow) -> None:
         if law and law not in into.law_names:
             into.law_names.append(law)
     into.needs_verification = into.needs_verification or other.needs_verification
-    if other.flag_for_review and not into.flag_for_review:
-        into.flag_for_review = True
-        if other.notes and other.notes not in into.notes:
-            into.notes = f"{into.notes}; {other.notes}".strip("; ")
+    into.flag_for_review = into.flag_for_review or other.flag_for_review
+    # Carry the twin's explanation with WHICHEVER review signal it introduced, so an
+    # inherited flag OR needs_verification never surfaces on the merged row without
+    # its reason (e.g. a below-auto-accept twin's 'below_auto_accept_confidence').
+    if (
+        (other.flag_for_review or other.needs_verification)
+        and other.notes
+        and other.notes not in into.notes
+    ):
+        into.notes = f"{into.notes}; {other.notes}".strip("; ")
 
 
 def _score_pillar(
