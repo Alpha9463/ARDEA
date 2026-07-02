@@ -104,10 +104,20 @@
     "content_type": "text/html",
     "note": "China PIPL 2021 — English working translation for the offline mining slice: Art 38 cross-border transfer conditions (P6-I4), Art 40 domestic-storage requirement for CIIOs (P6-I2 local storage), Art 13 consent (P7-I1), Art 52 person responsible / DPO (P7-I4). Live runs fetch the Chinese text on npc.gov.cn / gov.cn."
   },
+  "http://www.npc.gov.cn/npc/pipl-2021-zh": {
+    "file": "cn_pipl_2021_zh.html",
+    "content_type": "text/html",
+    "note": "China PIPL 2021 — ORIGINAL Chinese text (个人信息保护法). Multilingual live-mining demo: 第…条 headers chunk, relevance defers to the mapper, and live Gemini maps the Chinese provisions with verbatim Chinese citations. The English-keyword stub cannot map Chinese."
+  },
   "https://base.garant.ru/12148567/en": {
     "file": "ru_152fz.html",
     "content_type": "text/html",
     "note": "Russia Federal Law No. 152-FZ on Personal Data — English working translation for the offline mining slice: Art 18 data-residency / local-storage requirement (P6-I2), Art 12 cross-border adequate protection (P6-I4), Art 6 consent (P7-I1), Art 22 DPO (P7-I4). Live runs fetch the Russian consolidated text on pravo.gov.ru / base.garant.ru."
+  },
+  "https://base.garant.ru/12148567/ru": {
+    "file": "ru_152fz_ru.html",
+    "content_type": "text/html",
+    "note": "Russia Federal Law No. 152-FZ — ORIGINAL Russian text. Multilingual live-mining demo: Статья headers chunk, relevance defers to the mapper, and live Gemini maps the Russian provisions with verbatim Russian citations. The English-keyword stub cannot map Russian."
   },
   "https://legalinfo.mn/en/pdp-law": {
     "file": "mn_pdp_law.html",

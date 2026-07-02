@@ -234,6 +234,11 @@ countries:
         binding: true
         via: fixture_en
         note: "PIPL 2021 — English working translation (offline mining mirror; the Chinese gov.cn text above is the live source)."
+      - url: "http://www.npc.gov.cn/npc/pipl-2021-zh"
+        kind: legislation
+        binding: true
+        via: fixture_zh
+        note: "PIPL 2021 — ORIGINAL Chinese text (multilingual live-mining demo; maps under Gemini, not the English-keyword stub)."
       - url: "https://www.cac.gov.cn/"
         kind: data_protection_authority
         binding: false
@@ -297,6 +302,11 @@ countries:
         binding: true
         via: fixture_en
         note: "Federal Law No. 152-FZ on Personal Data — English working translation (offline mining mirror; the Russian pravo.gov.ru text is the live source)."
+      - url: "https://base.garant.ru/12148567/ru"
+        kind: legislation
+        binding: true
+        via: fixture_ru
+        note: "Federal Law No. 152-FZ — ORIGINAL Russian text (multilingual live-mining demo; maps under Gemini, not the English-keyword stub)."
       - url: "https://rkn.gov.ru/"
         kind: data_protection_authority
         binding: false
