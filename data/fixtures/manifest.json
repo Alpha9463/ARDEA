@@ -92,7 +92,22 @@
   "https://www.indiacode.nic.in/handle/123456789/2021/dpdp-2023": {
     "file": "in_dpdp_2023.html",
     "content_type": "text/html",
-    "note": "India DPDP Act 2023 (Act 22 of 2023) — English (natively enacted in English), mirroring India Code. Offline mining slice: s4/s6 consent + lawful processing (P7-I1), s10 Data Protection Officer for Significant Data Fiduciaries (P7-I4). s16 cross-border is a notified-restriction blacklist (P6 stays absence-cited)."
+    "note": "India DPDP Act 2023 (Act 22 of 2023) — English (natively enacted in English), mirroring India Code. Offline mining slice: s4/s6 consent + lawful processing (P7-I1), s10 Data Protection Officer for Significant Data Fiduciaries (P7-I4), s16 cross-border restriction/prohibition on transfer to notified countries (P6-I1)."
+  },
+  "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=11244": {
+    "file": "in_rbi_payment_data_2018.html",
+    "content_type": "text/html",
+    "note": "India RBI Storage of Payment System Data Directive 2018 — gold-cited for P6-I2 (payment-data localisation: data stored/kept only in India, score 1.0)."
+  },
+  "https://www.meity.gov.in/content/it-spdi-rules-2011": {
+    "file": "in_it_rules_2011.html",
+    "content_type": "text/html",
+    "note": "India IT (SPDI) Rules 2011 — gold-cited for P6-I4 (conditional cross-border transfer of sensitive personal data: consent + comparable protection, score 1.0)."
+  },
+  "https://www.indiacode.nic.in/handle/123456789/1999/it-act-2000": {
+    "file": "in_it_act_2000.html",
+    "content_type": "text/html",
+    "note": "India IT Act 2000 — gold-cited for P7-I5 (s69 interception/access without a court order), P7-I3 (s67C 90-day intermediary retention) and P7-I2 (s70B CERT-In cyber framework)."
   },
   "https://peraturan.bpk.go.id/Details/229798/uu-no-27-tahun-2022/en": {
     "file": "id_pdp_law_2022_en.html",
