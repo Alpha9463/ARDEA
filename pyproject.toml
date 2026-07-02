@@ -120,6 +120,10 @@ ignore_missing_imports = true
 minversion = "8.0"
 addopts = "-ra --strict-markers"
 testpaths = ["tests"]
+# Put the repo root on sys.path so `eval` (a top-level package, not under src/) is
+# importable under a bare `pytest` invocation (CI), matching how the API imports
+# `eval.gold` at runtime. Without this, `pytest` (vs `python -m pytest`) can't see it.
+pythonpath = ["."]
 markers = [
   "integration: end-to-end tests that wire multiple components (may be slower)",
   "live: tests that hit real external services or APIs (skipped by default)",
