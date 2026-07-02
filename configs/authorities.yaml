@@ -154,6 +154,11 @@ countries:
         binding: true
         via: fixture_en
         note: "PDPA B.E. 2562 — English working translation (offline mining mirror; the Thai gazette above is the live source)."
+      - url: "https://www.ratchakitcha.soc.go.th/documents/pdpa-2562-th"
+        kind: legislation
+        binding: true
+        via: fixture_th
+        note: "PDPA B.E. 2562 — ORIGINAL Thai text (multilingual live-mining demo; maps under Gemini, not the English-keyword stub)."
       - url: "https://www.pdpc.or.th/"
         kind: data_protection_authority
         binding: false
