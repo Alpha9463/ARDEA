@@ -1,0 +1,34 @@
+# Indonesia "known" provisions for NEW/KNOWN tagging + Round-2 URL reuse.
+#
+# Sourced from the ESCAP-RDTII 2.1 Round 2 Database, "Indonesia" sheet (Pillars 6 &
+# 7). Article-level `provisions:` are omitted for now (Bahasa Indonesia source
+# texts; the matcher is not yet language-aware, #51); law-level URL reuse + the
+# general-law absence citation work today. Indonesia is an RCEP party, so a binding
+# cross-border commitment file ships for P6-I5 (see data/commitments/ID.yaml).
+provisions: []
+
+# Law-level "known laws" + official source URL for Round-2 URL REUSE. URLs are the
+# national legal database (peraturan.bpk.go.id), which serves the consolidated text
+# of every Law (UU) and Government Regulation (PP). Reuse is law-level and NEVER
+# changes the article-level NEW/KNOWN tag.
+known_laws:
+  - law: "Law No. 27 on Personal Data Protection 2022"     # UU 27/2022 — the DP anchor
+    url: "https://peraturan.bpk.go.id/Details/229798/uu-no-27-tahun-2022"
+  - law: "Law No. 11 on Information and Electronic Transactions 2008"  # UU 11/2008 (ITE)
+    url: "https://peraturan.bpk.go.id/Details/37589/uu-no-11-tahun-2008"
+  - law: "Government Regulation No. 71 on Electronic Systems 2019"     # PP 71/2019
+    url: "https://peraturan.bpk.go.id/Home/Details/122030/pp-no-71-tahun-2019"
+  - law: "Law No. 8 on Company Documents 1997"             # UU 8/1997
+    url: "https://peraturan.bpk.go.id/Details/45929"
+  - law: "Law No. 17 on State Intelligence 2011"           # UU 17/2011
+    url: "https://peraturan.bpk.go.id/Details/39236"
+
+# The GENERAL LAW an absence row cites (#49). Indonesia's horizontal data-protection
+# framework is Law No. 27 of 2022 (PDP) for both pillars.
+general_laws:
+  "6":
+    law: "Law No. 27 on Personal Data Protection 2022"
+    url: "https://peraturan.bpk.go.id/Details/229798/uu-no-27-tahun-2022"
+  "7":
+    law: "Law No. 27 on Personal Data Protection 2022"
+    url: "https://peraturan.bpk.go.id/Details/229798/uu-no-27-tahun-2022"

@@ -1,0 +1,31 @@
+# Binding cross-border data-flow commitments for indicator P6-I5 (RDTII 6.5).
+# Polarity: party to >=1 BINDING agreement -> 6.5 scores 0 (open); none/mixed -> 1.
+# Thailand is an RCEP party. RCEP Art 12.15 obliges parties not to prevent
+# cross-border transfers BUT the exceptions are SELF-JUDGING ("that it considers
+# necessary") and the whole e-commerce chapter is excluded from dispute settlement
+# (Art 12.17), so the commitment is recorded as `mixed`, not fully binding.
+country: TH
+indicator: P6-I5
+commitments:
+  - agreement: "Regional Comprehensive Economic Partnership"
+    short_name: "RCEP"
+    provision_ref: "Article 12.15"
+    binding: mixed
+    in_force: "2022-01-01"
+    source_url: "https://rcepsec.org/legal-text/"
+    verbatim_excerpt: >-
+      A Party shall not prevent cross-border transfer of information by
+      electronic means where such activity is for the conduct of the business
+      of a covered person.
+    context: >-
+      Article 12.15: Cross-border Transfer of Information by Electronic Means.
+      1. A Party may have its own legal and regulatory requirements concerning
+      the transfer of information by electronic means. 2. A Party shall not
+      prevent cross-border transfer of information by electronic means where
+      such activity is for the conduct of the business of a covered person.
+      3. Nothing in this Article shall prevent a Party from adopting or
+      maintaining any measure that it considers necessary to achieve a
+      legitimate public policy objective, or that it considers necessary for
+      the protection of its essential security interests.
+also_party_to:
+  - "ASEAN Framework on Digital Data Governance"
