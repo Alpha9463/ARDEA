@@ -10,7 +10,8 @@ and never collapses on the offline embedder's sub-threshold cosine.
 from __future__ import annotations
 
 from ardea.domain.confidence import ConfidenceSignals, calibrate_confidence
-from ardea.pipeline.nodes import AUTO_ACCEPT_CONFIDENCE
+from ardea.domain.models import ReviewStatus
+from ardea.pipeline.nodes import AUTO_ACCEPT_CONFIDENCE, _legal_ambiguity_flag
 
 
 def _sig(**overrides: object) -> ConfidenceSignals:
@@ -118,3 +119,23 @@ def test_offline_subthreshold_cosine_does_not_collapse_confidence() -> None:
     garbage_sem = calibrate_confidence(_sig(keyword=1.0, semantic=0.02)).value
     assert none_sem == garbage_sem
     assert garbage_sem >= AUTO_ACCEPT_CONFIDENCE
+
+
+# --- #70: `Flag for Review` = legal-ambiguity, NOT below-auto-accept confidence ---
+
+
+def test_below_auto_accept_alone_is_not_a_flag() -> None:
+    # The core optics fix: a REVIEW row that is in-scope, non-garbled and only
+    # below auto-accept confidence is NOT flagged (its conservatism is carried by
+    # needs_verification instead), so flags stop firing on every precision-first row.
+    assert _legal_ambiguity_flag(ReviewStatus.REVIEW, in_scope=True, ocr_garble=False) is False
+    assert _legal_ambiguity_flag(ReviewStatus.AUTO_ACCEPT, in_scope=True, ocr_garble=False) is False
+
+
+def test_substantive_triggers_still_flag() -> None:
+    # The flag keeps its teeth for genuine legal-ambiguity / quality triggers.
+    assert _legal_ambiguity_flag(ReviewStatus.CONFLICT, in_scope=True, ocr_garble=False) is True
+    assert _legal_ambiguity_flag(ReviewStatus.REVIEW, in_scope=False, ocr_garble=False) is True
+    assert _legal_ambiguity_flag(ReviewStatus.REVIEW, in_scope=True, ocr_garble=True) is True
+    # A carve-out / garble that co-occurs with auto-accept confidence still flags.
+    assert _legal_ambiguity_flag(ReviewStatus.AUTO_ACCEPT, in_scope=False, ocr_garble=False) is True
