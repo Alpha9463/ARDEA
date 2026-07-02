@@ -52,7 +52,10 @@ def _key(country: str, law: str, article_ref: str) -> str:
 _LAW_NUMBER_RE = re.compile(
     r"\bAct\s+\d{1,3}[A-Za-z]?(?:\s+of\s+\d{4})?\b|\bNo\.?\s*\d+\s+of\s+\d{4}\b|"
     r"\bLaw\s+No\.?\s*[\d/]+(?:\s+of\s+\d{4})?\b|\bP\.?\s*U\.?\s*\(A\)\s*\d+/\d+\b|"
-    r"\bB\.?E\.?\s*\d{4}\b",
+    # Case-sensitive B.E. branch (?-i:...) inside the otherwise case-insensitive
+    # pattern: an uppercase "B.E. 2562" is a Thai statute year, but a lowercase
+    # "be 2024" is the English word and must not be captured as a law number.
+    r"\b(?-i:B\.?E\.?)\s*\d{4}\b",
     re.I,
 )
 # "Since November 1996 last amended in December 2021" -> "December 2021".

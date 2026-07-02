@@ -15,9 +15,11 @@ import re
 _BE_OFFSET = 543  # Buddhist Era = CE + 543
 
 # "B.E. 2562" / "B.E.2562" / "BE 2562" and the Thai "พ.ศ. 2562" / "พ.ศ.2562".
-# The year is 4 digits in the plausible modern B.E. range (25xx/26xx) so a bare CE
-# year in the same string is never misread as B.E.
-_BE_RE = re.compile(r"\b(?:B\.?\s*E\.?|พ\.?\s*ศ\.?)\s*(2[0-9]{3})\b", re.I)
+# CASE-SENSITIVE on the Latin branch (no re.I): formal Thai citations always write
+# an uppercase "B.E.", and matching case-insensitively would let the ordinary
+# English word "be" before a year ("...to be 2024") be mistaken for a B.E. marker
+# and rewritten with the −543 offset. The Thai script branch is inherently caseless.
+_BE_RE = re.compile(r"\b(?:B\.?\s*E\.?|พ\.?\s*ศ\.?)\s*(2[0-9]{3})\b")
 
 
 def be_year_to_ce(be_year: int) -> int:
