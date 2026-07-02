@@ -2,6 +2,15 @@
 workshop/
 resources/
 samples/
+# Organiser-provided directories as they land in the tree (large workbooks, legal
+# inventory, sample legislations, briefs, templates) — local-only, never committed.
+# Note: infra/oci/ and docs/*.md are OUR artifacts and are deliberately NOT here.
+Database/
+Assignments/
+Resource Library/
+Round 1 Submission Templates/
+Round 2 Submission Templates/
+introduction information/
 docs/Team_Profiles.pdf
 UNESCAP*
 ARDEA_Alexander*
