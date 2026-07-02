@@ -1,0 +1,28 @@
+# Lao PDR "known" provisions for NEW/KNOWN tagging + Round-2 URL reuse.
+#
+# Sourced from the ESCAP-RDTII 2.1 Round 2 Database, "Lao PDR" sheet (Pillars 6 &
+# 7). Article-level `provisions:` omitted for now (Lao-language sources, #51);
+# law-level URL reuse + general-law absence citation work today. Lao PDR is an RCEP
+# party, so a cross-border commitment ships for P6-I5 (see data/commitments/LA.yaml).
+provisions: []
+
+# Law-level "known laws" + official source URL for Round-2 URL REUSE. URLs are the
+# Lao Trade Portal (laotradeportal.gov.la), LaoCERT (laocert.gov.la), and the
+# official gazette (laoofficialgazette.gov.la).
+known_laws:
+  - law: "Law on Electronic Data Protection No. 25/NA 2017"   # the DP anchor
+    url: "https://laotradeportal.gov.la/upload/files/Legal_1557474430lo_LA.pdf"
+  - law: "Law on Prevention and Combating Cyber Crime No. 61/NA"
+    url: "https://laocert.gov.la/ftp_upload/Cyber_Crime_Law_EnVersion.pdf"
+  - law: "Law on Electronic Transactions No. 20/NA 2010"
+    url: "http://laoofficialgazette.gov.la/kcfinder/upload/files/Law%20on%20Electronic%20Transactions%20.pdf"
+
+# The GENERAL LAW an absence row cites (#49). Lao PDR's horizontal data-protection
+# framework is the Law on Electronic Data Protection (No. 25/NA, 2017).
+general_laws:
+  "6":
+    law: "Law on Electronic Data Protection No. 25/NA 2017"
+    url: "https://laotradeportal.gov.la/upload/files/Legal_1557474430lo_LA.pdf"
+  "7":
+    law: "Law on Electronic Data Protection No. 25/NA 2017"
+    url: "https://laotradeportal.gov.la/upload/files/Legal_1557474430lo_LA.pdf"

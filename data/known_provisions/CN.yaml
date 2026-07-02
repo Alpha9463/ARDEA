@@ -1,0 +1,28 @@
+# China "known" provisions for NEW/KNOWN tagging + Round-2 URL reuse.
+#
+# Sourced from the ESCAP-RDTII 2.1 Round 2 Database, "China" sheet (Pillars 6 & 7).
+# Article-level `provisions:` are omitted for now (Chinese-language source texts;
+# the matcher is not yet language-aware, #51); law-level URL reuse + the general-law
+# absence citation work today. China is an RCEP party, so a cross-border commitment
+# file ships for P6-I5 (see data/commitments/CN.yaml).
+provisions: []
+
+# Law-level "known laws" + official source URL for Round-2 URL REUSE. URLs are the
+# State Council gazette (gov.cn) and the Cyberspace Administration (cac.gov.cn).
+known_laws:
+  - law: "Personal Information Protection Law 2021"      # PIPL — the DP anchor
+    url: "https://www.gov.cn/xinwen/2021-08/20/content_5632486.htm"
+  - law: "Data Security Law 2021"
+    url: "https://www.gov.cn/xinwen/2021-06/11/content_5616919.htm"
+  - law: "Cybersecurity Law 2016"
+    url: "https://www.cac.gov.cn/2016-11/07/c_1119867116.htm"
+
+# The GENERAL LAW an absence row cites (#49). China's horizontal personal-data
+# framework is the Personal Information Protection Law (PIPL) for both pillars.
+general_laws:
+  "6":
+    law: "Personal Information Protection Law 2021"
+    url: "https://www.gov.cn/xinwen/2021-08/20/content_5632486.htm"
+  "7":
+    law: "Personal Information Protection Law 2021"
+    url: "https://www.gov.cn/xinwen/2021-08/20/content_5632486.htm"

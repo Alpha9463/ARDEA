@@ -22,15 +22,32 @@ from ardea.domain.countries import normalize_country
 from ardea.domain.models import Pillar
 from ardea.pipeline import run_pipeline
 
-R2 = ["TH", "IN", "ID"]
+R2 = ["TH", "IN", "ID", "CN", "LA", "MN", "RU"]
 _ANCHOR = {
     "TH": "Personal Data Protection Act B.E. 2562",
     "IN": "Digital Personal Data Protection Act 2023",
     "ID": "Law No. 27 on Personal Data Protection 2022",
+    "CN": "Personal Information Protection Law 2021",
+    "LA": "Law on Electronic Data Protection No. 25/NA 2017",
+    "MN": "Law on Personal Data Protection",
+    "RU": "Federal Law No. 152-FZ on Personal Data",
 }
+# RCEP parties carry a (mixed) cross-border commitment for 6.5; the others default.
+_RCEP = {"TH", "ID", "CN", "LA"}
 
 
-@pytest.mark.parametrize(("cc", "name"), [("TH", "thailand"), ("IN", "india"), ("ID", "indonesia")])
+@pytest.mark.parametrize(
+    ("cc", "name"),
+    [
+        ("TH", "thailand"),
+        ("IN", "india"),
+        ("ID", "indonesia"),
+        ("CN", "china"),
+        ("LA", "lao pdr"),
+        ("MN", "mongolia"),
+        ("RU", "russian federation"),
+    ],
+)
 def test_country_normalizes(cc: str, name: str) -> None:
     assert normalize_country(cc) == cc
     assert normalize_country(name) == cc  # full name resolves too
@@ -47,11 +64,14 @@ def test_registry_and_general_law_loaded(cc: str) -> None:
         assert gl[pillar]["url"].startswith("http")
 
 
-def test_commitments_polarity() -> None:
-    # RCEP parties carry a (mixed) cross-border commitment; India does not.
-    assert load_commitments("TH") is not None
-    assert load_commitments("ID") is not None
-    assert load_commitments("IN") is None  # not RCEP/CPTPP -> defaults to 6.5 scores 1
+@pytest.mark.parametrize("cc", R2)
+def test_commitments_polarity(cc: str) -> None:
+    # RCEP parties (TH/ID/CN/LA) carry a (mixed) cross-border commitment; the
+    # non-parties (IN/MN/RU) ship none -> P6-I5 defaults to "no binding agreement".
+    if cc in _RCEP:
+        assert load_commitments(cc) is not None
+    else:
+        assert load_commitments(cc) is None
 
 
 @pytest.mark.parametrize("cc", R2)

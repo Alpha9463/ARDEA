@@ -1,0 +1,29 @@
+# Russian Federation "known" provisions for NEW/KNOWN tagging + Round-2 URL reuse.
+#
+# Sourced from the ESCAP-RDTII 2.1 Round 2 Database, "Russian Federation" sheet
+# (Pillars 6 & 7). Article-level `provisions:` omitted for now (Russian-language
+# sources, #51); law-level URL reuse + general-law absence citation work today.
+# Russia is NOT an RCEP/CPTPP party, so no cross-border commitment ships (P6-I5
+# defaults to "no binding agreement").
+provisions: []
+
+# Law-level "known laws" + source URL for Round-2 URL REUSE. URLs are the
+# consolidated-text references the Round-2 Database recorded (base.garant.ru); the
+# official gazette is pravo.gov.ru (used for live discovery seeds, see authorities).
+known_laws:
+  - law: "Federal Law No. 152-FZ on Personal Data"      # the DP anchor
+    url: "https://base.garant.ru/12148567/"
+  - law: "Federal Law No. 149-FZ on Information, Information Technologies and Protection of Information"
+    url: "https://base.garant.ru/12148555/"
+  - law: "Federal Law No. 126-FZ on Communications"
+    url: "https://base.garant.ru/186117/"
+
+# The GENERAL LAW an absence row cites (#49). Russia's horizontal data-protection
+# framework is Federal Law No. 152-FZ "On Personal Data" (2006).
+general_laws:
+  "6":
+    law: "Federal Law No. 152-FZ on Personal Data"
+    url: "https://base.garant.ru/12148567/"
+  "7":
+    law: "Federal Law No. 152-FZ on Personal Data"
+    url: "https://base.garant.ru/12148567/"
