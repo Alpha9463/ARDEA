@@ -1,11 +1,11 @@
 """Round-2 economies mine REAL provisions offline (not just absence rows).
 
-TH / IN / ID ship a bundled English-translation fixture of their anchor law
-(``data/fixtures/*_en.html`` / ``in_dpdp_2023.html``), wired as a binding
-``legislation`` seed. This pins the full offline slice — discover -> extract ->
-chunk -> map -> verbatim-gate -> Zone-3 score — so the demo shows article-level
-citations for the Round-2 economies, and every mined excerpt is a genuine
-substring of its source (the anti-hallucination guarantee).
+All seven Round-2 economies (TH / IN / ID / CN / RU / MN / LA) ship a bundled
+English-translation fixture of their anchor law, wired as a binding ``legislation``
+seed. This pins the full offline slice — discover -> extract -> chunk -> map ->
+verbatim-gate -> Zone-3 score — so the demo shows article-level citations for
+every Round-2 economy, and every mined excerpt is a genuine substring of its
+source (the anti-hallucination guarantee).
 
 Fully offline: bundled fixtures + the deterministic stub LLM, no organiser DB.
 """
@@ -25,11 +25,19 @@ _ANCHOR = {
     "TH": "Personal Data Protection Act B.E. 2562",
     "IN": "Digital Personal Data Protection Act 2023",
     "ID": "Law No. 27 on Personal Data Protection 2022",
+    "CN": "Personal Information Protection Law 2021",
+    "RU": "Federal Law No. 152-FZ on Personal Data",
+    "MN": "Law on Personal Data Protection",
+    "LA": "Law on Electronic Data Protection No. 25/NA 2017",
 }
 _FIXTURE = {
     "TH": "th_pdpa_2019_en.html",
     "IN": "in_dpdp_2023.html",
     "ID": "id_pdp_law_2022_en.html",
+    "CN": "cn_pipl_2021.html",
+    "RU": "ru_152fz.html",
+    "MN": "mn_pdp_law.html",
+    "LA": "la_edp_law_2017.html",
 }
 
 # (country, pillar, indicator codes we expect to be MINED from the anchor law).
@@ -41,6 +49,18 @@ _MINING_CASES = [
     ("IN", Pillar.DOMESTIC, {"P7-I1", "P7-I4"}),  # s4/s6 consent, s10 DPO
     ("ID", Pillar.CROSS_BORDER, {"P6-I4"}),  # Art 56 adequacy
     ("ID", Pillar.DOMESTIC, {"P7-I1", "P7-I4"}),  # Art 20 legal basis, Art 53 DPO
+    (
+        "CN",
+        Pillar.CROSS_BORDER,
+        {"P6-I2", "P6-I4"},
+    ),  # Art 40 local storage, Art 38 transfer conditions
+    ("CN", Pillar.DOMESTIC, {"P7-I1", "P7-I4"}),  # Art 13 consent, Art 52 DPO
+    ("RU", Pillar.CROSS_BORDER, {"P6-I2", "P6-I4"}),  # Art 18 data residency, Art 12 adequacy
+    ("RU", Pillar.DOMESTIC, {"P7-I1", "P7-I4"}),  # Art 6 consent, Art 22 DPO
+    ("MN", Pillar.CROSS_BORDER, {"P6-I4"}),  # Art 18 adequacy/consent
+    ("MN", Pillar.DOMESTIC, {"P7-I1"}),  # Art 8 consent
+    ("LA", Pillar.CROSS_BORDER, {"P6-I4"}),  # Art 27 adequacy/consent
+    ("LA", Pillar.DOMESTIC, {"P7-I1"}),  # Art 14 consent
 ]
 
 
@@ -75,7 +95,7 @@ def test_offline_mines_anchor_law_provisions(cc: str, pillar: Pillar, expected: 
         assert row.verbatim_snippet, f"{cc}: {row.indicator_id} has no verbatim excerpt"
 
 
-@pytest.mark.parametrize("cc", ["TH", "IN", "ID"])
+@pytest.mark.parametrize("cc", ["TH", "IN", "ID", "CN", "RU", "MN", "LA"])
 def test_mined_excerpts_are_verbatim_substrings(cc: str) -> None:
     """The anti-hallucination guarantee, end-to-end: every mined excerpt must be a
     real (whitespace-flexible) substring of the bundled source fixture."""
