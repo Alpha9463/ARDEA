@@ -49,9 +49,18 @@ provisions:
 # config/loaders.load_known_provisions). URLs are Singapore Statutes Online
 # (sso.agc.gov.sg) short-links, which resolve to the in-force version. Reuse is
 # law-level and NEVER changes the article-level NEW/KNOWN tag.
+#
+# RECONCILED against the full Round-1 legal inventory (#41): this block covers
+# EVERY Pillar-6/7 primary statute the "Singapore" DB sheet surveys that has a
+# canonical Statutes-Online URL, not just the sections listed in `provisions:`
+# above — so URL reuse on a bare clone matches the authoritative baseline rather
+# than a hand-picked subset. The trailing indicator IDs record where the DB
+# surveys each law. Enforced by tests/integration/test_known_baseline_reconciliation.py.
 known_laws:
   - law: "Personal Data Protection Act 2012"
     url: "https://sso.agc.gov.sg/Act/PDPA2012"
+  - law: "Personal Data Protection (Amendment) Act 2020"  # 6.1/6.3/6.4/7.1/7.3
+    url: "https://sso.agc.gov.sg/Acts-Supp/40-2020/"
   - law: "Companies Act 1967"
     url: "https://sso.agc.gov.sg/Act/CoA1967"
   - law: "Income Tax Act 1947"
@@ -60,3 +69,9 @@ known_laws:
     url: "https://sso.agc.gov.sg/Act/EmA1968"
   - law: "Criminal Procedure Code 2010"
     url: "https://sso.agc.gov.sg/Act/CPC2010"
+  - law: "Cybersecurity Act 2018"                          # 7.2
+    url: "https://sso.agc.gov.sg/Acts-Supp/9-2018/"
+  - law: "Telecommunications Act 1999"                     # 7.3
+    url: "https://sso.agc.gov.sg/Act/TA1999"
+  - law: "Banking Act 1970"                                # 7.1
+    url: "https://sso.agc.gov.sg/Act/BA1970"
