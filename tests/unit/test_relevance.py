@@ -5,6 +5,8 @@ rebound to the in-scope default — only a *silent* (None) relevance defaults.""
 
 from __future__ import annotations
 
+import pytest
+
 from ardea.config import load_indicator_registry
 from ardea.domain.relevance import DEFAULT_RELEVANCE, assess_relevance
 
@@ -73,6 +75,25 @@ def test_obligation_without_power_language_unaffected() -> None:
         model_relevance=0.9,
     )
     assert v.in_scope is True
+
+
+@pytest.mark.parametrize(
+    "excerpt",
+    [
+        "The Minister may make regulations. No person may transfer personal data overseas.",
+        "The Authority may prescribe rules; a data user may not transfer data outside Malaysia.",
+        "The Commissioner may issue codes. Transfer is permitted only if consent is obtained.",
+        "The Minister may make regulations. It is unlawful to transfer personal data abroad.",
+    ],
+)
+def test_restriction_without_shall_defeats_enabling_carveout(excerpt: str) -> None:
+    # Genuine restrictions phrased without "shall/must" (may not / no person may /
+    # permitted only / unlawful) must NOT be mistaken for a bare enabling power.
+    from ardea.domain.relevance import is_bare_enabling_power
+
+    assert is_bare_enabling_power(excerpt) is False
+    v = assess_relevance(_spec(), excerpt, model_relevance=0.9)
+    assert v.in_scope is True and v.reason == "in_scope"
 
 
 def test_enabling_power_detector_is_sentence_bounded() -> None:

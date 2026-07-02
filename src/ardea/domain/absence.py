@@ -24,6 +24,12 @@ from ardea.domain.models import Coverage, DiscoveryTag, IndicatorScore, OutputRo
 
 _MAX_RATIONALE = 300  # methodology cap, same as ProvisionMapping.mapping_rationale
 
+# Provenance marker on a synthesized absence row. A synthesized row belongs in the
+# submission CSV (the methodology wants a cited score-0 row) but must NEVER count
+# as discovered evidence — the eval gold-recall metric and the UI recall KPI filter
+# on this so a discovery MISS is not silently scored as a HIT.
+ABSENCE_SERVED_BY = "absence-synthesis"
+
 
 def absence_row(
     country: str, spec: IndicatorSpec, score: IndicatorScore, general_law: dict[str, str]
@@ -67,5 +73,5 @@ def absence_row(
             "in-scope evidence, so the general framework law is cited per the "
             "methodology (absence must name the governing law)."
         ),
-        served_by="absence-synthesis",
+        served_by=ABSENCE_SERVED_BY,
     )

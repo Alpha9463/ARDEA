@@ -194,12 +194,19 @@ def _score_pillar(
     # rationale — the methodology wants a cited score-carrying row, not an omitted
     # one. Full discovery runs only (same rationale as the third-party guard
     # below): a single pasted clause must not fan out into unrelated absence rows.
+    #
+    # Gate on EXPORTED rows, not just in-scope `evidence`: an out-of-scope carve-out
+    # hit (government-data / enabling-power) is kept as a flagged REVIEW row — it is
+    # exported but excluded from `evidence` (relevance < IN_SCOPE_THRESHOLD). An
+    # indicator that already has ANY exported row must NOT also get a contradictory
+    # "no qualifying measure found" absence row (would be a self-inconsistent CSV).
     if include_third_party:
         general_law = load_general_laws(country).get(int(pillar))
         if general_law:
             by_code = {s.code: s for s in indicator_scores}
+            exported = {r.indicator_id for r in result.rows}
             for spec in specs:
-                if not evidence[spec.code]:
+                if not evidence[spec.code] and spec.code not in exported:
                     result.rows.append(absence_row(country, spec, by_code[spec.code], general_law))
 
     # Third-party indicators (TAPED-sourced, e.g. P6-I5): score + emit cited rows.

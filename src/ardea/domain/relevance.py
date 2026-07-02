@@ -42,11 +42,17 @@ _ENABLING_POWER_RE = re.compile(
     r"guidelines|subsidiary legislation)\b",
     re.I,
 )
-# Obligation language marking the excerpt as SUBSTANTIVE — if any is present the
-# clause imposes duties itself, so the enabling-power carve-out must not fire.
+# Obligation language marking the excerpt as SUBSTANTIVE — if ANY is present the
+# clause imposes duties itself, so the enabling-power carve-out must not fire. Covers
+# standard statutory prohibition/condition drafting beyond shall/must, so a genuine
+# restriction phrased "may not …", "no person may …", "permitted only …", "it is
+# unlawful …", "an offence" is NOT mistaken for a bare power to regulate.
 _OBLIGATION_RE = re.compile(
-    r"\b(?:shall|must|is required to|are required to|shall not|must not|"
-    r"is prohibited|are prohibited|commits an offence|is liable|are liable)\b",
+    r"\b(?:shall|must|is required to|are required to|shall not|must not|may not|"
+    r"is prohibited|are prohibited|prohibits|commits an offence|an offence|"
+    r"is an offence|is liable|are liable|penalt(?:y|ies)|unlawful|"
+    r"(?:is|are) permitted only|permitted only|"
+    r"no (?:person|organisation|organization|entity) (?:may|shall|is))\b",
     re.I,
 )
 

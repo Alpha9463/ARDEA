@@ -112,7 +112,12 @@ def load_general_laws(country: str, override_dir: Path | None = None) -> dict[in
     if not isinstance(raw, dict):
         return {}
     out: dict[int, dict[str, str]] = {}
-    for pillar, entry in (raw.get("general_laws") or {}).items():
+    block = raw.get("general_laws")
+    if not isinstance(block, dict):
+        # Malformed (e.g. hand-authored as a YAML list, like the adjacent
+        # known_laws: block) -> degrade to no absence rows, never crash the run.
+        return {}
+    for pillar, entry in block.items():
         if not isinstance(entry, dict):
             continue
         law = str(entry.get("law", "")).strip()
