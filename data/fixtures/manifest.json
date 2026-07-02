@@ -78,5 +78,20 @@
     "file": "my_cyber_security_act_2024.html",
     "content_type": "text/html",
     "note": "Cyber Security Act 2024 (Act 854) — dedicated cybersecurity law for national critical information infrastructure (MY cybersecurity gold provision, P7 indicator 7.2)."
+  },
+  "https://www.mdes.go.th/law/detail/pdpa-2562-en": {
+    "file": "th_pdpa_2019_en.html",
+    "content_type": "text/html",
+    "note": "Thailand PDPA B.E. 2562 (2019) — English working translation bundled for the offline mining slice: s28 cross-border transfer + adequate protection and s29 binding corporate rules (P6 indicator 6.4), s19 consent (P7-I1), s41 Data Protection Officer (P7-I4). Live runs fetch the Thai gazette original."
+  },
+  "https://www.indiacode.nic.in/handle/123456789/2021/dpdp-2023": {
+    "file": "in_dpdp_2023.html",
+    "content_type": "text/html",
+    "note": "India DPDP Act 2023 (Act 22 of 2023) — English (natively enacted in English), mirroring India Code. Offline mining slice: s4/s6 consent + lawful processing (P7-I1), s10 Data Protection Officer for Significant Data Fiduciaries (P7-I4). s16 cross-border is a notified-restriction blacklist (P6 stays absence-cited)."
+  },
+  "https://peraturan.bpk.go.id/Details/229798/uu-no-27-tahun-2022/en": {
+    "file": "id_pdp_law_2022_en.html",
+    "content_type": "text/html",
+    "note": "Indonesia Law No. 27 of 2022 on Personal Data Protection — English working translation bundled for the offline mining slice: Art 56 cross-border transfer + adequate protection (P6 indicator 6.4), Art 20 consent/legal basis (P7-I1), Art 53 Data Protection Officer (P7-I4). Live runs fetch the Indonesian consolidated text on BPK."
   }
 }

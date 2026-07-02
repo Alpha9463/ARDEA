@@ -133,6 +133,11 @@ countries:
         kind: legislation
         binding: true
         note: "Personal Data Protection Act B.E. 2562 (2019) — principal data-protection Act."
+      - url: "https://www.mdes.go.th/law/detail/pdpa-2562-en"
+        kind: legislation
+        binding: true
+        via: fixture_en
+        note: "PDPA B.E. 2562 — English working translation (offline mining mirror; the Thai gazette above is the live source)."
       - url: "https://www.pdpc.or.th/"
         kind: data_protection_authority
         binding: false
@@ -155,6 +160,11 @@ countries:
         kind: legislation
         binding: true
         note: "Digital Personal Data Protection Act 2023 (Act 22 of 2023) — principal DP Act."
+      - url: "https://www.indiacode.nic.in/handle/123456789/2021/dpdp-2023"
+        kind: legislation
+        binding: true
+        via: fixture_en
+        note: "DPDP Act 2023 on India Code (English, natively enacted) — offline mining mirror of the section text."
       - url: "https://www.meity.gov.in/"
         kind: data_protection_authority
         binding: false
@@ -174,6 +184,11 @@ countries:
         kind: legislation
         binding: true
         note: "Law No. 27 of 2022 on Personal Data Protection — principal DP law."
+      - url: "https://peraturan.bpk.go.id/Details/229798/uu-no-27-tahun-2022/en"
+        kind: legislation
+        binding: true
+        via: fixture_en
+        note: "Law No. 27/2022 (UU PDP) — English working translation (offline mining mirror; the Indonesian consolidated text above is the live source)."
       - url: "https://ojk.go.id/"
         kind: financial_authority
         binding: false
