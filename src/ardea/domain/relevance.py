@@ -10,8 +10,11 @@ This module computes the relevance signal and enforces the explicit scope
 carve-outs as a deterministic backstop to the model's own judgement — chiefly the
 **government-data carve-out**: measures applied to government data are NOT scored
 for the cross-border indicators (6.1–6.4) or retention (7.3), because RDTII
-targets commercial transactions. An out-of-scope mapping is kept for transparency
-but flagged for review and excluded from Zone-3 scoring. Pure / no I/O.
+targets commercial transactions; and the **enabling-power carve-out** (#49): a
+clause that merely grants a power to make subsidiary rules is not itself a
+measure and must not score as an active restriction. An out-of-scope mapping is
+kept for transparency but flagged for review and excluded from Zone-3 scoring.
+Pure / no I/O.
 """
 
 from __future__ import annotations
@@ -28,8 +31,38 @@ _GOV_DATA_RE = re.compile(
     re.I,
 )
 
+# Bare ENABLING POWER language (#49): "The Minister may make regulations…" grants
+# a power to regulate — it is NOT itself a measure and must not score as an active
+# restriction. Match is bounded within one sentence (no '.' crossing) so a power
+# clause in a long excerpt cannot shadow a separate substantive obligation.
+_ENABLING_POWER_RE = re.compile(
+    r"\b(?:minister|authority|commission(?:er)?|agency|governor|secretary|council)\b"
+    r"[^.]{0,80}?\bmay\b[^.]{0,60}?\b(?:make|prescribe|issue|adopt)\b"
+    r"[^.]{0,60}?\b(?:regulations?|rules|orders?|notifications?|codes? of practice|"
+    r"guidelines|subsidiary legislation)\b",
+    re.I,
+)
+# Obligation language marking the excerpt as SUBSTANTIVE — if any is present the
+# clause imposes duties itself, so the enabling-power carve-out must not fire.
+_OBLIGATION_RE = re.compile(
+    r"\b(?:shall|must|is required to|are required to|shall not|must not|"
+    r"is prohibited|are prohibited|commits an offence|is liable|are liable)\b",
+    re.I,
+)
+
 DEFAULT_RELEVANCE = 0.6  # when the model is silent, assume in-scope but uncertain
 IN_SCOPE_THRESHOLD = 0.5
+
+
+def is_bare_enabling_power(excerpt: str) -> bool:
+    """True when the excerpt ONLY grants a power to make subsidiary rules (#49).
+
+    An enabling power is not a measure: "the Minister may make regulations on data
+    transfers" scores nothing until regulations exist. Any obligation language in
+    the excerpt defeats the carve-out — a clause that both empowers AND imposes
+    duties is substantive and scores normally."""
+    text = excerpt or ""
+    return bool(_ENABLING_POWER_RE.search(text)) and not _OBLIGATION_RE.search(text)
 
 
 @dataclass(frozen=True)
@@ -57,6 +90,14 @@ def assess_relevance(
         rel = min(model_relevance, 0.2) if model_relevance else 0.2
         return ScopeVerdict(
             relevance=round(rel, 2), in_scope=False, reason="out_of_scope:government_data"
+        )
+    # Enabling power != measure (#49): a clause that only grants a power to make
+    # subsidiary rules is excluded from scoring for EVERY regulatory indicator
+    # (kept + flagged for transparency, like the government-data carve-out).
+    if is_bare_enabling_power(excerpt):
+        rel = min(model_relevance, 0.2) if model_relevance else 0.2
+        return ScopeVerdict(
+            relevance=round(rel, 2), in_scope=False, reason="out_of_scope:enabling_power"
         )
     rel = model_relevance if model_relevance is not None else DEFAULT_RELEVANCE
     in_scope = rel >= IN_SCOPE_THRESHOLD
