@@ -699,6 +699,12 @@ export function App() {
   const [runSeed, setRunSeed] = useState(0x5eed); // per-run heron signature seed
   const [theme, toggleTheme] = useTheme();
   const endRef = useRef<HTMLDivElement>(null);
+  // Monotonic run id: every new run bumps it, so a still-in-flight previous run
+  // (its SSE events and its post-stream reveal) is ignored instead of bleeding its
+  // sources/rows into the new run's display (#UI-race). The AbortController tears
+  // down the previous stream so a live crawl also stops fetching.
+  const runGenRef = useRef(0);
+  const runAbortRef = useRef<AbortController | null>(null);
 
   const running = busy || (stage >= 0 && stage < 4);
   const live = source === "live";
@@ -718,8 +724,12 @@ export function App() {
     getConfig().then(setConfig).catch(() => undefined);
   }, []);
 
-  // Shared reset + seed for both run paths.
-  function beginRun() {
+  // Shared reset + seed for both run paths. Returns this run's generation id;
+  // callers pass it to their async continuations so a superseded run goes silent.
+  function beginRun(): number {
+    runAbortRef.current?.abort(); // tear down any previous in-flight stream
+    runAbortRef.current = new AbortController();
+    const gen = ++runGenRef.current;
     setError(null);
     setResult(null);
     setDiscover({ sources: [], documents: [] });
@@ -735,28 +745,37 @@ export function App() {
     setBusy(true);
     setTab("pipeline");
     setRunSeed((Date.now() >>> 0) ^ hashStr(`${country}|${pillar}|${inputMode}`));
+    return gen;
   }
+
+  // A run continuation is stale once a newer run has begun — its state writes must
+  // be dropped so it can't overwrite the current run's display.
+  const isStale = (gen: number) => gen !== runGenRef.current;
 
   // Reveal the verified mapping cards, then walk Verify → Export, then jump to the
   // deliverable (Provisions) so the run ends on the result table.
-  async function finishReveal(res: PipelineResult) {
+  async function finishReveal(res: PipelineResult, gen: number) {
+    if (isStale(gen)) return;
     setResult(res);
     getGold(country, pillar)
-      .then(setGold)
+      .then((g) => !isStale(gen) && setGold(g))
       .catch(() => undefined); // recall readout is best-effort (needs the gold DB)
     for (let i = 1; i <= res.verified.length; i++) {
+      if (isStale(gen)) return;
       setShownMappings(i);
       await sleep(140);
     }
+    if (isStale(gen)) return;
     setStage(3); // Verify
     await sleep(900);
+    if (isStale(gen)) return;
     setStage(4); // Export
     setTab((t) => (t === "pipeline" ? "provisions" : t));
   }
 
   // Raw-provision mode: map a pasted clause directly (POST /api/run), skipping
   // discovery — so there is no SSE phase; we jump straight to Map.
-  async function runPaste() {
+  async function runPaste(gen: number) {
     setStage(2); // Map
     setThinking(true);
     try {
@@ -765,10 +784,12 @@ export function App() {
         provisionText: provisionText.trim(),
         noCache: cache === "off",
       });
+      if (isStale(gen)) return;
       setBusy(false);
       setThinking(false);
-      await finishReveal(res);
+      await finishReveal(res, gen);
     } catch (e) {
+      if (isStale(gen)) return;
       setBusy(false);
       setThinking(false);
       setError(e instanceof Error ? e.message : String(e));
@@ -777,7 +798,7 @@ export function App() {
   }
 
   async function onRun() {
-    beginRun();
+    const gen = beginRun();
     if (paste) {
       if (!provisionText.trim()) {
         setBusy(false);
@@ -785,7 +806,7 @@ export function App() {
         setStage(-1);
         return;
       }
-      await runPaste();
+      await runPaste(gen);
       return;
     }
     setStage(0); // Discover
@@ -802,6 +823,7 @@ export function App() {
     let mapped = 0;
 
     function onEvent(ev: StreamEvent) {
+      if (isStale(gen)) return; // a newer run superseded this stream — drop its events
       switch (ev.type) {
         case "discovery.source":
           sources.push(ev as unknown as DiscoveredSource);
@@ -861,9 +883,10 @@ export function App() {
         engine === "live" ? "gemini" : "stub",
         source === "live" ? "playwright" : "fixture",
         onEvent,
-        { noCache: cache === "off" },
+        { noCache: cache === "off", signal: runAbortRef.current?.signal },
       );
     } catch (e) {
+      if (isStale(gen)) return; // superseded (incl. our own abort) — stay silent
       setBusy(false);
       setThinking(false);
       setError(e instanceof Error ? e.message : String(e));
@@ -871,6 +894,7 @@ export function App() {
       return;
     }
 
+    if (isStale(gen)) return; // a newer run began while this stream was finishing
     setBusy(false);
     setThinking(false);
     if (streamError) {
@@ -882,7 +906,7 @@ export function App() {
       setStage(-1);
       return;
     }
-    await finishReveal(finalResult);
+    await finishReveal(finalResult, gen);
   }
 
   const reviewN = result?.verified.filter((v) => v.status === "review").length ?? 0;
@@ -961,7 +985,10 @@ export function App() {
               role="tab"
               aria-selected={!paste}
               className={`mode-btn${!paste ? " on" : ""}`}
-              onClick={() => setInputMode("discover")}
+              onClick={() => {
+                setInputMode("discover");
+                setError(null); // drop a stale paste-mode error when switching
+              }}
               disabled={running}
             >
               Discover a country
@@ -970,7 +997,10 @@ export function App() {
               role="tab"
               aria-selected={paste}
               className={`mode-btn${paste ? " on" : ""}`}
-              onClick={() => setInputMode("paste")}
+              onClick={() => {
+                setInputMode("paste");
+                setError(null);
+              }}
               disabled={running}
               title="Map a single clause you paste — skips discovery"
             >
