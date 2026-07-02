@@ -56,6 +56,16 @@ class OpenAiCompatibleLlm:
             self._client = httpx.Client(timeout=self._timeout)
         return self._client
 
+    def close(self) -> None:
+        """Release the httpx connection pool (#56). Without this the lazily-created
+        client lives until GC — fine for the run-scoped CLI, but a long-lived server
+        building a container per request would accumulate pools. Idempotent, and the
+        adapter stays usable afterwards (the next call lazily re-creates the client).
+        Called from the pipeline's cleanup path, mirroring ``crawler.close()``."""
+        if self._client is not None:
+            self._client.close()
+            self._client = None
+
     def structured_generate(
         self, *, system: str, prompt: str, schema: type[BaseModel]
     ) -> tuple[dict[str, object], LlmUsage]:
@@ -79,7 +89,29 @@ class OpenAiCompatibleLlm:
         resp = self._client_().post(self._url, json=body, headers=headers)
         resp.raise_for_status()
         data = resp.json()
-        content = data["choices"][0]["message"]["content"]
+        # Normalise EVERY malformed-200-payload shape to ValueError so the
+        # container's fallback predicate (default_should_fallback, #56) treats it
+        # as provider misbehaviour and re-routes. Unguarded, `{"choices": null}` /
+        # `[null]` / `{"message": null}` raise TypeError and non-string content
+        # raises AttributeError — the exact types the predicate reserves for CODE
+        # bugs, which would surface instead of falling back.
+        try:
+            content = data["choices"][0]["message"]["content"]
+        except (KeyError, IndexError, TypeError) as exc:
+            raise ValueError(
+                f"malformed /chat/completions payload from {self._url}: "
+                "missing/null choices or message"
+            ) from exc
+        if isinstance(content, list):
+            # OpenAI content-parts form: [{"type": "text", "text": ...}, ...] —
+            # some compatible servers emit it; join the text parts.
+            content = "".join(
+                str(part.get("text", "")) for part in content if isinstance(part, dict)
+            )
+        if content is not None and not isinstance(content, str):
+            raise ValueError(
+                f"non-string message content in /chat/completions payload from {self._url}"
+            )
         payload = cast("dict[str, object]", json.loads((content or "{}").strip()))
         um = data.get("usage") or {}
         usage = LlmUsage(

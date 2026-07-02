@@ -221,8 +221,11 @@ def run_pipeline(container: Container, country: str, pillar: Pillar) -> Pipeline
         return _run(container, country, pillar, result, started)
     finally:
         # Release a reused live browser (PlaywrightCrawler) so a run never orphans
-        # a Chromium/driver process; no-op for the offline fixture crawler.
+        # a Chromium/driver process; no-op for the offline fixture crawler. Same for
+        # the LLM's connection pool (#56): a per-request container in a long-lived
+        # server must not accumulate httpx pools; no-op for stub/SDK-managed adapters.
         getattr(container.crawler, "close", lambda: None)()
+        getattr(container.llm, "close", lambda: None)()
 
 
 def run_pipeline_text(
@@ -249,6 +252,7 @@ def run_pipeline_text(
         )
     finally:
         getattr(container.crawler, "close", lambda: None)()
+        getattr(container.llm, "close", lambda: None)()
 
 
 def _run(

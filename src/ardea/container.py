@@ -145,10 +145,12 @@ def _build_llm(settings: Settings, models_cfg: dict[str, Any]) -> LlmPort:
         # Wrap the commercial primary with a self-hosted open-weights fallback so a
         # provider error (rate limit / outage) transparently re-routes — no single
         # cloud dependency. The fallback profile uses its own configured model.
-        from ardea.adapters.llm import FallbackLlm
+        # The predicate narrows the catch-all (#56): provider/transport errors fall
+        # back, but an obvious programming error surfaces instead of being masked.
+        from ardea.adapters.llm import FallbackLlm, default_should_fallback
 
         fallback = _llm_from_profile(fb, profiles, settings, model_override=None)
-        return FallbackLlm(primary, fallback)
+        return FallbackLlm(primary, fallback, should_fallback=default_should_fallback)
     return primary
 
 

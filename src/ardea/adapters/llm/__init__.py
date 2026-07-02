@@ -196,6 +196,29 @@ class FallbackLlm:
                 raise
             return self._fallback.structured_generate(system=system, prompt=prompt, schema=schema)
 
+    def close(self) -> None:
+        """Release both backends' resources (duck-typed, like ``crawler.close``)."""
+        getattr(self._primary, "close", lambda: None)()
+        getattr(self._fallback, "close", lambda: None)()
+
+
+# Clear programming errors that must SURFACE instead of silently re-routing to the
+# fallback (#56): a TypeError/AttributeError/NameError in the primary call path is a
+# code bug (e.g. a schema misuse), and masking it behind the fallback makes it
+# undiagnosable. Deliberately NOT included: KeyError/IndexError/JSONDecodeError/
+# ValueError — those arise from a MALFORMED PROVIDER PAYLOAD, which is exactly the
+# provider misbehaviour the fallback exists for. This contract requires adapters to
+# NORMALISE payload-shape failures to ValueError rather than let a null field leak a
+# raw TypeError/AttributeError (see OpenAiCompatibleLlm.structured_generate).
+# Everything else stays resilience-first (fall back).
+_PROGRAMMING_ERRORS = (TypeError, AttributeError, NameError)
+
+
+def default_should_fallback(exc: Exception) -> bool:
+    """Container-default fallback predicate: re-route on provider/transport errors,
+    re-raise obvious programming errors."""
+    return not isinstance(exc, _PROGRAMMING_ERRORS)
+
 
 class CachingLlm:
     """Decorator: cache structured LLM responses on disk, keyed by model+system+prompt.
@@ -261,3 +284,7 @@ class CachingLlm:
         except OSError:
             pass  # a cache write failure must never break a run
         return payload, usage
+
+    def close(self) -> None:
+        """Pass close through to the wrapped adapter (duck-typed)."""
+        getattr(self._inner, "close", lambda: None)()
