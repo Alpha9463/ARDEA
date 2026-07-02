@@ -84,6 +84,11 @@
     "content_type": "text/html",
     "note": "Thailand PDPA B.E. 2562 (2019) — English working translation bundled for the offline mining slice: s28 cross-border transfer + adequate protection and s29 binding corporate rules (P6 indicator 6.4), s19 consent (P7-I1), s41 Data Protection Officer (P7-I4). Live runs fetch the Thai gazette original."
   },
+  "https://www.ratchakitcha.soc.go.th/documents/pdpa-2562-th": {
+    "file": "th_pdpa_2562_th.html",
+    "content_type": "text/html",
+    "note": "Thailand PDPA B.E. 2562 — ORIGINAL Thai text (ราชกิจจานุเบกษา). Exercises the multilingual live path: มาตรา headers chunk, relevance defers to the mapper, and live Gemini maps the Thai provisions with verbatim Thai citations. The offline stub cannot map Thai (English mirror carries the offline demo)."
+  },
   "https://www.indiacode.nic.in/handle/123456789/2021/dpdp-2023": {
     "file": "in_dpdp_2023.html",
     "content_type": "text/html",

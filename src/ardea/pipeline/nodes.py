@@ -16,6 +16,7 @@ from ardea.container import Container
 from ardea.domain.confidence import ConfidenceSignals, calibrate_confidence
 from ardea.domain.discovery import KnownProvisionIndex
 from ardea.domain.indicators import IndicatorSpec
+from ardea.domain.language import is_foreign_script
 from ardea.domain.models import (
     Chunk,
     Coverage,
@@ -82,6 +83,12 @@ def _rank_candidates(
     """Pass-1 filter + ranking: admit on ``cosine >= threshold OR keyword hit``
     (recall guard), score each with separated semantic/keyword sub-scores so
     semantics dominate, apply the semantic floor, and return ranked best-first."""
+    # Foreign-language chunk: the English keywords can't match and the hash embedder
+    # can't relate Thai/Chinese/Russian text to English indicator definitions, so
+    # Pass-1 would admit nothing and the chunk would never reach the (multilingual)
+    # mapper. Admit every indicator unranked and let the LLM judge relevance itself.
+    if is_foreign_script(chunk.text):
+        return [RankedCandidate(spec, 0.0, 0.0, 0.0) for spec in specs]
     chunk_vec = container.embedder.embed([chunk.text])[0]
     text_low = chunk.text.lower()
     threshold = container.registry.semantic_threshold

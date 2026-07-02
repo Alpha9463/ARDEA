@@ -25,6 +25,7 @@ from urllib.parse import urldefrag, urljoin, urlparse
 
 from ardea.container import Container
 from ardea.domain.countries import display_name
+from ardea.domain.language import is_foreign_script
 from ardea.domain.models import (
     AuthorityStatus,
     Binding,
@@ -284,6 +285,11 @@ class DiscoveryAgent:
 
     @staticmethod
     def _is_relevant(text: str, keywords: set[str]) -> bool:
+        # A foreign-language statute cannot be judged by English keywords, so defer
+        # its relevance to the (multilingual) mapper rather than filter it out here
+        # — otherwise a Thai/Chinese/Russian gazette never reaches the LLM at all.
+        if is_foreign_script(text):
+            return True
         # Collapse whitespace before matching: OCR'd scans wrap a provision across
         # lines, so a multi-word keyword ("must be processed in") would otherwise
         # be split by a newline and missed even though the text plainly contains it.
