@@ -188,7 +188,13 @@ profiles:
               Whether the law imposes a MINIMUM period for which certain data must
               be retained and made available to authorities. Focus is on DURATION
               (distinct from local-storage 6.2 which is about LOCATION).
-            scope_notes: "Government data not scored. A 'retain as long as necessary' rule with no minimum period -> 0."
+            # Guide p. 60 fn. 35-36: MAXIMUM-period rules ("no longer than
+            # necessary") are not scored; a PERMANENT retention requirement is an
+            # (atypical) minimum period and scores 1.
+            scope_notes: >-
+              Government data not scored. A 'retain as long as necessary' rule with
+              no minimum period -> 0 (maximum-period rules are not scored in RDTII
+              2.1). A permanent-retention requirement counts as a minimum -> 1.
             # Real drafting puts the data object between the verb and the duration
             # ("retain <X> for at least <N>"), so match the duration phrase itself
             # ("for at least", "for a period of", "not less than") not just the rigid
@@ -253,7 +259,7 @@ profiles:
           - code: P6-I3
             name: "Contractual safeguards"
             source: regulatory
-            definition: "Are standard contractual clauses or binding corporate rules accepted as a transfer mechanism?"
+            definition: "Are standard contractual clauses or binding corporate rules accepted as transfer mechanisms?"
             keywords: [standard contractual clauses, binding corporate rules, contractual safeguards]
           - code: P6-I4
             name: "Consent exception"
@@ -263,7 +269,7 @@ profiles:
           - code: P6-I5
             name: "Other exceptions"
             source: regulatory
-            definition: "What other lawful bases permit cross-border transfer (vital interests, public interest, contract performance)?"
+            definition: "What other lawful bases permit cross-border transfer (vital interests, public interest, etc.)?"
             keywords: [vital interests, public interest, performance of a contract, legal claim]
       7:
         name: "Domestic Data Protection"
