@@ -57,6 +57,7 @@ data/sample_kit/*
 eval/report.md
 eval/report.json
 logs/
+.dev-logs/   # run.sh server logs
 *.log
 
 # --- Node / UI ---
