@@ -20,7 +20,9 @@ authoritative_tld_suffixes:
   - ".gov.au"
   - ".gov.my"
   - ".gov.th"
+  - ".go.th"   # Thai government standard (e.g. ratchakitcha.soc.go.th, mdes.go.th)
   - ".gov.in"
+  - ".nic.in"  # National Informatics Centre — India Code + many ministry portals
   - ".go.id"
   - ".gov.ph"
   - ".gov.vn"
@@ -116,3 +118,64 @@ countries:
         via: bundled
         note: "PDPA 2010 s129 — image-only scanned print copy. Bundled so the OCR path always runs (the live portal serves clean text); served from the local fixture even in live mode."
     domains: [lom.agc.gov.my, agc.gov.my, pdp.gov.my, mcmc.gov.my, commonlii.org]
+
+  # ---- Round 2 (final-round) target economies ---------------------------------
+  TH:
+    name: "Thailand"
+    un_name: "Thailand"
+    languages: [th, en]
+    seeds:
+      - url: "https://www.ratchakitcha.soc.go.th/"
+        kind: legislation_portal
+        binding: true
+        note: "Royal Thai Government Gazette (Ratchakitcha) — official promulgation of Acts."
+      - url: "http://www.ratchakitcha.soc.go.th/DATA/PDF/2562/A/069/T_0052.PDF"
+        kind: legislation
+        binding: true
+        note: "Personal Data Protection Act B.E. 2562 (2019) — principal data-protection Act."
+      - url: "https://www.pdpc.or.th/"
+        kind: data_protection_authority
+        binding: false
+        note: "Personal Data Protection Committee — guidance + subordinate notifications."
+      - url: "https://www.ncsa.or.th/"
+        kind: cybersecurity_authority
+        binding: false
+    domains: [ratchakitcha.soc.go.th, soc.go.th, mdes.go.th, pdpc.or.th, ncsa.or.th, bot.or.th, nbtc.go.th]
+
+  IN:
+    name: "India"
+    un_name: "India"
+    languages: [en, hi]
+    seeds:
+      - url: "https://www.indiacode.nic.in/"
+        kind: legislation_portal
+        binding: true
+        note: "India Code — official repository of Central + State Acts."
+      - url: "https://www.meity.gov.in/writereaddata/files/Digital%20Personal%20Data%20Protection%20Act%202023.pdf"
+        kind: legislation
+        binding: true
+        note: "Digital Personal Data Protection Act 2023 (Act 22 of 2023) — principal DP Act."
+      - url: "https://www.meity.gov.in/"
+        kind: data_protection_authority
+        binding: false
+        note: "Ministry of Electronics & IT — DP/IT rules + notifications (DP Board pending)."
+    domains: [meity.gov.in, indiacode.nic.in, mca.gov.in, egazette.gov.in, dot.gov.in, rbi.org.in, sebi.gov.in, irdai.gov.in, ifsca.gov.in]
+
+  ID:
+    name: "Indonesia"
+    un_name: "Indonesia"
+    languages: [id, en]
+    seeds:
+      - url: "https://peraturan.bpk.go.id/"
+        kind: legislation_portal
+        binding: true
+        note: "BPK peraturan database — consolidated text of every Law (UU) + Government Regulation (PP)."
+      - url: "https://peraturan.bpk.go.id/Details/229798/uu-no-27-tahun-2022"
+        kind: legislation
+        binding: true
+        note: "Law No. 27 of 2022 on Personal Data Protection — principal DP law."
+      - url: "https://ojk.go.id/"
+        kind: financial_authority
+        binding: false
+        note: "Financial Services Authority (OJK) — sectoral data + electronic-system regulations."
+    domains: [peraturan.bpk.go.id, bpk.go.id, ojk.go.id, komdigi.go.id, kominfo.go.id, jdih.komdigi.go.id]

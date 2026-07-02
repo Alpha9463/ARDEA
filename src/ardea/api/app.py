@@ -77,12 +77,13 @@ def indicators(taxonomy: str = "guide") -> list[dict[str, object]]:
 
 @lru_cache(maxsize=1)
 def _gold_available() -> bool:
-    """Whether the Round 1 gold Database (+ eval extra) is present for recall."""
+    """Whether the gold Database (+ eval extra) is present for recall. `load_gold`
+    now degrades to an EMPTY set instead of raising when the untracked workbook is
+    absent, so availability is 'gold actually has provisions', not merely 'no error'."""
     try:
         from eval.gold import load_gold
 
-        load_gold("SG")
-        return True
+        return bool(load_gold("SG").provisions)
     except Exception:
         return False
 
@@ -115,7 +116,11 @@ def gold(country: str, pillar: int = 6) -> dict[str, object]:
     try:
         from eval.gold import load_gold
 
-        return {"available": True, "codes": sorted(load_gold(code).codes_for_pillar(pillar))}
+        codes = sorted(load_gold(code).codes_for_pillar(pillar))
+        # `available` tracks whether gold DATA is present, not merely that the load
+        # didn't raise: the loader now returns an empty set when the untracked
+        # workbook is absent, so an empty result means "unavailable", not "0 recall".
+        return {"available": bool(codes), "codes": codes}
     except Exception as exc:
         return {"available": False, "codes": [], "reason": type(exc).__name__}
 

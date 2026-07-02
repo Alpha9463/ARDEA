@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import re
 
+from ardea.domain.dates import normalize_era_dates
 from ardea.domain.models import DiscoveryTag
 
 
@@ -51,7 +52,10 @@ def _key(country: str, law: str, article_ref: str) -> str:
 _LAW_NUMBER_RE = re.compile(
     r"\bAct\s+\d{1,3}[A-Za-z]?(?:\s+of\s+\d{4})?\b|\bNo\.?\s*\d+\s+of\s+\d{4}\b|"
     r"\bLaw\s+No\.?\s*[\d/]+(?:\s+of\s+\d{4})?\b|\bP\.?\s*U\.?\s*\(A\)\s*\d+/\d+\b|"
-    r"\bB\.?E\.?\s*\d{4}\b",
+    # Case-sensitive B.E. branch (?-i:...) inside the otherwise case-insensitive
+    # pattern: an uppercase "B.E. 2562" is a Thai statute year, but a lowercase
+    # "be 2024" is the English word and must not be captured as a law number.
+    r"\b(?-i:B\.?E\.?)\s*\d{4}\b",
     re.I,
 )
 # "Since November 1996 last amended in December 2021" -> "December 2021".
@@ -65,8 +69,13 @@ def parse_law_number(text: str) -> str:
 
 
 def parse_last_amended(timeframe: str) -> str:
-    """Last-amendment date from a Round-1 'Timeframe' string; '' if never amended."""
-    m = _LAST_AMENDED_RE.search(timeframe or "")
+    """Last-amendment date from a 'Timeframe' string; '' if never amended.
+
+    Buddhist-Era years (Thai sources, #51) are converted to CE and annotated, so a
+    Thai 'last amended ... B.E. 2564' reads '2021 (B.E. 2564)' and stays comparable
+    with the Gregorian dates of every other economy."""
+    normalized = normalize_era_dates(timeframe or "")
+    m = _LAST_AMENDED_RE.search(normalized)
     return m.group(1).strip() if m else ""
 
 

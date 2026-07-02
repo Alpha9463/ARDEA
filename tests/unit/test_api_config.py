@@ -36,6 +36,17 @@ def test_gold_returns_pillar_codes_or_degrades_cleanly() -> None:
         assert body["codes"] == []  # no Round 1 DB / eval extra -> empty, never an error
 
 
+def test_gold_unavailable_when_workbook_absent(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Deterministic (no reliance on whether the untracked DB is present): when gold
+    loads to an empty set, /api/gold reports available=false — the loader degrades
+    to empty instead of raising, so 'empty' must not read as 'available, 0 recall'."""
+    import eval.gold as gold_mod
+
+    monkeypatch.setattr(gold_mod, "load_gold", lambda *a, **k: gold_mod.GoldSet("SG", []))
+    body = client.get("/api/gold", params={"country": "SG", "pillar": 6}).json()
+    assert body["available"] is False and body["codes"] == []
+
+
 def test_run_rows_carry_technical_judge_fields() -> None:
     rows = client.post("/api/run", json={"country": "SG", "pillar": 6, "llm": "stub"}).json()[
         "rows"

@@ -1,0 +1,39 @@
+# Thailand "known" provisions for NEW/KNOWN tagging + Round-2 URL reuse.
+#
+# Sourced from the ESCAP-RDTII 2.1 Round 2 Database, "Thailand" sheet (Pillars 6 &
+# 7). Thai statutes are dated in the Buddhist Era (B.E.); the CE year is noted in a
+# comment (CE = B.E. - 543, see ardea.domain.dates). Article-level `provisions:`
+# are intentionally omitted for now: the source texts are Thai-script and ARDEA's
+# article-level matcher is not yet language-aware (#51), so every Thai find tags
+# NEW until a curated section list is added. Law-level URL reuse + the general-law
+# absence citation below work today.
+provisions: []
+
+# Law-level "known laws" + official source URL, for Round-2 URL REUSE
+# (KnownProvisionIndex.urls_for): a rediscovered surveyed law cites its canonical
+# government URL. URLs are the Royal Gazette (ratchakitcha.soc.go.th), the Ministry
+# of Digital Economy and Society (mdes.go.th), and the sector regulators
+# (bot.or.th, nbtc, ncsa.or.th). Reuse is law-level and NEVER changes the tag.
+known_laws:
+  - law: "Personal Data Protection Act B.E. 2562"          # 2019 — the DP anchor
+    url: "http://www.ratchakitcha.soc.go.th/DATA/PDF/2562/A/069/T_0052.PDF"
+  - law: "Cyber Security Maintenance Act B.E. 2562"         # 2019
+    url: "https://www.ncsa.or.th/"
+  - law: "Computer-Related Crime Act B.E. 2550"             # 2007 (2017 amend.)
+    url: "https://www.mdes.go.th/law/detail/3618-COMPUTER-RELATED-CRIME-ACT-B-E--2550--2007-"
+  - law: "Credit Information Business Operation Act B.E. 2545"  # 2002
+    url: "https://www.bot.or.th/content/dam/bot/documents/th/laws-and-rules/laws-and-regulations/legal-department/7-ncb-act/7-1-ncb-act/7.1.2-Law_TH_CreditBureau%20Updated-2559.pdf"
+  - law: "Telecommunications Business Act B.E. 2544"        # 2001
+    url: "https://broadcast.nbtc.go.th/data/document/law/doc/th/580300000001.pdf"
+  - law: "National Intelligence Act B.E. 2562"              # 2019
+    url: "https://www.ratchakitcha.soc.go.th/DATA/PDF/2562/A/050/T_0022.PDF"
+
+# The GENERAL LAW an absence row cites (#49). Thailand's horizontal data-protection
+# framework is the PDPA B.E. 2562 for both pillars.
+general_laws:
+  "6":
+    law: "Personal Data Protection Act B.E. 2562"
+    url: "http://www.ratchakitcha.soc.go.th/DATA/PDF/2562/A/069/T_0052.PDF"
+  "7":
+    law: "Personal Data Protection Act B.E. 2562"
+    url: "http://www.ratchakitcha.soc.go.th/DATA/PDF/2562/A/069/T_0052.PDF"

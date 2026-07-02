@@ -1,0 +1,33 @@
+# India "known" provisions for NEW/KNOWN tagging + Round-2 URL reuse.
+#
+# Sourced from the ESCAP-RDTII 2.1 Round 2 Database, "India" sheet (Pillars 6 & 7).
+# Article-level `provisions:` are omitted for now (the DP regime is largely rule-
+# and directive-based and the Round-2 rows cite instruments, not clean sections);
+# law-level URL reuse + the general-law absence citation work today. India is NOT
+# an RCEP/CPTPP party, so no binding cross-border commitment file ships (P6-I5
+# defaults to "no binding agreement" — see data/commitments).
+provisions: []
+
+# Law-level "known laws" + official source URL for Round-2 URL REUSE. URLs are the
+# Ministry of Electronics and IT (meity.gov.in), India Code (indiacode.nic.in),
+# the Ministry of Corporate Affairs (mca.gov.in), and the e-Gazette. Reuse is
+# law-level and NEVER changes the article-level NEW/KNOWN tag.
+known_laws:
+  - law: "Digital Personal Data Protection Act 2023"       # Act No. 22 of 2023 — anchor
+    url: "https://www.meity.gov.in/writereaddata/files/Digital%20Personal%20Data%20Protection%20Act%202023.pdf"
+  - law: "Information Technology Act 2000"                  # Act No. 21 of 2000
+    url: "https://www.indiacode.nic.in/bitstream/123456789/13116/1/it_act_2000_updated.pdf"
+  - law: "Companies Act 2013"                               # Act No. 18 of 2013
+    url: "https://www.mca.gov.in/Ministry/pdf/CompaniesAct2013.pdf"
+  - law: "Telecommunications Act 2023"                      # Act No. 44 of 2023
+    url: "https://egazette.gov.in/WriteReadData/2023/250880.pdf"
+
+# The GENERAL LAW an absence row cites (#49). India's horizontal data-protection
+# framework is the Digital Personal Data Protection Act 2023 for both pillars.
+general_laws:
+  "6":
+    law: "Digital Personal Data Protection Act 2023"
+    url: "https://www.meity.gov.in/writereaddata/files/Digital%20Personal%20Data%20Protection%20Act%202023.pdf"
+  "7":
+    law: "Digital Personal Data Protection Act 2023"
+    url: "https://www.meity.gov.in/writereaddata/files/Digital%20Personal%20Data%20Protection%20Act%202023.pdf"
