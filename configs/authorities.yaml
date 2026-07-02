@@ -179,3 +179,72 @@ countries:
         binding: false
         note: "Financial Services Authority (OJK) — sectoral data + electronic-system regulations."
     domains: [peraturan.bpk.go.id, bpk.go.id, ojk.go.id, komdigi.go.id, kominfo.go.id, jdih.komdigi.go.id]
+
+  CN:
+    name: "China"
+    un_name: "China"
+    languages: [zh, en]
+    seeds:
+      - url: "https://www.gov.cn/"
+        kind: legislation_portal
+        binding: true
+        note: "State Council gazette (gov.cn) — national laws + administrative regulations."
+      - url: "https://www.gov.cn/xinwen/2021-08/20/content_5632486.htm"
+        kind: legislation
+        binding: true
+        note: "Personal Information Protection Law (PIPL) 2021 — principal DP law."
+      - url: "https://www.cac.gov.cn/"
+        kind: data_protection_authority
+        binding: false
+        note: "Cyberspace Administration of China — data + cross-border transfer rules."
+    domains: [gov.cn, cac.gov.cn, npc.gov.cn, pbc.gov.cn, samr.gov.cn]
+
+  LA:
+    name: "Lao PDR"
+    un_name: "Lao People's Democratic Republic"
+    languages: [lo, en]
+    seeds:
+      - url: "https://laotradeportal.gov.la/"
+        kind: legislation_portal
+        binding: true
+        note: "Lao Trade Portal — official legal texts (bilingual PDFs)."
+      - url: "https://laotradeportal.gov.la/upload/files/Legal_1557474430lo_LA.pdf"
+        kind: legislation
+        binding: true
+        note: "Law on Electronic Data Protection No. 25/NA (2017) — principal DP law."
+      - url: "https://laocert.gov.la/"
+        kind: cybersecurity_authority
+        binding: false
+    domains: [laotradeportal.gov.la, laocert.gov.la, laoofficialgazette.gov.la]
+
+  MN:
+    name: "Mongolia"
+    un_name: "Mongolia"
+    languages: [mn, en]
+    seeds:
+      - url: "https://legalinfo.mn/"
+        kind: legislation_portal
+        binding: true
+        note: "Ministry of Justice legal database (legalinfo.mn) — consolidated statute text."
+      - url: "https://legalinfo.mn/mn/detail?lawId=16390288615991"
+        kind: legislation
+        binding: true
+        note: "Law on Personal Data Protection (2021) — principal DP law."
+    domains: [legalinfo.mn]
+
+  RU:
+    name: "Russian Federation"
+    un_name: "Russian Federation"
+    languages: [ru, en]
+    seeds:
+      - url: "http://pravo.gov.ru/"
+        kind: legislation_portal
+        binding: true
+        note: "Official Internet Portal of Legal Information — the authoritative gazette."
+      - url: "https://rkn.gov.ru/"
+        kind: data_protection_authority
+        binding: false
+        note: "Roskomnadzor — personal-data supervisory authority."
+    # base.garant.ru is the consolidated-text reference the Round-2 DB cited for RU
+    # laws (URL reuse), so it is allowlisted alongside the official gov portals.
+    domains: [pravo.gov.ru, rkn.gov.ru, base.garant.ru]

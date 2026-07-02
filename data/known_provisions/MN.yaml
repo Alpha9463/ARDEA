@@ -1,0 +1,28 @@
+# Mongolia "known" provisions for NEW/KNOWN tagging + Round-2 URL reuse.
+#
+# Sourced from the ESCAP-RDTII 2.1 Round 2 Database, "Mongolia" sheet (Pillars 6 &
+# 7). Article-level `provisions:` omitted for now (Mongolian-language sources, #51);
+# law-level URL reuse + general-law absence citation work today. Mongolia is NOT an
+# RCEP/CPTPP party, so no cross-border commitment file ships (P6-I5 defaults to
+# "no binding agreement").
+provisions: []
+
+# Law-level "known laws" + official source URL for Round-2 URL REUSE. URLs are the
+# Ministry of Justice legal database (legalinfo.mn) — the official consolidated text.
+known_laws:
+  - law: "Law on Personal Data Protection"              # 2021 — the DP anchor
+    url: "https://legalinfo.mn/mn/detail?lawId=16390288615991"
+  - law: "Law on Cybersecurity"
+    url: "https://legalinfo.mn/en/edtl/16531350476261"
+  - law: "Banking Law of Mongolia"
+    url: "https://legalinfo.mn/mn/detail/108"
+
+# The GENERAL LAW an absence row cites (#49). Mongolia's horizontal data-protection
+# framework is the Law on Personal Data Protection (2021).
+general_laws:
+  "6":
+    law: "Law on Personal Data Protection"
+    url: "https://legalinfo.mn/mn/detail?lawId=16390288615991"
+  "7":
+    law: "Law on Personal Data Protection"
+    url: "https://legalinfo.mn/mn/detail?lawId=16390288615991"

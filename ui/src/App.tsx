@@ -40,7 +40,7 @@ interface FetchInfo {
 
 // Round-1 sample economies + Round-2 targets (Thailand/India/Indonesia). The
 // free-text box still accepts any normalizable economy; these are the shortlist.
-const COUNTRIES = ["SG", "AU", "MY", "TH", "IN", "ID"];
+const COUNTRIES = ["SG", "AU", "MY", "TH", "IN", "ID", "CN", "LA", "MN", "RU"];
 const STAGES = ["Discover", "Extract", "Map", "Verify", "Export"] as const;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
