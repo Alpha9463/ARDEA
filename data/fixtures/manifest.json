@@ -93,5 +93,25 @@
     "file": "id_pdp_law_2022_en.html",
     "content_type": "text/html",
     "note": "Indonesia Law No. 27 of 2022 on Personal Data Protection — English working translation bundled for the offline mining slice: Art 56 cross-border transfer + adequate protection (P6 indicator 6.4), Art 20 consent/legal basis (P7-I1), Art 53 Data Protection Officer (P7-I4). Live runs fetch the Indonesian consolidated text on BPK."
+  },
+  "http://www.npc.gov.cn/en/pipl-2021": {
+    "file": "cn_pipl_2021.html",
+    "content_type": "text/html",
+    "note": "China PIPL 2021 — English working translation for the offline mining slice: Art 38 cross-border transfer conditions (P6-I4), Art 40 domestic-storage requirement for CIIOs (P6-I2 local storage), Art 13 consent (P7-I1), Art 52 person responsible / DPO (P7-I4). Live runs fetch the Chinese text on npc.gov.cn / gov.cn."
+  },
+  "https://base.garant.ru/12148567/en": {
+    "file": "ru_152fz.html",
+    "content_type": "text/html",
+    "note": "Russia Federal Law No. 152-FZ on Personal Data — English working translation for the offline mining slice: Art 18 data-residency / local-storage requirement (P6-I2), Art 12 cross-border adequate protection (P6-I4), Art 6 consent (P7-I1), Art 22 DPO (P7-I4). Live runs fetch the Russian consolidated text on pravo.gov.ru / base.garant.ru."
+  },
+  "https://legalinfo.mn/en/pdp-law": {
+    "file": "mn_pdp_law.html",
+    "content_type": "text/html",
+    "note": "Mongolia Law on Personal Data Protection (2021) — English working translation for the offline mining slice: Art 18 cross-border transfer + adequate protection (P6-I4), Art 8 consent (P7-I1). Live runs fetch the Mongolian consolidated text on legalinfo.mn."
+  },
+  "https://laotradeportal.gov.la/en/edp-law-25na": {
+    "file": "la_edp_law_2017.html",
+    "content_type": "text/html",
+    "note": "Lao PDR Law on Electronic Data Protection No. 25/NA 2017 — English working translation for the offline mining slice: Art 27 cross-border transfer + adequate protection (P6-I4), Art 14 consent (P7-I1). Live runs fetch the Lao/English PDF on laotradeportal.gov.la."
   }
 }

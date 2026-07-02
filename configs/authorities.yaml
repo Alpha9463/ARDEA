@@ -208,6 +208,11 @@ countries:
         kind: legislation
         binding: true
         note: "Personal Information Protection Law (PIPL) 2021 — principal DP law."
+      - url: "http://www.npc.gov.cn/en/pipl-2021"
+        kind: legislation
+        binding: true
+        via: fixture_en
+        note: "PIPL 2021 — English working translation (offline mining mirror; the Chinese gov.cn text above is the live source)."
       - url: "https://www.cac.gov.cn/"
         kind: data_protection_authority
         binding: false
@@ -227,6 +232,11 @@ countries:
         kind: legislation
         binding: true
         note: "Law on Electronic Data Protection No. 25/NA (2017) — principal DP law."
+      - url: "https://laotradeportal.gov.la/en/edp-law-25na"
+        kind: legislation
+        binding: true
+        via: fixture_en
+        note: "Law on Electronic Data Protection No. 25/NA 2017 — English working translation (offline mining mirror; the Lao/English PDF above is the live source)."
       - url: "https://laocert.gov.la/"
         kind: cybersecurity_authority
         binding: false
@@ -245,6 +255,11 @@ countries:
         kind: legislation
         binding: true
         note: "Law on Personal Data Protection (2021) — principal DP law."
+      - url: "https://legalinfo.mn/en/pdp-law"
+        kind: legislation
+        binding: true
+        via: fixture_en
+        note: "Law on Personal Data Protection (2021) — English working translation (offline mining mirror; the Mongolian legalinfo.mn text above is the live source)."
     domains: [legalinfo.mn]
 
   RU:
@@ -256,6 +271,11 @@ countries:
         kind: legislation_portal
         binding: true
         note: "Official Internet Portal of Legal Information — the authoritative gazette."
+      - url: "https://base.garant.ru/12148567/en"
+        kind: legislation
+        binding: true
+        via: fixture_en
+        note: "Federal Law No. 152-FZ on Personal Data — English working translation (offline mining mirror; the Russian pravo.gov.ru text is the live source)."
       - url: "https://rkn.gov.ru/"
         kind: data_protection_authority
         binding: false

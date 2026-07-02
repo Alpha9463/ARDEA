@@ -40,8 +40,11 @@ def _excerpt_around(chunk: str, keyword: str) -> str | None:
     The keyword is matched whitespace-flexibly (each space -> ``\\s+``) so an OCR'd
     scan that wraps a provision mid-keyword still resolves; the returned excerpt is
     sliced straight from ``chunk``, so it stays a verbatim substring of the source.
+    Word-boundary anchored so a keyword never matches INSIDE a larger word — e.g.
+    "lawful access" must not fire on "un\ *lawful access*" (a data-security clause
+    would otherwise false-map to 7.5 government-access), nor "ban" on "urban".
     """
-    pattern = r"\s+".join(re.escape(tok) for tok in keyword.split())
+    pattern = r"\b" + r"\s+".join(re.escape(tok) for tok in keyword.split()) + r"\b"
     m = re.search(pattern, chunk, re.I)
     if m is None:
         return None
