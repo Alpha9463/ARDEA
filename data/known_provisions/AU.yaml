@@ -95,3 +95,14 @@ known_laws:
     url: "https://www.legislation.gov.au/C2021A00078/latest"
   - law: "Surveillance Legislation Amendment (Identify and Disrupt) Act 2021"                   # 7.5
     url: "https://www.legislation.gov.au/C2021A00098/latest"
+
+# The GENERAL LAW an absence row cites (#49): when an indicator has no qualifying
+# measure, the methodology wants a score-0 row that still names the governing
+# framework (enabling power != measure), not an omitted row. Keyed by pillar.
+general_laws:
+  "6":
+    law: "Privacy Act 1988"
+    url: "https://www.legislation.gov.au/C2004A03712/latest"
+  "7":
+    law: "Privacy Act 1988"
+    url: "https://www.legislation.gov.au/C2004A03712/latest"

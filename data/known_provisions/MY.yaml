@@ -72,3 +72,14 @@ known_laws:
     url: "https://lom.agc.gov.my/akta/Act747"
   - law: "Criminal Procedure Code 2018"                 # Act 593
     url: "https://lom.agc.gov.my/akta/Act593"
+
+# The GENERAL LAW an absence row cites (#49): when an indicator has no qualifying
+# measure, the methodology wants a score-0 row that still names the governing
+# framework (enabling power != measure), not an omitted row. Keyed by pillar.
+general_laws:
+  "6":
+    law: "Personal Data Protection Act 2010"
+    url: "https://lom.agc.gov.my/akta/Act709"
+  "7":
+    law: "Personal Data Protection Act 2010"
+    url: "https://lom.agc.gov.my/akta/Act709"

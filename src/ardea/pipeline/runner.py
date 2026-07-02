@@ -6,8 +6,9 @@ import re
 import time
 from urllib.parse import urlparse
 
-from ardea.config import load_commitments, load_known_provisions
+from ardea.config import load_commitments, load_general_laws, load_known_provisions
 from ardea.container import Container
+from ardea.domain.absence import absence_row
 from ardea.domain.commitments import commitment_rows, score_commitments
 from ardea.domain.discovery import parse_law_number
 from ardea.domain.models import (
@@ -187,6 +188,19 @@ def _score_pillar(
                 )
             )
     indicator_scores = [score_indicator(s, evidence[s.code]) for s in specs]
+
+    # Absence rows (#49): an indicator with NO accepted evidence still appears in
+    # the export, citing the economy's general framework law with the score
+    # rationale — the methodology wants a cited score-carrying row, not an omitted
+    # one. Full discovery runs only (same rationale as the third-party guard
+    # below): a single pasted clause must not fan out into unrelated absence rows.
+    if include_third_party:
+        general_law = load_general_laws(country).get(int(pillar))
+        if general_law:
+            by_code = {s.code: s for s in indicator_scores}
+            for spec in specs:
+                if not evidence[spec.code]:
+                    result.rows.append(absence_row(country, spec, by_code[spec.code], general_law))
 
     # Third-party indicators (TAPED-sourced, e.g. P6-I5): score + emit cited rows.
     # Only on a full discovery run — the raw-text path maps a single pasted clause
