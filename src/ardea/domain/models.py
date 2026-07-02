@@ -224,7 +224,7 @@ class VerifiedMapping(BaseModel):
 # Zone-3 scoring (optional) — per-indicator RDTII score + weighted roll-up.
 # ----------------------------------------------------------------------------
 class IndicatorScore(BaseModel):
-    """One indicator's RDTII score (0 / 0.5 / 1) from its accepted evidence."""
+    """One indicator's RDTII score (0 / 0.25 / 0.5 / 1) from its accepted evidence."""
 
     code: str  # "P6-I1"
     rdtii_number: str = ""  # "6.1"
@@ -302,7 +302,7 @@ class OutputRow(BaseModel):
 
     Mirrors the RDTII output template: it carries Pillar, Coverage
     (horizontal/sectoral) + sector, Relevance (in-scope) kept distinct from
-    extraction Confidence, the optional Zone-3 RDTII score (0/0.5/1), an explicit
+    extraction Confidence, the optional Zone-3 RDTII score (0 / 0.25 / 0.5 / 1), an explicit
     Flag-for-review, and supports a provision cited from MULTIPLE laws/URLs
     (e.g. an Act plus its subsidiary Regulation) via ``source_urls``/``law_names``.
     """
@@ -323,7 +323,7 @@ class OutputRow(BaseModel):
     source_url: str  # primary citing URL (first of source_urls)
     confidence: float | None = None  # extraction certainty (how sure the quote/map is)
     relevance: float | None = None  # in-RDTII-scope relevance, SEPARATE from confidence
-    rdtii_score: float | None = None  # optional Zone-3 indicator score (0 / 0.5 / 1)
+    rdtii_score: float | None = None  # optional Zone-3 indicator score (0 / 0.25 / 0.5 / 1)
     # Flag for Review (#70): a SUBSTANTIVE / legal-ambiguity signal — set only for a
     # conflicting or disagreed mapping, an out-of-scope carve-out, or a garbled OCR
     # source. NOT set merely because confidence is below auto-accept.

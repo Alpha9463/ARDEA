@@ -499,8 +499,14 @@ function LiveCard({ m }: { m: LiveMapping }) {
 
 const COV_LABEL: Record<string, string> = { horizontal: "horizontal", sectoral: "sectoral", unknown: "—" };
 
+// Colour tier for a score chip. The RDTII scale is 0 / 0.25 / 0.5 / 1 (7.4 adds
+// the 0.25 DPIA-only level), so bucket into the three CSS tiers rather than keying
+// the class off the raw value — an exact 0.25 has no `.s025` rule and would render
+// unstyled. Restrictive (high) = bad/red, partial = amber, open (0) = ok/green.
+const scoreTier = (v: number): string => (v >= 0.75 ? "s10" : v >= 0.25 ? "s05" : "s00");
+
 // The Zone-3 scoring breakdown that explains the headline RDTII pillar score:
-// every indicator's 0/0.5/1 score, its weight, coverage, evidence count + rationale.
+// every indicator's 0 / 0.25 / 0.5 / 1 score, weight, coverage, evidence + rationale.
 function ScoreBreakdown({ score }: { score: NonNullable<PipelineResult["pillar_score"]> }) {
   return (
     <details className="score-panel" open>
@@ -527,7 +533,7 @@ function ScoreBreakdown({ score }: { score: NonNullable<PipelineResult["pillar_s
                 {s.rdtii_number ? <span className="muted"> · {s.rdtii_number}</span> : null}
               </td>
               <td>
-                <span className={`score-chip s${s.score.toFixed(1).replace(".", "")}`}>{s.score.toFixed(1)}</span>
+                <span className={`score-chip ${scoreTier(s.score)}`}>{s.score.toFixed(2)}</span>
               </td>
               <td>{s.weight != null ? s.weight.toFixed(2) : "—"}</td>
               <td>{COV_LABEL[s.coverage] ?? s.coverage}</td>
@@ -1427,7 +1433,7 @@ export function App() {
                                     <td className="snippet">“{r.verbatim_snippet}”</td>
                                     <td>{r.confidence?.toFixed(2) ?? "n/a"}</td>
                                     <td>{r.relevance?.toFixed(2) ?? "—"}</td>
-                                    <td>{r.rdtii_score != null ? r.rdtii_score.toFixed(1) : "—"}</td>
+                                    <td>{r.rdtii_score != null ? r.rdtii_score.toFixed(2) : "—"}</td>
                                     <td className="audit-cell">
                                       <button
                                         className="link-btn"

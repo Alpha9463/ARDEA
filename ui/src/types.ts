@@ -21,7 +21,7 @@ export interface OutputRow {
   source_url: string;
   confidence: number | null;
   relevance: number | null; // in-RDTII-scope relevance, distinct from confidence
-  rdtii_score: number | null; // optional Zone-3 indicator score (0 / 0.5 / 1)
+  rdtii_score: number | null; // optional Zone-3 indicator score (0 / 0.25 / 0.5 / 1)
   flag_for_review: boolean; // legal-ambiguity signal (#70): conflict / carve-out / OCR garble
   needs_verification: boolean; // below-auto-accept routing signal (#70), distinct from the flag
   source_urls: string[]; // every citing URL (Act + subsidiary Regulation, ...)
@@ -37,7 +37,7 @@ export interface OutputRow {
   served_by: string; // model that produced this mapping (primary or open-weights fallback)
 }
 
-// Optional Zone-3 score: per-indicator 0/0.5/1 + weighted pillar aggregate.
+// Optional Zone-3 score: per-indicator 0 / 0.25 / 0.5 / 1 + weighted pillar aggregate.
 export interface IndicatorScore {
   code: string;
   rdtii_number: string;
