@@ -22,7 +22,8 @@ export interface OutputRow {
   confidence: number | null;
   relevance: number | null; // in-RDTII-scope relevance, distinct from confidence
   rdtii_score: number | null; // optional Zone-3 indicator score (0 / 0.5 / 1)
-  flag_for_review: boolean;
+  flag_for_review: boolean; // legal-ambiguity signal (#70): conflict / carve-out / OCR garble
+  needs_verification: boolean; // below-auto-accept routing signal (#70), distinct from the flag
   source_urls: string[]; // every citing URL (Act + subsidiary Regulation, ...)
   law_names: string[];
   notes: string;

@@ -52,6 +52,30 @@ def test_sg_pillar6_end_to_end(tmp_path: Path) -> None:
 
 
 @pytest.mark.integration
+def test_flag_for_review_is_selective_not_universal() -> None:
+    """#70: `Flag for Review` is a SUBSTANTIVE / legal-ambiguity signal, not a
+    restatement of 'below auto-accept confidence'. In the clean offline SG P6 run
+    the regulatory provisions are verbatim-verified, in-scope and non-conflicting —
+    so none should be flagged, even though most sit below auto-accept and therefore
+    carry the separate `needs_verification` routing signal instead."""
+    container = build_container(get_settings())
+    result = run_pipeline(container, "SG", Pillar.CROSS_BORDER)
+    reg = [r for r in result.rows if r.indicator_id != "P6-I5"]  # exclude TAPED commitment
+    assert reg, "expected regulatory rows"
+
+    # The optics bug this fixes: previously EVERY regulatory row was flagged.
+    assert not all(r.flag_for_review for r in reg), "flags must not be universal (#70)"
+    # A conservatively-scored (below-auto-accept) but otherwise clean row is NOT
+    # flagged, yet still surfaces its conservatism via needs_verification.
+    below = [r for r in reg if (r.confidence or 0.0) < 0.75 and not r.flag_for_review]
+    assert below, "expected clean below-auto-accept rows that are unflagged"
+    assert all(r.needs_verification for r in below)
+    # The two signals are distinct: flag ⊆ needs_verification (a flag is always a
+    # reason to verify, but not every verify-needed row is a legal-ambiguity flag).
+    assert all(r.needs_verification for r in reg if r.flag_for_review)
+
+
+@pytest.mark.integration
 def test_reference_chasing_surfaces_subsidiary_regs() -> None:
     """The agent navigates sso portal -> PDPA -> Transfer Regulations (NEW evidence)."""
     container = build_container(get_settings())

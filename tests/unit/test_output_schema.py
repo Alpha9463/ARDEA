@@ -28,10 +28,11 @@ def test_column_count_and_order() -> None:
         relevance=0.88,
         rdtii_score=1.0,
         flag_for_review=True,
+        needs_verification=True,
         notes="",
     )
     ordered = row.as_ordered()
-    assert len(ordered) == len(OUTPUT_COLUMNS) == 19
+    assert len(ordered) == len(OUTPUT_COLUMNS) == 20
     assert ordered[_col("Pillar")] == "6"
     assert ordered[_col("Indicator ID")] == "P6-I1"
     assert ordered[_col("Coverage")] == "horizontal"
@@ -40,6 +41,7 @@ def test_column_count_and_order() -> None:
     assert ordered[_col("Relevance")] == "0.88"
     assert ordered[_col("RDTII Score")] == "1.00"
     assert ordered[_col("Flag for Review")] == "Yes"
+    assert ordered[_col("Needs Verification")] == "Yes"
 
 
 def test_blank_confidence_and_flag_default() -> None:
@@ -58,6 +60,7 @@ def test_blank_confidence_and_flag_default() -> None:
     assert ordered[_col("Relevance")] == ""
     assert ordered[_col("RDTII Score")] == ""
     assert ordered[_col("Flag for Review")] == "No"
+    assert ordered[_col("Needs Verification")] == "No"
 
 
 def test_multi_law_and_url_render_joined() -> None:

@@ -275,12 +275,13 @@ const OFFICIAL_COLS = [
 
 // ARDEA's richer extended view for the technical judge — mirrors
 // ardea.domain.models.OUTPUT_COLUMNS / OutputRow.as_ordered (adds Pillar / Coverage /
-// Sector / Relevance / RDTII Score / Flag), written to <country>_P<pillar>_extended.csv.
+// Sector / Relevance / RDTII Score / Flag / Needs Verification), written to
+// <country>_P<pillar>_extended.csv.
 const EXTENDED_COLS = [
   "Economy", "Law Name", "Law Number / Ref", "Last Amended", "Pillar", "Indicator ID",
   "Coverage", "Sector", "Article / Section", "Discovery Tag", "Location Reference",
   "Verbatim Snippet", "Mapping Rationale", "Source URL", "Confidence", "Relevance",
-  "RDTII Score", "Flag for Review", "Notes",
+  "RDTII Score", "Flag for Review", "Needs Verification", "Notes",
 ];
 
 const num2 = (v: number | null) => (v == null ? "" : v.toFixed(2));
@@ -302,14 +303,14 @@ function toOfficialCsv(r: PipelineResult): string {
   return serialiseCsv(OFFICIAL_COLS, rows);
 }
 
-// 19-col extended view (matches OutputRow.as_ordered exactly).
+// 20-col extended view (matches OutputRow.as_ordered exactly).
 function toExtendedCsv(r: PipelineResult): string {
   const rows = r.rows.map((o) => [
     o.economy, laws(o), o.law_number, o.last_amended, o.pillar ? String(o.pillar) : "",
     o.indicator_id, o.coverage, o.sector, o.article_section, o.discovery_tag,
     o.location_reference, o.verbatim_snippet, o.mapping_rationale, urls(o),
     num2(o.confidence), num2(o.relevance), num2(o.rdtii_score),
-    o.flag_for_review ? "Yes" : "No", o.notes,
+    o.flag_for_review ? "Yes" : "No", o.needs_verification ? "Yes" : "No", o.notes,
   ]);
   return serialiseCsv(EXTENDED_COLS, rows);
 }
@@ -603,7 +604,10 @@ function RowDetail({ r, onAudit }: { r: OutputRow; onAudit: () => void }) {
         <Field label="Article / Section">{r.article_section}</Field>
         <Field label="Discovery tag">{r.discovery_tag}</Field>
         {r.rdtii_score != null && <Field label="RDTII score">{r.rdtii_score.toFixed(2)}</Field>}
-        <Field label="Flag for review">{r.flag_for_review ? "Yes" : "No"}</Field>
+        <Field label="Flag for review">{r.flag_for_review ? "Yes — legal ambiguity" : "No"}</Field>
+        <Field label="Needs verification">
+          {r.needs_verification ? "Yes — below auto-accept confidence" : "No"}
+        </Field>
         <Field label="Location reference">
           {r.location_reference ? (
             <button className="loc-link" onClick={onAudit} title="open the cited clause in source">
@@ -1330,7 +1334,7 @@ export function App() {
                             <button className="ghost-sm" title="Official 13-column RDTII submission (policy judge)" onClick={() => download(`${result.country}_P${result.pillar}.csv`, toOfficialCsv(result), "text/csv")}>
                               ↓ CSV
                             </button>
-                            <button className="ghost-sm" title="Extended 19-column view (technical judge): + Pillar / Coverage / Sector / Relevance / RDTII Score / Flag" onClick={() => download(`${result.country}_P${result.pillar}_extended.csv`, toExtendedCsv(result), "text/csv")}>
+                            <button className="ghost-sm" title="Extended 20-column view (technical judge): + Pillar / Coverage / Sector / Relevance / RDTII Score / Flag / Needs Verification" onClick={() => download(`${result.country}_P${result.pillar}_extended.csv`, toExtendedCsv(result), "text/csv")}>
                               ↓ CSV (extended)
                             </button>
                             <button className="ghost-sm" onClick={() => download(`${result.country}_P${result.pillar}.json`, JSON.stringify(result, null, 2), "application/json")}>
