@@ -21,6 +21,7 @@ from dataclasses import asdict, dataclass
 
 from ardea.config import find_repo_root, get_settings
 from ardea.container import build_container
+from ardea.domain.absence import ABSENCE_SERVED_BY
 from ardea.domain.models import Pillar, ReviewStatus
 from ardea.pipeline import run_pipeline
 from eval.gold import load_gold
@@ -48,7 +49,11 @@ def _score_cell(country: str, pillar: int) -> CellResult:
     except FileNotFoundError as exc:  # no fixture / source for this country offline
         return CellResult(country, pillar, len(gold_codes), 0, 0.0, 0, 0, 0.0, error=str(exc))
 
-    found_codes = {r.indicator_id for r in result.rows}
+    # Synthesized absence rows (#49) belong in the submission but are NOT discovered
+    # evidence — excluding them keeps gold-recall honest (a discovery miss that emits
+    # an absence row must not count as a covered indicator).
+    real_rows = [r for r in result.rows if r.served_by != ABSENCE_SERVED_BY]
+    found_codes = {r.indicator_id for r in real_rows}
     covered = gold_codes & found_codes
     recall = (len(covered) / len(gold_codes)) if gold_codes else 0.0
 
@@ -61,7 +66,7 @@ def _score_cell(country: str, pillar: int) -> CellResult:
         gold_indicators=len(gold_codes),
         covered_indicators=len(covered),
         indicator_recall=round(recall, 3),
-        provisions_found=len(result.rows),
+        provisions_found=len(real_rows),
         new_evidence=result.new_evidence_count,
         citation_fidelity=round(fidelity, 3),
     )

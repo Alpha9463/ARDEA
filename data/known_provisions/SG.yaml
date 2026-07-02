@@ -75,3 +75,14 @@ known_laws:
     url: "https://sso.agc.gov.sg/Act/TA1999"
   - law: "Banking Act 1970"                                # 7.1
     url: "https://sso.agc.gov.sg/Act/BA1970"
+
+# The GENERAL LAW an absence row cites (#49): when an indicator has no qualifying
+# measure, the methodology wants a score-0 row that still names the governing
+# framework (enabling power != measure), not an omitted row. Keyed by pillar.
+general_laws:
+  "6":
+    law: "Personal Data Protection Act 2012"
+    url: "https://sso.agc.gov.sg/Act/PDPA2012"
+  "7":
+    law: "Personal Data Protection Act 2012"
+    url: "https://sso.agc.gov.sg/Act/PDPA2012"

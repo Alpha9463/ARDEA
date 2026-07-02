@@ -97,6 +97,40 @@ def load_known_provisions(country: str, override_dir: Path | None = None) -> Kno
     return KnownProvisionIndex(entries, known_laws=csv_laws or yaml_laws)
 
 
+def load_general_laws(country: str, override_dir: Path | None = None) -> dict[int, dict[str, str]]:
+    """Pillar -> governing general law (name + official URL) for ABSENCE rows (#49).
+
+    When an indicator has no qualifying measure, the methodology wants a score-0
+    row that still cites the relevant general framework law — not an omitted row.
+    Read from the ``general_laws:`` block of ``data/known_provisions/<C>.yaml``;
+    empty when the economy has no record (the runner then emits no absence row,
+    degrading to the previous omit-the-row behaviour)."""
+    path = data_dir(override_dir) / "known_provisions" / f"{country.upper()}.yaml"
+    if not path.is_file():
+        return {}
+    raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    if not isinstance(raw, dict):
+        return {}
+    out: dict[int, dict[str, str]] = {}
+    block = raw.get("general_laws")
+    if not isinstance(block, dict):
+        # Malformed (e.g. hand-authored as a YAML list, like the adjacent
+        # known_laws: block) -> degrade to no absence rows, never crash the run.
+        return {}
+    for pillar, entry in block.items():
+        if not isinstance(entry, dict):
+            continue
+        law = str(entry.get("law", "")).strip()
+        if not law:
+            continue
+        try:
+            key = int(str(pillar))
+        except ValueError:
+            continue
+        out[key] = {"law": law, "url": str(entry.get("url", "")).strip()}
+    return out
+
+
 def load_commitments(country: str, override_dir: Path | None = None) -> CommitmentSet | None:
     """Binding cross-border data-flow commitments for the third-party indicator
     6.5 (P6-I5), from ``data/commitments/<COUNTRY>.yaml``. Returns None when no

@@ -886,13 +886,19 @@ export function App() {
   const reviewN = result?.verified.filter((v) => v.status === "review").length ?? 0;
   const rejectedN = result?.verified.filter((v) => v.status === "rejected").length ?? 0;
 
-  // Recall: gold indicators (Round 1 DB) covered by the run's rows.
+  // Recall: gold indicators (Round 1 DB) covered by the run's DISCOVERED rows.
+  // Synthesized absence rows (#49, served_by="absence-synthesis") are a submission
+  // artifact for no-evidence indicators, NOT discovered evidence — counting them
+  // would pin recall at 100% and hide the real gap. Match eval/run.py exactly.
   const goldCodes = gold?.available ? gold.codes : [];
+  const evidencedRows = result
+    ? result.rows.filter((r) => r.served_by !== "absence-synthesis")
+    : [];
   const coveredCodes = result
-    ? goldCodes.filter((c) => result.rows.some((r) => r.indicator_id === c))
+    ? goldCodes.filter((c) => evidencedRows.some((r) => r.indicator_id === c))
     : [];
   const missingCodes = result
-    ? goldCodes.filter((c) => !result.rows.some((r) => r.indicator_id === c))
+    ? goldCodes.filter((c) => !evidencedRows.some((r) => r.indicator_id === c))
     : [];
   const recallPct = goldCodes.length
     ? Math.round((coveredCodes.length / goldCodes.length) * 100)
