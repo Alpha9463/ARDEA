@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import re
 
+from ardea.domain.dates import normalize_era_dates
 from ardea.domain.models import DiscoveryTag
 
 
@@ -65,8 +66,13 @@ def parse_law_number(text: str) -> str:
 
 
 def parse_last_amended(timeframe: str) -> str:
-    """Last-amendment date from a Round-1 'Timeframe' string; '' if never amended."""
-    m = _LAST_AMENDED_RE.search(timeframe or "")
+    """Last-amendment date from a 'Timeframe' string; '' if never amended.
+
+    Buddhist-Era years (Thai sources, #51) are converted to CE and annotated, so a
+    Thai 'last amended ... B.E. 2564' reads '2021 (B.E. 2564)' and stays comparable
+    with the Gregorian dates of every other economy."""
+    normalized = normalize_era_dates(timeframe or "")
+    m = _LAST_AMENDED_RE.search(normalized)
     return m.group(1).strip() if m else ""
 
 
