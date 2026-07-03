@@ -16,6 +16,7 @@ known_laws:
     url: "https://peraturan.bpk.go.id/Details/229798/uu-no-27-tahun-2022"
   - law: "Law No. 11 on Information and Electronic Transactions 2008"  # UU 11/2008 (ITE)
     url: "https://peraturan.bpk.go.id/Details/37589/uu-no-11-tahun-2008"
+    timeframe: "Since April 2008, last amended in January 2024"
   - law: "Government Regulation No. 71 on Electronic Systems 2019"     # PP 71/2019
     url: "https://peraturan.bpk.go.id/Home/Details/122030/pp-no-71-tahun-2019"
   - law: "Law No. 8 on Company Documents 1997"             # UU 8/1997
@@ -24,6 +25,7 @@ known_laws:
     url: "https://peraturan.bpk.go.id/Details/39236"
   - law: "OJK Regulation No. 11/POJK.03/2022 on IT by Commercial Banks"  # sectoral 6.3 infra mandate
     url: "https://ojk.go.id/en/pojk-11-2022-it-banks"
+    timeframe: "Since July 2016, last amended in 2022"
   - law: "Government Regulation No. 46 on Health Information Systems 2014"  # sectoral 6.2 + 7.3
     url: "https://peraturan.bpk.go.id/Details/5559/pp-no-46-tahun-2014"
   - law: "MOCI Regulation No. 20 on Personal Data Protection in Electronic Systems 2016"  # 7.3 retention

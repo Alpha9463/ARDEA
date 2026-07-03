@@ -13,10 +13,13 @@ provisions: []
 known_laws:
   - law: "Federal Law No. 152-FZ on Personal Data"      # the DP anchor
     url: "https://base.garant.ru/12148567/"
+    timeframe: "Since July 2006, last amended in February 2025"
   - law: "Federal Law No. 149-FZ on Information, Information Technologies and Protection of Information"
     url: "https://base.garant.ru/12148555/"
+    timeframe: "Since July 2006, last amended in July 2024"
   - law: "Federal Law No. 126-FZ on Communications"
     url: "https://base.garant.ru/186117/"
+    timeframe: "Since July 2003, last amended in December 2024"
 
 # The GENERAL LAW an absence row cites (#49). Russia's horizontal data-protection
 # framework is Federal Law No. 152-FZ "On Personal Data" (2006).

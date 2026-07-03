@@ -50,6 +50,12 @@ MAPPING_SYSTEM = (
     "category, set `relevance` near 0 (or omit the mapping). When `precedence_rule` "
     "applies (a prohibition plus an exception), map the operative qualified clause "
     "and set `conflict_detected`.\n\n"
+    "NON-ENGLISH SOURCES: when the chunk is not in English, still quote the "
+    "matching clause EXACTLY in its ORIGINAL language/script in `verbatim_excerpt` "
+    "(the verbatim check runs against the source text, so any translation there "
+    "would be rejected); write `mapping_rationale` in English; and put a one-line "
+    "English gloss of the quoted clause in `translation_gloss`. Leave "
+    "`translation_gloss` empty for English sources.\n\n"
     "YOU MAY NOT: invent or paraphrase citations; quote text that is not present "
     "verbatim in the provided chunk; map a clause that does not clearly match any "
     "candidate; decide which source is authoritative; output anything outside the "
@@ -75,6 +81,11 @@ class LlmProvision(BaseModel):
     # None = the model did not emit a relevance (assume in-scope-but-uncertain
     # downstream); an explicit value — including 0.0 for "out of scope" — is honoured.
     relevance: float | None = Field(default=None, ge=0.0, le=1.0)
+    # One-line English gloss of a NON-English verbatim excerpt (#51). The excerpt
+    # itself always stays in the original language/script (the verbatim gate would
+    # reject a translation); the gloss travels in the row Notes so a reviewer who
+    # cannot read the source script still understands what was cited.
+    translation_gloss: str = Field(default="", max_length=300)
 
 
 class LlmMappingResponse(BaseModel):
