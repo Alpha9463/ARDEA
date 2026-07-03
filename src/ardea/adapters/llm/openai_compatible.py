@@ -86,7 +86,20 @@ class OpenAiCompatibleLlm:
             "temperature": self._temperature,
             "response_format": {"type": "json_object"},
         }
-        resp = self._client_().post(self._url, json=body, headers=headers)
+        import httpx  # core dependency
+
+        try:
+            resp = self._client_().post(self._url, json=body, headers=headers)
+        except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
+            # No server listening (the common "ran the README ollama command without
+            # starting Ollama" case). Raise a typed, non-programming error so a
+            # configured fallback still re-routes and, absent one, the CLI can print
+            # a single actionable line instead of a ~2,500-line httpx traceback.
+            from ardea.adapters.llm import LlmUnreachableError
+
+            raise LlmUnreachableError(
+                self._url.rsplit("/chat/completions", 1)[0], self._model
+            ) from exc
         resp.raise_for_status()
         data = resp.json()
         # Normalise EVERY malformed-200-payload shape to ValueError so the

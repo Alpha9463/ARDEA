@@ -26,6 +26,22 @@ from ardea.ports import LlmPort, LlmUsage
 _SENT_SPLIT = re.compile(r"(?<=[.;])\s+|\n+")
 
 
+class LlmUnreachableError(RuntimeError):
+    """A self-hosted / remote LLM endpoint could not be reached (connection refused
+    or timed out). Deliberately NOT a programming error, so a configured fallback
+    still engages (``default_should_fallback``); when there is no fallback the CLI
+    turns it into one actionable line instead of a raw transport traceback."""
+
+    def __init__(self, base_url: str, model: str):
+        self.base_url = base_url
+        self.model = model
+        super().__init__(
+            f"Cannot reach the self-hosted LLM at {base_url} (model {model!r}). "
+            "Start it — e.g. `ollama serve` then `ollama pull "
+            f"{model}` — or unset ARDEA_LLM to use the offline stub."
+        )
+
+
 def _between(text: str, open_tag: str, close_tag: str) -> str:
     start = text.find(open_tag)
     end = text.find(close_tag)

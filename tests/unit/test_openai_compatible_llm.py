@@ -75,3 +75,30 @@ def test_omits_auth_header_when_no_key() -> None:
     llm._client = client
     llm.structured_generate(system="s", prompt="p", schema=LlmMappingResponse)
     assert "Authorization" not in client.captured["headers"]
+
+
+class _ConnRefusedClient:
+    """Simulates no server listening — post() raises httpx.ConnectError."""
+
+    def post(self, url: str, json: dict[str, Any], headers: dict[str, str]) -> _Resp:
+        import httpx
+
+        raise httpx.ConnectError("[Errno 61] Connection refused")
+
+
+def test_connect_error_becomes_actionable_unreachable_error() -> None:
+    import pytest
+
+    from ardea.adapters.llm import LlmUnreachableError, default_should_fallback
+
+    llm = OpenAiCompatibleLlm(model="qwen2.5:7b-instruct", base_url="http://localhost:11434/v1")
+    llm._client = _ConnRefusedClient()
+
+    with pytest.raises(LlmUnreachableError) as exc_info:
+        llm.structured_generate(system="s", prompt="p", schema=LlmMappingResponse)
+
+    err = exc_info.value
+    assert err.base_url == "http://localhost:11434/v1"
+    assert "ollama serve" in str(err)
+    # Non-programming error -> a configured fallback still re-routes to it.
+    assert default_should_fallback(err) is True
