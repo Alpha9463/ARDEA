@@ -1,0 +1,712 @@
+{
+  "economy": "MY",
+  "pillar": 6,
+  "taxonomy_profile": "guide",
+  "model_version": "stub-deterministic-v1+ocr:tesseract+tax:guide",
+  "processing_time_seconds": 2.256,
+  "documents": 4,
+  "new_evidence_count": 1,
+  "pillar_score": {
+    "pillar": 6,
+    "score": 0.5545,
+    "indicators": [
+      {
+        "code": "P6-I1",
+        "rdtii_number": "6.1",
+        "score": 1.0,
+        "weight": 0.38,
+        "coverage": "unknown",
+        "rationale": "Requirement covers personal data or applies horizontally.",
+        "evidence_count": 1
+      },
+      {
+        "code": "P6-I2",
+        "rdtii_number": "6.2",
+        "score": 0.5,
+        "weight": 0.12,
+        "coverage": "unknown",
+        "rationale": "Requirement applies to non-personal or sector-specific data.",
+        "evidence_count": 1
+      },
+      {
+        "code": "P6-I3",
+        "rdtii_number": "6.3",
+        "score": 0.0,
+        "weight": 0.31,
+        "coverage": "unknown",
+        "rationale": "No regulatory evidence found for this indicator.",
+        "evidence_count": 0
+      },
+      {
+        "code": "P6-I4",
+        "rdtii_number": "6.4",
+        "score": 1.0,
+        "weight": 0.12,
+        "coverage": "unknown",
+        "rationale": "Requirement covers personal data or applies horizontally.",
+        "evidence_count": 5
+      },
+      {
+        "code": "P6-I5",
+        "rdtii_number": "6.5",
+        "score": 0.0,
+        "weight": 0.08,
+        "coverage": "unknown",
+        "rationale": "Party to a binding cross-border data-flow agreement (CPTPP). Also party to: Regional Comprehensive Economic Partnership (RCEP).",
+        "evidence_count": 1
+      }
+    ]
+  },
+  "baseline_discrepancies": [
+    {
+      "economy": "MY",
+      "law": "2023 Celcomdigi Financial Statements",
+      "issue": "non_official_source",
+      "baseline_url": "https://djsp1avzs99jk.cloudfront.net/wp-content/uploads/2024/04/Integrated-Annual-Report-2023.pdf",
+      "baseline_host": "djsp1avzs99jk.cloudfront.net",
+      "detail": "Baseline cites this law on a non-government host (djsp1avzs99jk.cloudfront.net); use the official portal instead.",
+      "suggested_official_source": "https://lom.agc.gov.my/"
+    },
+    {
+      "economy": "MY",
+      "law": "2023 Digital Nasional Berhad",
+      "issue": "non_official_source",
+      "baseline_url": "https://www.digital-nasional.com.my/four-major-telcos-take-equity-stakes-dnb",
+      "baseline_host": "www.digital-nasional.com.my",
+      "detail": "Baseline cites this law on a non-government host (www.digital-nasional.com.my); use the official portal instead.",
+      "suggested_official_source": "https://lom.agc.gov.my/"
+    },
+    {
+      "economy": "MY",
+      "law": "2023 Maxis Financial Statements",
+      "issue": "non_official_source",
+      "baseline_url": "https://maxis.listedcompany.com/misc/ar2023.pdf",
+      "baseline_host": "maxis.listedcompany.com",
+      "detail": "Baseline cites this law on a non-government host (maxis.listedcompany.com); use the official portal instead.",
+      "suggested_official_source": "https://lom.agc.gov.my/"
+    },
+    {
+      "economy": "MY",
+      "law": "2023 Telekom Malaysia Financial Statements",
+      "issue": "non_official_source",
+      "baseline_url": "https://tm.listedcompany.com/misc/ar/ar2023_Financial_Statements.pdf",
+      "baseline_host": "tm.listedcompany.com",
+      "detail": "Baseline cites this law on a non-government host (tm.listedcompany.com); use the official portal instead.",
+      "suggested_official_source": "https://lom.agc.gov.my/"
+    },
+    {
+      "economy": "MY",
+      "law": "Asean MRA For Electrical And Electronic Equipment - Malaysia",
+      "issue": "non_official_source",
+      "baseline_url": "https://asean.org/asean-sectoral-mutual-recognition-arrangement-for-electrical-and-electronic-equipment/",
+      "baseline_host": "asean.org",
+      "detail": "Baseline cites this law on a non-government host (asean.org); use the official portal instead.",
+      "suggested_official_source": "https://lom.agc.gov.my/"
+    },
+    {
+      "economy": "MY",
+      "law": "Communications And Multimedia (Technical Standards) Regulations 2000",
+      "issue": "non_official_source",
+      "baseline_url": "https://www.dataguidance.com/sites/default/files/communications-and-multimedia-technical-standards-regulations-2000.pdf",
+      "baseline_host": "www.dataguidance.com",
+      "detail": "Baseline cites this law on a non-government host (www.dataguidance.com); use the official portal instead.",
+      "suggested_official_source": "https://lom.agc.gov.my/"
+    },
+    {
+      "economy": "MY",
+      "law": "Communications And Multimedia Act (Act 588) 1998",
+      "issue": "non_official_source",
+      "baseline_url": "https://www.vertic.org/media/National%20Legislation/Malaysia/MY_Communications_and_Multimedia_Act.pdf",
+      "baseline_host": "www.vertic.org",
+      "detail": "Baseline cites this law on a non-government host (www.vertic.org); use the official portal instead.",
+      "suggested_official_source": "https://lom.agc.gov.my/"
+    },
+    {
+      "economy": "MY",
+      "law": "Communications And Multimedia Act (Act 588) 1998",
+      "issue": "non_official_source",
+      "baseline_url": "https://contentforum.my/wp-content/uploads/2022/11/MCMC-Act-1998.pdf",
+      "baseline_host": "contentforum.my",
+      "detail": "Baseline cites this law on a non-government host (contentforum.my); use the official portal instead.",
+      "suggested_official_source": "https://lom.agc.gov.my/"
+    },
+    {
+      "economy": "MY",
+      "law": "Communications And Multimedia Act (Act 588) 1998",
+      "issue": "non_official_source",
+      "baseline_url": "https://cyrilla.org/fr/entity/s3x13ms7dxd?searchTerm=telegraph%20act&page=2",
+      "baseline_host": "cyrilla.org",
+      "detail": "Baseline cites this law on a non-government host (cyrilla.org); use the official portal instead.",
+      "suggested_official_source": "https://lom.agc.gov.my/"
+    },
+    {
+      "economy": "MY",
+      "law": "Companies Act (Act 777) 2016",
+      "issue": "non_official_source",
+      "baseline_url": "https://www.ssm.com.my/Pages/Legal_Framework/Companies%20-Act%20-1965-(Repealed)/aktabi_20160915_companiesact2016act777_0.pdf",
+      "baseline_host": "www.ssm.com.my",
+      "detail": "Baseline cites this law on a non-government host (www.ssm.com.my); use the official portal instead.",
+      "suggested_official_source": "https://lom.agc.gov.my/"
+    },
+    {
+      "economy": "MY",
+      "law": "Criminal Procedure Code (Act 593) 2018",
+      "issue": "non_official_source",
+      "baseline_url": "https://cyrilla.org/api/files/1568727997327dm3cpb84eaw.pdf",
+      "baseline_host": "cyrilla.org",
+      "detail": "Baseline cites this law on a non-government host (cyrilla.org); use the official portal instead.",
+      "suggested_official_source": "https://lom.agc.gov.my/"
+    },
+    {
+      "economy": "MY",
+      "law": "Customs (Prohibition Of Imports) (Amendment) Order 2024 P.u. (A) 69",
+      "issue": "non_official_source",
+      "baseline_url": "https://ccs-co.com/post/customs-prohibition-of-imports-amendment-order-2024/",
+      "baseline_host": "ccs-co.com",
+      "detail": "Baseline cites this law on a non-government host (ccs-co.com); use the official portal instead.",
+      "suggested_official_source": "https://lom.agc.gov.my/"
+    },
+    {
+      "economy": "MY",
+      "law": "Cyber Security Act (Act 854) 2024",
+      "issue": "non_official_source",
+      "baseline_url": "https://lokekinggoh.com/layout2/wp-content/uploads/2024/06/Act-854.pdf",
+      "baseline_host": "lokekinggoh.com",
+      "detail": "Baseline cites this law on a non-government host (lokekinggoh.com); use the official portal instead.",
+      "suggested_official_source": "https://lom.agc.gov.my/"
+    },
+    {
+      "economy": "MY",
+      "law": "Electricity Regulations 1994",
+      "issue": "non_official_source",
+      "baseline_url": "https://policy.asiapacificenergy.org/sites/default/files/Electricity%20Regulations%201994.pdf",
+      "baseline_host": "policy.asiapacificenergy.org",
+      "detail": "Baseline cites this law on a non-government host (policy.asiapacificenergy.org); use the official portal instead.",
+      "suggested_official_source": "https://lom.agc.gov.my/"
+    },
+    {
+      "economy": "MY",
+      "law": "Government Contracts Act (Act 120) 1949",
+      "issue": "non_official_source",
+      "baseline_url": "https://tcclaw.com.my/wp-content/uploads/2020/12/GOVERNMENT-CONTRACTS-ACT-1949.pdf",
+      "baseline_host": "tcclaw.com.my",
+      "detail": "Baseline cites this law on a non-government host (tcclaw.com.my); use the official portal instead.",
+      "suggested_official_source": "https://lom.agc.gov.my/"
+    },
+    {
+      "economy": "MY",
+      "law": "Guidelines On Foreign Participation In Distributive Trade Services In Malaysia Published By Ministry Of Domestic Trade And Consumer Affairs 2020",
+      "issue": "non_official_source",
+      "baseline_url": "https://aseanconsumer.org/file/post_image/Act%20658%20-%20Electronic%20Commerce%20Act%202006.pdf",
+      "baseline_host": "aseanconsumer.org",
+      "detail": "Baseline cites this law on a non-government host (aseanconsumer.org); use the official portal instead.",
+      "suggested_official_source": "https://lom.agc.gov.my/"
+    },
+    {
+      "economy": "MY",
+      "law": "My Cryptographic Module Validation - Iso/Iec 19790 Published By The Ministry Of Digital",
+      "issue": "non_official_source",
+      "baseline_url": "https://www.cybersecurity.my/en/our_services/crypto/main/detail/2741/index.html",
+      "baseline_host": "www.cybersecurity.my",
+      "detail": "Baseline cites this law on a non-government host (www.cybersecurity.my); use the official portal instead.",
+      "suggested_official_source": "https://lom.agc.gov.my/"
+    },
+    {
+      "economy": "MY",
+      "law": "Mynic's Registration Policies",
+      "issue": "non_official_source",
+      "baseline_url": "https://mynic.my/resources/domains/faq/#Supporting-documents",
+      "baseline_host": "mynic.my",
+      "detail": "Baseline cites this law on a non-government host (mynic.my); use the official portal instead.",
+      "suggested_official_source": "https://lom.agc.gov.my/"
+    },
+    {
+      "economy": "MY",
+      "law": "Official Secrets Act No.88 1972",
+      "issue": "non_official_source",
+      "baseline_url": "https://tcclaw.com.my/wp-content/uploads/2020/12/Official-Secrets-Act-1972.pdf",
+      "baseline_host": "tcclaw.com.my",
+      "detail": "Baseline cites this law on a non-government host (tcclaw.com.my); use the official portal instead.",
+      "suggested_official_source": "https://lom.agc.gov.my/"
+    },
+    {
+      "economy": "MY",
+      "law": "Personal Data Protection Act (Act 709) 2010",
+      "issue": "non_official_source",
+      "baseline_url": "https://mohre.um.edu.my/img/files/Personal%20Data%20Protection%20(PDPA)%20Act%202010.pdf",
+      "baseline_host": "mohre.um.edu.my",
+      "detail": "Baseline cites this law on a non-government host (mohre.um.edu.my); use the official portal instead.",
+      "suggested_official_source": "https://lom.agc.gov.my/"
+    },
+    {
+      "economy": "MY",
+      "law": "Personal Data Protection Standard 2015",
+      "issue": "non_official_source",
+      "baseline_url": "https://www.viatris.com/-/media/project/common/viatris/pdf/malaysia/malaysian-personal-data-protection-act-updated-2015.pdf",
+      "baseline_host": "www.viatris.com",
+      "detail": "Baseline cites this law on a non-government host (www.viatris.com); use the official portal instead.",
+      "suggested_official_source": "https://lom.agc.gov.my/"
+    },
+    {
+      "economy": "MY",
+      "law": "Personal Data Protection(Amendment) Bill (Act A1727) 2024",
+      "issue": "non_official_source",
+      "baseline_url": "https://f.datasrvr.com/fr1/224/81715/DR_21_BI.pdf",
+      "baseline_host": "f.datasrvr.com",
+      "detail": "Baseline cites this law on a non-government host (f.datasrvr.com); use the official portal instead.",
+      "suggested_official_source": "https://lom.agc.gov.my/"
+    },
+    {
+      "economy": "MY",
+      "law": "Regional Comprehensive Economic Partnership Agreement - Malaysia",
+      "issue": "non_official_source",
+      "baseline_url": "https://www.mfat.govt.nz/en/trade/free-trade-agreements/free-trade-agreements-in-force/cptpp/comprehensive-and-progressive-agreement-for-trans-pacific-partnership-text-and-resources",
+      "baseline_host": "www.mfat.govt.nz",
+      "detail": "Baseline cites this law on a non-government host (www.mfat.govt.nz); use the official portal instead.",
+      "suggested_official_source": "https://lom.agc.gov.my/"
+    },
+    {
+      "economy": "MY",
+      "law": "Sales Tax (Amendment) Act (Act A1671) 2022",
+      "issue": "non_official_source",
+      "baseline_url": "https://global-express.org/assets/files/GEA%20De%20Minimis%20Country%20information_4%20November%202021.pdf",
+      "baseline_host": "global-express.org",
+      "detail": "Baseline cites this law on a non-government host (global-express.org); use the official portal instead.",
+      "suggested_official_source": "https://lom.agc.gov.my/"
+    },
+    {
+      "economy": "MY",
+      "law": "Security Offences (Special Measures) Act (Act 747) 2012",
+      "issue": "non_official_source",
+      "baseline_url": "https://cyrilla.org/api/files/1568729125117t97ha9lu92p.pdf",
+      "baseline_host": "cyrilla.org",
+      "detail": "Baseline cites this law on a non-government host (cyrilla.org); use the official portal instead.",
+      "suggested_official_source": "https://lom.agc.gov.my/"
+    },
+    {
+      "economy": "MY",
+      "law": "Sedition (Amendment) Act (Act A 1485) 2015",
+      "issue": "non_official_source",
+      "baseline_url": "https://cyrilla.org/en/entity/4stzo2dth8k/metadata?page=3",
+      "baseline_host": "cyrilla.org",
+      "detail": "Baseline cites this law on a non-government host (cyrilla.org); use the official portal instead.",
+      "suggested_official_source": "https://lom.agc.gov.my/"
+    },
+    {
+      "economy": "MY",
+      "law": "Sedition Act (Act 15) 1948",
+      "issue": "non_official_source",
+      "baseline_url": "https://cyrilla.org/en/entity/eroxguyc5i7?page=1",
+      "baseline_host": "cyrilla.org",
+      "detail": "Baseline cites this law on a non-government host (cyrilla.org); use the official portal instead.",
+      "suggested_official_source": "https://lom.agc.gov.my/"
+    },
+    {
+      "economy": "MY",
+      "law": "Sirim Qas International",
+      "issue": "non_official_source",
+      "baseline_url": "https://members.wto.org/crnattachments/2013/tbt/MYS/13_1791_00_e.pdf",
+      "baseline_host": "members.wto.org",
+      "detail": "Baseline cites this law on a non-government host (members.wto.org); use the official portal instead.",
+      "suggested_official_source": "https://lom.agc.gov.my/"
+    },
+    {
+      "economy": "MY",
+      "law": "Strategic Trade Act (Act 708) 2010",
+      "issue": "non_official_source",
+      "baseline_url": "https://umresearch.um.edu.my/wp-content/uploads/2024/05/Act-708-STRATEGIC-TRADE-ACT-2010.pdf",
+      "baseline_host": "umresearch.um.edu.my",
+      "detail": "Baseline cites this law on a non-government host (umresearch.um.edu.my); use the official portal instead.",
+      "suggested_official_source": "https://lom.agc.gov.my/"
+    },
+    {
+      "economy": "MY",
+      "law": "Strategic Trade Act 2010",
+      "issue": "non_official_source",
+      "baseline_url": "https://umresearch.um.edu.my/wp-content/uploads/2024/05/Act-708-STRATEGIC-TRADE-ACT-2010.pdf",
+      "baseline_host": "umresearch.um.edu.my",
+      "detail": "Baseline cites this law on a non-government host (umresearch.um.edu.my); use the official portal instead.",
+      "suggested_official_source": "https://lom.agc.gov.my/"
+    },
+    {
+      "economy": "MY",
+      "law": "The Malaysian Communications And Multimedia Content Code 2022",
+      "issue": "non_official_source",
+      "baseline_url": "https://contentforum.my/wp-content/uploads/2024/01/Content-Code-2022.pdf",
+      "baseline_host": "contentforum.my",
+      "detail": "Baseline cites this law on a non-government host (contentforum.my); use the official portal instead.",
+      "suggested_official_source": "https://lom.agc.gov.my/"
+    },
+    {
+      "economy": "MY",
+      "law": "Trade Descriptions Act (Act 730) 2011",
+      "issue": "non_official_source",
+      "baseline_url": "https://tcclaw.com.my/wp-content/uploads/2020/12/Trade-Descriptions-Act-2011-1.pdf",
+      "baseline_host": "tcclaw.com.my",
+      "detail": "Baseline cites this law on a non-government host (tcclaw.com.my); use the official portal instead.",
+      "suggested_official_source": "https://lom.agc.gov.my/"
+    },
+    {
+      "economy": "MY",
+      "law": "Trust Companies Act (Act 100) 1949",
+      "issue": "non_official_source",
+      "baseline_url": "https://www.ssm.com.my/Pages/Legal_Framework/Trust-Companies-Act.aspx",
+      "baseline_host": "www.ssm.com.my",
+      "detail": "Baseline cites this law on a non-government host (www.ssm.com.my); use the official portal instead.",
+      "suggested_official_source": "https://lom.agc.gov.my/"
+    },
+    {
+      "economy": "MY",
+      "law": "World Trade Organization (Wto) Moratorium On Customs Duties On Electronic Transmissions 1998",
+      "issue": "non_official_source",
+      "baseline_url": "https://docs.wto.org/dol2fe/Pages/SS/directdoc.aspx?filename=Q:/WT/MIN98/DEC2.pdf&Open=True",
+      "baseline_host": "docs.wto.org",
+      "detail": "Baseline cites this law on a non-government host (docs.wto.org); use the official portal instead.",
+      "suggested_official_source": "https://lom.agc.gov.my/"
+    }
+  ],
+  "provisions": [
+    {
+      "economy": "MY",
+      "law_name": "PERSONAL DATA PROTECTION ACT 2010",
+      "law_number": "",
+      "last_amended": "",
+      "pillar": 6,
+      "indicator_id": "P6-I4",
+      "coverage": "unknown",
+      "sector": "",
+      "article_section": "Section 129",
+      "discovery_tag": "KNOWN",
+      "location_reference": "page 1",
+      "verbatim_snippet": "consent to the transfer of his personal data to a place outside Malaysia.",
+      "mapping_rationale": "This provision addresses 'consent to the transfer', matching P6-I4 (Conditional flow regimes).",
+      "source_url": "https://lom.agc.gov.my/akta/Act709-scanned.pdf",
+      "confidence": 0.6972,
+      "relevance": 0.68,
+      "rdtii_score": 1.0,
+      "flag_for_review": false,
+      "needs_verification": true,
+      "source_urls": [
+        "https://lom.agc.gov.my/akta/Act709-scanned.pdf"
+      ],
+      "law_names": [
+        "PERSONAL DATA PROTECTION ACT 2010"
+      ],
+      "law_numbers": [],
+      "notes": "below_auto_accept_confidence; discovered_via=bundled",
+      "ocr_quality_cer": 0.0028,
+      "source_pdf_path": "/Users/abdallahazazy/Code & Projects/ARDEA/data/fixtures/my_pdpa_transfer_scanned.pdf",
+      "raw_context": "ch place as specified by the Minister, by notification\npublished in the Gazette.\n\n129.—(3) Subsection (1) shall not apply where the data subject has given his\n\nconsent to the transfer of his personal data to a place outside Malaysia.\n\n129.—(4) Notwithstanding subsection (1), a data user may transfer any personal\ndata to a place outside Malaysia if the data user has taken all reasonable prec",
+      "reasoning_trace": "Matched candidate keyword 'consent to the transfer'.",
+      "semantic_score": 0.2608,
+      "keyword_score": 0.1111,
+      "served_by": "stub-deterministic-v1",
+      "self_reported_confidence": 0.68,
+      "confidence_rationale": "prior -0.70; verbatim✓ +0.80; relevance 0.68 +0.47; self-report 0.68 +0.14; NLI abstain +0.00; semantic n/a +0.00; keyword 0.11 +0.12 -> logit +0.83 -> 0.697"
+    },
+    {
+      "economy": "MY",
+      "law_name": "PERSONAL DATA PROTECTION ACT 2010",
+      "law_number": "",
+      "last_amended": "",
+      "pillar": 6,
+      "indicator_id": "P6-I4",
+      "coverage": "unknown",
+      "sector": "",
+      "article_section": "Section 129",
+      "discovery_tag": "KNOWN",
+      "location_reference": "page 1",
+      "verbatim_snippet": "comparable standard of protection.",
+      "mapping_rationale": "This provision addresses 'comparable standard', matching P6-I4 (Conditional flow regimes).",
+      "source_url": "https://lom.agc.gov.my/akta/Act709-scanned.pdf",
+      "confidence": 0.6678,
+      "relevance": 0.64,
+      "rdtii_score": 1.0,
+      "flag_for_review": false,
+      "needs_verification": true,
+      "source_urls": [
+        "https://lom.agc.gov.my/akta/Act709-scanned.pdf"
+      ],
+      "law_names": [
+        "PERSONAL DATA PROTECTION ACT 2010"
+      ],
+      "law_numbers": [],
+      "notes": "below_auto_accept_confidence; discovered_via=bundled",
+      "ocr_quality_cer": 0.0028,
+      "source_pdf_path": "/Users/abdallahazazy/Code & Projects/ARDEA/data/fixtures/my_pdpa_transfer_scanned.pdf",
+      "raw_context": "ace outside Malaysia if the data user has taken all reasonable precautions\nand exercised all due diligence to ensure that the personal data will be afforded a\n\ncomparable standard of protection.",
+      "reasoning_trace": "Matched candidate keyword 'comparable standard'.",
+      "semantic_score": 0.287,
+      "keyword_score": 0.1111,
+      "served_by": "stub-deterministic-v1",
+      "self_reported_confidence": 0.64,
+      "confidence_rationale": "prior -0.70; verbatim✓ +0.80; relevance 0.64 +0.36; self-report 0.64 +0.11; NLI abstain +0.00; semantic n/a +0.00; keyword 0.11 +0.12 -> logit +0.70 -> 0.668"
+    },
+    {
+      "economy": "MY",
+      "law_name": "Personal Data Protection Act 2010",
+      "law_number": "",
+      "last_amended": "",
+      "pillar": 6,
+      "indicator_id": "P6-I1",
+      "coverage": "unknown",
+      "sector": "",
+      "article_section": "Section 129",
+      "discovery_tag": "KNOWN",
+      "location_reference": "/akta/Act709#seksyen-129",
+      "verbatim_snippet": "—(1) A data user shall not transfer any personal data of a data subject to a place outside Malaysia unless to such place as specified by the Minister, by notification published in the Gazette.",
+      "mapping_rationale": "This provision addresses 'shall not transfer', matching P6-I1 (Ban and local processing requirements).",
+      "source_url": "https://lom.agc.gov.my/akta/Act709",
+      "confidence": 0.676,
+      "relevance": 0.66,
+      "rdtii_score": 1.0,
+      "flag_for_review": false,
+      "needs_verification": true,
+      "source_urls": [
+        "https://lom.agc.gov.my/akta/Act709"
+      ],
+      "law_names": [
+        "Personal Data Protection Act 2010"
+      ],
+      "law_numbers": [],
+      "notes": "below_auto_accept_confidence; discovered_via=crawl",
+      "ocr_quality_cer": null,
+      "source_pdf_path": null,
+      "raw_context": "cer from among its personnel to be responsible for ensuring the data user's compliance with this Act, and shall notify the Commissioner of the appointment.\n129.—(1) A data user shall not transfer any personal data of a data subject to a place outside Malaysia unless to such place as specified by the Minister, by notification published in the Gazette.\n129.—(3) Subsection (1) shall not apply where the data subject has given his consent to the transfer of his personal data to a place outside Malaysia.\n129.—(4)",
+      "reasoning_trace": "Matched candidate keyword 'shall not transfer'.",
+      "semantic_score": 0.3108,
+      "keyword_score": 0.0833,
+      "served_by": "stub-deterministic-v1",
+      "self_reported_confidence": 0.66,
+      "confidence_rationale": "prior -0.70; verbatim✓ +0.80; relevance 0.66 +0.42; self-report 0.66 +0.13; NLI abstain +0.00; semantic n/a +0.00; keyword 0.08 +0.09 -> logit +0.74 -> 0.676"
+    },
+    {
+      "economy": "MY",
+      "law_name": "Personal Data Protection Act 2010",
+      "law_number": "",
+      "last_amended": "",
+      "pillar": 6,
+      "indicator_id": "P6-I4",
+      "coverage": "unknown",
+      "sector": "",
+      "article_section": "Section 129",
+      "discovery_tag": "KNOWN",
+      "location_reference": "/akta/Act709#seksyen-129",
+      "verbatim_snippet": "—(3) Subsection (1) shall not apply where the data subject has given his consent to the transfer of his personal data to a place outside Malaysia.",
+      "mapping_rationale": "This provision addresses 'consent to the transfer', matching P6-I4 (Conditional flow regimes).",
+      "source_url": "https://lom.agc.gov.my/akta/Act709",
+      "confidence": 0.6972,
+      "relevance": 0.68,
+      "rdtii_score": 1.0,
+      "flag_for_review": false,
+      "needs_verification": true,
+      "source_urls": [
+        "https://lom.agc.gov.my/akta/Act709"
+      ],
+      "law_names": [
+        "Personal Data Protection Act 2010"
+      ],
+      "law_numbers": [],
+      "notes": "below_auto_accept_confidence; discovered_via=crawl",
+      "ocr_quality_cer": null,
+      "source_pdf_path": null,
+      "raw_context": "ny personal data of a data subject to a place outside Malaysia unless to such place as specified by the Minister, by notification published in the Gazette.\n129.—(3) Subsection (1) shall not apply where the data subject has given his consent to the transfer of his personal data to a place outside Malaysia.\n129.—(4) Notwithstanding subsection (1), a data user may transfer any personal data to a place outside Malaysia if the data user has taken all reasonable preca",
+      "reasoning_trace": "Matched candidate keyword 'consent to the transfer'.",
+      "semantic_score": 0.2608,
+      "keyword_score": 0.1111,
+      "served_by": "stub-deterministic-v1",
+      "self_reported_confidence": 0.68,
+      "confidence_rationale": "prior -0.70; verbatim✓ +0.80; relevance 0.68 +0.47; self-report 0.68 +0.14; NLI abstain +0.00; semantic n/a +0.00; keyword 0.11 +0.12 -> logit +0.83 -> 0.697"
+    },
+    {
+      "economy": "MY",
+      "law_name": "Personal Data Protection Act 2010",
+      "law_number": "",
+      "last_amended": "",
+      "pillar": 6,
+      "indicator_id": "P6-I4",
+      "coverage": "unknown",
+      "sector": "",
+      "article_section": "Section 129",
+      "discovery_tag": "KNOWN",
+      "location_reference": "/akta/Act709#seksyen-129",
+      "verbatim_snippet": "—(4) Notwithstanding subsection (1), a data user may transfer any personal data to a place outside Malaysia if the data user has taken all reasonable precautions and exercised all due diligence to ensure that the personal data will be afforded a comparable standard of protection.",
+      "mapping_rationale": "This provision addresses 'comparable standard', matching P6-I4 (Conditional flow regimes).",
+      "source_url": "https://lom.agc.gov.my/akta/Act709",
+      "confidence": 0.6678,
+      "relevance": 0.64,
+      "rdtii_score": 1.0,
+      "flag_for_review": false,
+      "needs_verification": true,
+      "source_urls": [
+        "https://lom.agc.gov.my/akta/Act709"
+      ],
+      "law_names": [
+        "Personal Data Protection Act 2010"
+      ],
+      "law_numbers": [],
+      "notes": "below_auto_accept_confidence; discovered_via=crawl",
+      "ocr_quality_cer": null,
+      "source_pdf_path": null,
+      "raw_context": "tte.\n129.—(3) Subsection (1) shall not apply where the data subject has given his consent to the transfer of his personal data to a place outside Malaysia.\n129.—(4) Notwithstanding subsection (1), a data user may transfer any personal data to a place outside Malaysia if the data user has taken all reasonable precautions and exercised all due diligence to ensure that the personal data will be afforded a comparable standard of protection.\n130.—(1) Section 129 shall not apply if — (a) the data subject has given his consent to the transfer; (b) the transfer is necessary for the performance of a co",
+      "reasoning_trace": "Matched candidate keyword 'comparable standard'.",
+      "semantic_score": 0.287,
+      "keyword_score": 0.1111,
+      "served_by": "stub-deterministic-v1",
+      "self_reported_confidence": 0.64,
+      "confidence_rationale": "prior -0.70; verbatim✓ +0.80; relevance 0.64 +0.36; self-report 0.64 +0.11; NLI abstain +0.00; semantic n/a +0.00; keyword 0.11 +0.12 -> logit +0.70 -> 0.668"
+    },
+    {
+      "economy": "MY",
+      "law_name": "Personal Data Protection Act 2010",
+      "law_number": "",
+      "last_amended": "",
+      "pillar": 6,
+      "indicator_id": "P6-I4",
+      "coverage": "unknown",
+      "sector": "",
+      "article_section": "Section 130",
+      "discovery_tag": "NEW",
+      "location_reference": "/akta/Act709#seksyen-130",
+      "verbatim_snippet": "—(1) Section 129 shall not apply if — (a) the data subject has given his consent to the transfer; (b) the transfer is necessary for the performance of a contract between the data subject and the data user; (c) the transfer is necessary for the conclusion or performance of a contract between the data user and a third party which is entered into at the request of the data subject or is in the interests of the data subject; or (d) the transfer is for the purpose of any legal proceedings or for the purpose of obtaining legal advice or for establishing, exercising or defending legal rights.",
+      "mapping_rationale": "This provision addresses 'consent to the transfer', matching P6-I4 (Conditional flow regimes).",
+      "source_url": "https://lom.agc.gov.my/akta/Act709",
+      "confidence": 0.6972,
+      "relevance": 0.68,
+      "rdtii_score": 1.0,
+      "flag_for_review": false,
+      "needs_verification": true,
+      "source_urls": [
+        "https://lom.agc.gov.my/akta/Act709"
+      ],
+      "law_names": [
+        "Personal Data Protection Act 2010"
+      ],
+      "law_numbers": [],
+      "notes": "below_auto_accept_confidence; discovered_via=crawl",
+      "ocr_quality_cer": null,
+      "source_pdf_path": null,
+      "raw_context": "has taken all reasonable precautions and exercised all due diligence to ensure that the personal data will be afforded a comparable standard of protection.\n130.—(1) Section 129 shall not apply if — (a) the data subject has given his consent to the transfer; (b) the transfer is necessary for the performance of a contract between the data subject and the data user; (c) the transfer is necessary for the conclusion or performance of a contract between the data user and a third party which is entered into at the request of the data subject or is in the interests of the data subject; or (d) the transfer is for the purpose of any legal proceedings or for the purpose of obtaining legal advice or for establishing, exercising or defending legal rights.\nThe security and data-processing standards a data user must observe are further prescribed under the Personal Data Protection Regulations 2013, made under this",
+      "reasoning_trace": "Matched candidate keyword 'consent to the transfer'.",
+      "semantic_score": 0.3394,
+      "keyword_score": 0.1111,
+      "served_by": "stub-deterministic-v1",
+      "self_reported_confidence": 0.68,
+      "confidence_rationale": "prior -0.70; verbatim✓ +0.80; relevance 0.68 +0.47; self-report 0.68 +0.14; NLI abstain +0.00; semantic n/a +0.00; keyword 0.11 +0.12 -> logit +0.83 -> 0.697"
+    },
+    {
+      "economy": "MY",
+      "law_name": "Income Tax Act 1967",
+      "law_number": "",
+      "last_amended": "",
+      "pillar": 6,
+      "indicator_id": "P6-I2",
+      "coverage": "unknown",
+      "sector": "",
+      "article_section": "Section 82",
+      "discovery_tag": "KNOWN",
+      "location_reference": "/akta/Act53#seksyen-82",
+      "verbatim_snippet": "—(1A) The records referred to in subsection (1) shall be kept in Malaysia, and shall be retained within Malaysia unless the Director General otherwise permits by notice in writing.",
+      "mapping_rationale": "This provision addresses 'kept in', matching P6-I2 (Local storage requirements).",
+      "source_url": "https://lom.agc.gov.my/akta/Act53",
+      "confidence": 0.6712,
+      "relevance": 0.64,
+      "rdtii_score": 0.5,
+      "flag_for_review": false,
+      "needs_verification": true,
+      "source_urls": [
+        "https://lom.agc.gov.my/akta/Act53"
+      ],
+      "law_names": [
+        "Income Tax Act 1967"
+      ],
+      "law_numbers": [],
+      "notes": "below_auto_accept_confidence; discovered_via=crawl",
+      "ocr_quality_cer": null,
+      "source_pdf_path": null,
+      "raw_context": "ords is seven years from the end of the year of assessment to which they relate, and the records shall be made available to the Director General on request.\n82.—(1A) The records referred to in subsection (1) shall be kept in Malaysia, and shall be retained within Malaysia unless the Director General otherwise permits by notice in writing.",
+      "reasoning_trace": "Matched candidate keyword 'kept in'.",
+      "semantic_score": 0.2819,
+      "keyword_score": 0.125,
+      "served_by": "stub-deterministic-v1",
+      "self_reported_confidence": 0.64,
+      "confidence_rationale": "prior -0.70; verbatim✓ +0.80; relevance 0.64 +0.36; self-report 0.64 +0.11; NLI abstain +0.00; semantic n/a +0.00; keyword 0.12 +0.14 -> logit +0.71 -> 0.671"
+    },
+    {
+      "economy": "MY",
+      "law_name": "Personal Data Protection Act 2010",
+      "law_number": "",
+      "last_amended": "",
+      "pillar": 6,
+      "indicator_id": "P6-I3",
+      "coverage": "unknown",
+      "sector": "",
+      "article_section": "",
+      "discovery_tag": "KNOWN",
+      "location_reference": "",
+      "verbatim_snippet": "",
+      "mapping_rationale": "No qualifying measure found for Infrastructure requirements. Personal Data Protection Act 2010 is the governing framework for this domain; the score records that absence — it is not evidence of a specific measure.",
+      "source_url": "https://lom.agc.gov.my/akta/Act709",
+      "confidence": null,
+      "relevance": null,
+      "rdtii_score": 0.0,
+      "flag_for_review": false,
+      "needs_verification": true,
+      "source_urls": [
+        "https://lom.agc.gov.my/akta/Act709"
+      ],
+      "law_names": [
+        "Personal Data Protection Act 2010"
+      ],
+      "law_numbers": [],
+      "notes": "absence_row: no qualifying evidence discovered; No regulatory evidence found for this indicator.",
+      "ocr_quality_cer": null,
+      "source_pdf_path": null,
+      "raw_context": "",
+      "reasoning_trace": "Synthesised absence row: the indicator scored with zero accepted in-scope evidence, so the general framework law is cited per the methodology (absence must name the governing law).",
+      "semantic_score": null,
+      "keyword_score": null,
+      "served_by": "absence-synthesis",
+      "self_reported_confidence": null,
+      "confidence_rationale": ""
+    },
+    {
+      "economy": "MY",
+      "law_name": "Comprehensive and Progressive Agreement for Trans-Pacific Partnership",
+      "law_number": "CPTPP",
+      "last_amended": "2022-11-29",
+      "pillar": 6,
+      "indicator_id": "P6-I5",
+      "coverage": "unknown",
+      "sector": "",
+      "article_section": "Article 14.11",
+      "discovery_tag": "KNOWN",
+      "location_reference": "Article 14.11",
+      "verbatim_snippet": "Each Party shall allow the cross-border transfer of information by electronic means, including personal information, when this activity is for the conduct of the business of a covered person.",
+      "mapping_rationale": "MY is party to Comprehensive and Progressive Agreement for Trans-Pacific Partnership (CPTPP), whose Article 14.11 is a binding commitment on cross-border data flows; also party to Regional Comprehensive Economic Partnership (RCEP).",
+      "source_url": "https://fta.miti.gov.my/index.php/pages/view/cptpp",
+      "confidence": 0.9,
+      "relevance": 1.0,
+      "rdtii_score": 0.0,
+      "flag_for_review": false,
+      "needs_verification": false,
+      "source_urls": [
+        "https://fta.miti.gov.my/index.php/pages/view/cptpp"
+      ],
+      "law_names": [
+        "Comprehensive and Progressive Agreement for Trans-Pacific Partnership"
+      ],
+      "law_numbers": [],
+      "notes": "source=taped; binding=binding",
+      "ocr_quality_cer": null,
+      "source_pdf_path": null,
+      "raw_context": "Article 14.11: Cross-Border Transfer of Information by Electronic Means. 1. The Parties recognise that each Party may have its own regulatory requirements concerning the transfer of information by electronic means. 2. Each Party shall allow the cross-border transfer of information by electronic means, including personal information, when this activity is for the conduct of the business of a covered person. 3. Nothing in this Article shall prevent a Party from adopting or maintaining measures inconsistent with paragraph 2 to achieve a legitimate public policy objective, provided that the measure is not applied in a manner which would constitute a means of arbitrary or unjustifiable discrimination or a disguised restriction on trade and does not impose restrictions on transfers of information greater than are required to achieve the objective.",
+      "reasoning_trace": "Recorded from the TAPED reference dataset (non-regulatory indicator 6.5).",
+      "semantic_score": null,
+      "keyword_score": null,
+      "served_by": "taped-reference",
+      "self_reported_confidence": null,
+      "confidence_rationale": ""
+    }
+  ]
+}

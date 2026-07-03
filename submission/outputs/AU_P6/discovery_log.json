@@ -1,0 +1,134 @@
+[
+  {
+    "url": "https://www.legislation.gov.au/",
+    "domain": "www.legislation.gov.au",
+    "country": "AU",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation_portal",
+    "discovered_via": "seed",
+    "quarantine_reason": null,
+    "found_at": "2026-07-03T03:29:50.508150Z"
+  },
+  {
+    "url": "https://www.legislation.gov.au/C2004A03712/latest",
+    "domain": "www.legislation.gov.au",
+    "country": "AU",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation",
+    "discovered_via": "seed",
+    "quarantine_reason": null,
+    "found_at": "2026-07-03T03:29:50.805134Z"
+  },
+  {
+    "url": "https://www.legislation.gov.au/C2004A03712/latest/text",
+    "domain": "www.legislation.gov.au",
+    "country": "AU",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation_portal",
+    "discovered_via": "seed",
+    "quarantine_reason": "fetch_failed:FileNotFoundError",
+    "found_at": "2026-07-03T03:29:50.807740Z"
+  },
+  {
+    "url": "https://www.legislation.gov.au/C2004A02124/latest",
+    "domain": "www.legislation.gov.au",
+    "country": "AU",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation",
+    "discovered_via": "seed",
+    "quarantine_reason": null,
+    "found_at": "2026-07-03T03:29:50.807772Z"
+  },
+  {
+    "url": "https://www.legislation.gov.au/C2004A02124/latest/text",
+    "domain": "www.legislation.gov.au",
+    "country": "AU",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation_portal",
+    "discovered_via": "seed",
+    "quarantine_reason": "fetch_failed:FileNotFoundError",
+    "found_at": "2026-07-03T03:29:50.809156Z"
+  },
+  {
+    "url": "https://www.legislation.gov.au/C2018A00029/latest",
+    "domain": "www.legislation.gov.au",
+    "country": "AU",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation",
+    "discovered_via": "seed",
+    "quarantine_reason": null,
+    "found_at": "2026-07-03T03:29:50.809183Z"
+  },
+  {
+    "url": "https://www.legislation.gov.au/C2018A00029/latest/text",
+    "domain": "www.legislation.gov.au",
+    "country": "AU",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation_portal",
+    "discovered_via": "seed",
+    "quarantine_reason": "fetch_failed:FileNotFoundError",
+    "found_at": "2026-07-03T03:29:50.810451Z"
+  },
+  {
+    "url": "https://www.oaic.gov.au/",
+    "domain": "www.oaic.gov.au",
+    "country": "AU",
+    "authority_status": "authoritative",
+    "binding": "guidance",
+    "kind": "data_protection_authority",
+    "discovered_via": "seed",
+    "quarantine_reason": "fetch_failed:FileNotFoundError",
+    "found_at": "2026-07-03T03:29:50.810477Z"
+  },
+  {
+    "url": "https://www.cyber.gov.au/",
+    "domain": "www.cyber.gov.au",
+    "country": "AU",
+    "authority_status": "authoritative",
+    "binding": "guidance",
+    "kind": "cybersecurity_authority",
+    "discovered_via": "seed",
+    "quarantine_reason": "fetch_failed:FileNotFoundError",
+    "found_at": "2026-07-03T03:29:50.810499Z"
+  },
+  {
+    "url": "https://www.legislation.gov.au/C2012A00063/scanned.pdf",
+    "domain": "www.legislation.gov.au",
+    "country": "AU",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "scanned_print_copy",
+    "discovered_via": "bundled",
+    "quarantine_reason": null,
+    "found_at": "2026-07-03T03:29:50.810522Z"
+  },
+  {
+    "url": "https://www.legislation.gov.au/C2012A00063/latest",
+    "domain": "www.legislation.gov.au",
+    "country": "AU",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation_portal",
+    "discovered_via": "crawl",
+    "quarantine_reason": null,
+    "found_at": "2026-07-03T03:29:52.616513Z"
+  },
+  {
+    "url": "https://www.legislation.gov.au/C2012A00063/latest/text",
+    "domain": "www.legislation.gov.au",
+    "country": "AU",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation_portal",
+    "discovered_via": "crawl",
+    "quarantine_reason": "fetch_failed:FileNotFoundError",
+    "found_at": "2026-07-03T03:29:52.618905Z"
+  }
+]

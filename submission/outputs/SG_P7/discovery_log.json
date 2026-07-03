@@ -1,0 +1,167 @@
+[
+  {
+    "url": "https://sso.agc.gov.sg/",
+    "domain": "sso.agc.gov.sg",
+    "country": "SG",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation_portal",
+    "discovered_via": "seed",
+    "quarantine_reason": null,
+    "found_at": "2026-07-03T03:29:45.903834Z"
+  },
+  {
+    "url": "https://sso.agc.gov.sg/Act/PDPA2012",
+    "domain": "sso.agc.gov.sg",
+    "country": "SG",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation",
+    "discovered_via": "seed",
+    "quarantine_reason": null,
+    "found_at": "2026-07-03T03:29:46.201316Z"
+  },
+  {
+    "url": "https://sso.agc.gov.sg/Act/PDPA2012?ViewType=Pdf",
+    "domain": "sso.agc.gov.sg",
+    "country": "SG",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation_portal",
+    "discovered_via": "seed",
+    "quarantine_reason": "fetch_failed:FileNotFoundError",
+    "found_at": "2026-07-03T03:29:46.203800Z"
+  },
+  {
+    "url": "https://sso.agc.gov.sg/Act/CPC2010",
+    "domain": "sso.agc.gov.sg",
+    "country": "SG",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation",
+    "discovered_via": "seed",
+    "quarantine_reason": null,
+    "found_at": "2026-07-03T03:29:46.203831Z"
+  },
+  {
+    "url": "https://sso.agc.gov.sg/Act/CPC2010?ViewType=Pdf",
+    "domain": "sso.agc.gov.sg",
+    "country": "SG",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation_portal",
+    "discovered_via": "seed",
+    "quarantine_reason": "fetch_failed:FileNotFoundError",
+    "found_at": "2026-07-03T03:29:46.204988Z"
+  },
+  {
+    "url": "https://www.pdpc.gov.sg/",
+    "domain": "www.pdpc.gov.sg",
+    "country": "SG",
+    "authority_status": "authoritative",
+    "binding": "guidance",
+    "kind": "data_protection_authority",
+    "discovered_via": "seed",
+    "quarantine_reason": "fetch_failed:FileNotFoundError",
+    "found_at": "2026-07-03T03:29:46.205016Z"
+  },
+  {
+    "url": "https://www.csa.gov.sg/",
+    "domain": "www.csa.gov.sg",
+    "country": "SG",
+    "authority_status": "authoritative",
+    "binding": "guidance",
+    "kind": "cybersecurity_authority",
+    "discovered_via": "seed",
+    "quarantine_reason": "fetch_failed:FileNotFoundError",
+    "found_at": "2026-07-03T03:29:46.205038Z"
+  },
+  {
+    "url": "https://sso.agc.gov.sg/SL/PDPA-TransferRegs-2021.pdf",
+    "domain": "sso.agc.gov.sg",
+    "country": "SG",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "scanned_print_copy",
+    "discovered_via": "bundled",
+    "quarantine_reason": null,
+    "found_at": "2026-07-03T03:29:46.205060Z"
+  },
+  {
+    "url": "https://sso.agc.gov.sg/Act/CoA1967",
+    "domain": "sso.agc.gov.sg",
+    "country": "SG",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation_portal",
+    "discovered_via": "crawl",
+    "quarantine_reason": null,
+    "found_at": "2026-07-03T03:29:49.939865Z"
+  },
+  {
+    "url": "https://sso.agc.gov.sg/Act/CoA1967?ViewType=Pdf",
+    "domain": "sso.agc.gov.sg",
+    "country": "SG",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation_portal",
+    "discovered_via": "crawl",
+    "quarantine_reason": "fetch_failed:FileNotFoundError",
+    "found_at": "2026-07-03T03:29:49.942067Z"
+  },
+  {
+    "url": "https://sso.agc.gov.sg/Act/CA2018",
+    "domain": "sso.agc.gov.sg",
+    "country": "SG",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation_portal",
+    "discovered_via": "crawl",
+    "quarantine_reason": null,
+    "found_at": "2026-07-03T03:29:49.942115Z"
+  },
+  {
+    "url": "https://sso.agc.gov.sg/Act/CA2018?ViewType=Pdf",
+    "domain": "sso.agc.gov.sg",
+    "country": "SG",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation_portal",
+    "discovered_via": "crawl",
+    "quarantine_reason": "fetch_failed:FileNotFoundError",
+    "found_at": "2026-07-03T03:29:49.943463Z"
+  },
+  {
+    "url": "https://www.notgov-example.com/pdpa-act",
+    "domain": "www.notgov-example.com",
+    "country": "SG",
+    "authority_status": "quarantined",
+    "binding": "unknown",
+    "kind": "unknown",
+    "discovered_via": "crawl",
+    "quarantine_reason": "non_government_domain:www.notgov-example.com",
+    "found_at": "2026-07-03T03:29:49.943515Z"
+  },
+  {
+    "url": "https://sso.agc.gov.sg/SL/PDPA2012-Transfer-Regs",
+    "domain": "sso.agc.gov.sg",
+    "country": "SG",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation_portal",
+    "discovered_via": "reference_chase",
+    "quarantine_reason": null,
+    "found_at": "2026-07-03T03:29:49.943549Z"
+  },
+  {
+    "url": "https://sso.agc.gov.sg/SL/PDPA2012-Transfer-Regs?ViewType=Pdf",
+    "domain": "sso.agc.gov.sg",
+    "country": "SG",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation_portal",
+    "discovered_via": "reference_chase",
+    "quarantine_reason": "fetch_failed:FileNotFoundError",
+    "found_at": "2026-07-03T03:29:49.944874Z"
+  }
+]

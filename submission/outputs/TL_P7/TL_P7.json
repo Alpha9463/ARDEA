@@ -1,0 +1,253 @@
+{
+  "economy": "TL",
+  "pillar": 7,
+  "taxonomy_profile": "guide",
+  "model_version": "stub-deterministic-v1+ocr:tesseract+tax:guide",
+  "processing_time_seconds": 0.227,
+  "documents": 1,
+  "new_evidence_count": 1,
+  "pillar_score": {
+    "pillar": 7,
+    "score": 0.465,
+    "indicators": [
+      {
+        "code": "P7-I1",
+        "rdtii_number": "7.1",
+        "score": 0.5,
+        "weight": 0.31,
+        "coverage": "unknown",
+        "rationale": "Framework found but not confirmed as comprehensive/cross-sectoral.",
+        "evidence_count": 1
+      },
+      {
+        "code": "P7-I2",
+        "rdtii_number": "7.2",
+        "score": 1.0,
+        "weight": 0.31,
+        "coverage": "unknown",
+        "rationale": "No regulatory evidence found for this indicator.",
+        "evidence_count": 0
+      },
+      {
+        "code": "P7-I3",
+        "rdtii_number": "7.3",
+        "score": 0.0,
+        "weight": 0.16,
+        "coverage": "unknown",
+        "rationale": "No regulatory evidence found for this indicator.",
+        "evidence_count": 0
+      },
+      {
+        "code": "P7-I4",
+        "rdtii_number": "7.4",
+        "score": 0.0,
+        "weight": 0.06,
+        "coverage": "unknown",
+        "rationale": "No regulatory evidence found for this indicator.",
+        "evidence_count": 0
+      },
+      {
+        "code": "P7-I5",
+        "rdtii_number": "7.5",
+        "score": 0.0,
+        "weight": 0.16,
+        "coverage": "unknown",
+        "rationale": "No regulatory evidence found for this indicator.",
+        "evidence_count": 0
+      }
+    ]
+  },
+  "baseline_discrepancies": [],
+  "provisions": [
+    {
+      "economy": "TL",
+      "law_name": "Constitution of the Democratic Republic of Timor-Leste",
+      "law_number": "",
+      "last_amended": "",
+      "pillar": 7,
+      "indicator_id": "P7-I1",
+      "coverage": "unknown",
+      "sector": "",
+      "article_section": "Section 38",
+      "discovery_tag": "NEW",
+      "location_reference": "/constitution-rdtl-en#pr38",
+      "verbatim_snippet": "(3) The processing of personal data concerning private life, political and philosophical convictions, religious faith, party or trade union membership and ethnic origin, without the consent of the person concerned, is prohibited.",
+      "mapping_rationale": "This provision addresses 'consent', matching P7-I1 (Lack of comprehensive legal framework for data protection).",
+      "source_url": "http://timor-leste.gov.tl/constitution-rdtl-en",
+      "confidence": 0.7057,
+      "relevance": 0.62,
+      "rdtii_score": 0.5,
+      "flag_for_review": false,
+      "needs_verification": true,
+      "source_urls": [
+        "http://timor-leste.gov.tl/constitution-rdtl-en"
+      ],
+      "law_names": [
+        "Constitution of the Democratic Republic of Timor-Leste"
+      ],
+      "law_numbers": [],
+      "notes": "below_auto_accept_confidence; discovered_via=fixture_en",
+      "ocr_quality_cer": null,
+      "source_pdf_path": null,
+      "raw_context": "hich such data are intended. (2) The law shall determine the concept of personal data, as well as the conditions applicable to the processing of personal data. (3) The processing of personal data concerning private life, political and philosophical convictions, religious faith, party or trade union membership and ethnic origin, without the consent of the person concerned, is prohibited.",
+      "reasoning_trace": "Matched candidate keyword 'consent'.",
+      "semantic_score": 0.3796,
+      "keyword_score": 0.3333,
+      "served_by": "stub-deterministic-v1",
+      "self_reported_confidence": 0.62,
+      "confidence_rationale": "prior -0.70; verbatim✓ +0.80; relevance 0.62 +0.31; self-report 0.62 +0.10; NLI abstain +0.00; semantic n/a +0.00; keyword 0.33 +0.37 -> logit +0.87 -> 0.706"
+    },
+    {
+      "economy": "TL",
+      "law_name": "Constitution of the Democratic Republic of Timor-Leste 2002",
+      "law_number": "",
+      "last_amended": "",
+      "pillar": 7,
+      "indicator_id": "P7-I2",
+      "coverage": "unknown",
+      "sector": "",
+      "article_section": "",
+      "discovery_tag": "KNOWN",
+      "location_reference": "",
+      "verbatim_snippet": "",
+      "mapping_rationale": "No qualifying measure found for Lack of dedicated legal framework for cybersecurity. Constitution of the Democratic Republic of Timor-Leste 2002 is the governing framework for this domain; the score records that absence — it is not evidence of a specific measure.",
+      "source_url": "http://timor-leste.gov.tl/constitution-rdtl-en",
+      "confidence": null,
+      "relevance": null,
+      "rdtii_score": 1.0,
+      "flag_for_review": false,
+      "needs_verification": true,
+      "source_urls": [
+        "http://timor-leste.gov.tl/constitution-rdtl-en"
+      ],
+      "law_names": [
+        "Constitution of the Democratic Republic of Timor-Leste 2002"
+      ],
+      "law_numbers": [],
+      "notes": "absence_row: no qualifying evidence discovered; No regulatory evidence found for this indicator.",
+      "ocr_quality_cer": null,
+      "source_pdf_path": null,
+      "raw_context": "",
+      "reasoning_trace": "Synthesised absence row: the indicator scored with zero accepted in-scope evidence, so the general framework law is cited per the methodology (absence must name the governing law).",
+      "semantic_score": null,
+      "keyword_score": null,
+      "served_by": "absence-synthesis",
+      "self_reported_confidence": null,
+      "confidence_rationale": ""
+    },
+    {
+      "economy": "TL",
+      "law_name": "Constitution of the Democratic Republic of Timor-Leste 2002",
+      "law_number": "",
+      "last_amended": "",
+      "pillar": 7,
+      "indicator_id": "P7-I3",
+      "coverage": "unknown",
+      "sector": "",
+      "article_section": "",
+      "discovery_tag": "KNOWN",
+      "location_reference": "",
+      "verbatim_snippet": "",
+      "mapping_rationale": "No qualifying measure found for Minimum period of data retention requirements. Constitution of the Democratic Republic of Timor-Leste 2002 is the governing framework for this domain; the score records that absence — it is not evidence of a specific measure.",
+      "source_url": "http://timor-leste.gov.tl/constitution-rdtl-en",
+      "confidence": null,
+      "relevance": null,
+      "rdtii_score": 0.0,
+      "flag_for_review": false,
+      "needs_verification": true,
+      "source_urls": [
+        "http://timor-leste.gov.tl/constitution-rdtl-en"
+      ],
+      "law_names": [
+        "Constitution of the Democratic Republic of Timor-Leste 2002"
+      ],
+      "law_numbers": [],
+      "notes": "absence_row: no qualifying evidence discovered; No regulatory evidence found for this indicator.",
+      "ocr_quality_cer": null,
+      "source_pdf_path": null,
+      "raw_context": "",
+      "reasoning_trace": "Synthesised absence row: the indicator scored with zero accepted in-scope evidence, so the general framework law is cited per the methodology (absence must name the governing law).",
+      "semantic_score": null,
+      "keyword_score": null,
+      "served_by": "absence-synthesis",
+      "self_reported_confidence": null,
+      "confidence_rationale": ""
+    },
+    {
+      "economy": "TL",
+      "law_name": "Constitution of the Democratic Republic of Timor-Leste 2002",
+      "law_number": "",
+      "last_amended": "",
+      "pillar": 7,
+      "indicator_id": "P7-I4",
+      "coverage": "unknown",
+      "sector": "",
+      "article_section": "",
+      "discovery_tag": "KNOWN",
+      "location_reference": "",
+      "verbatim_snippet": "",
+      "mapping_rationale": "No qualifying measure found for Data Protection Impact Assessment or Data Protection Officer requirements. Constitution of the Democratic Republic of Timor-Leste 2002 is the governing framework for this domain; the score records that absence — it is not evidence of a specific measure.",
+      "source_url": "http://timor-leste.gov.tl/constitution-rdtl-en",
+      "confidence": null,
+      "relevance": null,
+      "rdtii_score": 0.0,
+      "flag_for_review": false,
+      "needs_verification": true,
+      "source_urls": [
+        "http://timor-leste.gov.tl/constitution-rdtl-en"
+      ],
+      "law_names": [
+        "Constitution of the Democratic Republic of Timor-Leste 2002"
+      ],
+      "law_numbers": [],
+      "notes": "absence_row: no qualifying evidence discovered; No regulatory evidence found for this indicator.",
+      "ocr_quality_cer": null,
+      "source_pdf_path": null,
+      "raw_context": "",
+      "reasoning_trace": "Synthesised absence row: the indicator scored with zero accepted in-scope evidence, so the general framework law is cited per the methodology (absence must name the governing law).",
+      "semantic_score": null,
+      "keyword_score": null,
+      "served_by": "absence-synthesis",
+      "self_reported_confidence": null,
+      "confidence_rationale": ""
+    },
+    {
+      "economy": "TL",
+      "law_name": "Constitution of the Democratic Republic of Timor-Leste 2002",
+      "law_number": "",
+      "last_amended": "",
+      "pillar": 7,
+      "indicator_id": "P7-I5",
+      "coverage": "unknown",
+      "sector": "",
+      "article_section": "",
+      "discovery_tag": "KNOWN",
+      "location_reference": "",
+      "verbatim_snippet": "",
+      "mapping_rationale": "No qualifying measure found for Requirements to allow government access to personal data. Constitution of the Democratic Republic of Timor-Leste 2002 is the governing framework for this domain; the score records that absence — it is not evidence of a specific measure.",
+      "source_url": "http://timor-leste.gov.tl/constitution-rdtl-en",
+      "confidence": null,
+      "relevance": null,
+      "rdtii_score": 0.0,
+      "flag_for_review": false,
+      "needs_verification": true,
+      "source_urls": [
+        "http://timor-leste.gov.tl/constitution-rdtl-en"
+      ],
+      "law_names": [
+        "Constitution of the Democratic Republic of Timor-Leste 2002"
+      ],
+      "law_numbers": [],
+      "notes": "absence_row: no qualifying evidence discovered; No regulatory evidence found for this indicator.",
+      "ocr_quality_cer": null,
+      "source_pdf_path": null,
+      "raw_context": "",
+      "reasoning_trace": "Synthesised absence row: the indicator scored with zero accepted in-scope evidence, so the general framework law is cited per the methodology (absence must name the governing law).",
+      "semantic_score": null,
+      "keyword_score": null,
+      "served_by": "absence-synthesis",
+      "self_reported_confidence": null,
+      "confidence_rationale": ""
+    }
+  ]
+}

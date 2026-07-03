@@ -1,0 +1,101 @@
+[
+  {
+    "url": "https://www.gov.cn/",
+    "domain": "www.gov.cn",
+    "country": "CN",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation_portal",
+    "discovered_via": "seed",
+    "quarantine_reason": "fetch_failed:FileNotFoundError",
+    "found_at": "2026-07-03T03:30:02.719251Z"
+  },
+  {
+    "url": "https://www.gov.cn/xinwen/2021-08/20/content_5632486.htm",
+    "domain": "www.gov.cn",
+    "country": "CN",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation",
+    "discovered_via": "seed",
+    "quarantine_reason": "fetch_failed:FileNotFoundError",
+    "found_at": "2026-07-03T03:30:02.719324Z"
+  },
+  {
+    "url": "http://www.npc.gov.cn/en/pipl-2021",
+    "domain": "www.npc.gov.cn",
+    "country": "CN",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation",
+    "discovered_via": "fixture_en",
+    "quarantine_reason": null,
+    "found_at": "2026-07-03T03:30:02.719352Z"
+  },
+  {
+    "url": "http://www.npc.gov.cn/npc/pipl-2021-zh",
+    "domain": "www.npc.gov.cn",
+    "country": "CN",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation",
+    "discovered_via": "fixture_zh",
+    "quarantine_reason": null,
+    "found_at": "2026-07-03T03:30:02.946450Z"
+  },
+  {
+    "url": "https://www.cac.gov.cn/",
+    "domain": "www.cac.gov.cn",
+    "country": "CN",
+    "authority_status": "authoritative",
+    "binding": "guidance",
+    "kind": "data_protection_authority",
+    "discovered_via": "seed",
+    "quarantine_reason": "fetch_failed:FileNotFoundError",
+    "found_at": "2026-07-03T03:30:02.948470Z"
+  },
+  {
+    "url": "https://www.gov.cn/en/map-management-regulations",
+    "domain": "www.gov.cn",
+    "country": "CN",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation",
+    "discovered_via": "fixture_en",
+    "quarantine_reason": null,
+    "found_at": "2026-07-03T03:30:02.948509Z"
+  },
+  {
+    "url": "https://www.gov.cn/zhengce/2022-12/06/content_5730384.htm",
+    "domain": "www.gov.cn",
+    "country": "CN",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation",
+    "discovered_via": "fixture_en",
+    "quarantine_reason": null,
+    "found_at": "2026-07-03T03:30:02.949754Z"
+  },
+  {
+    "url": "https://www.cac.gov.cn/2016-11/07/c_1119867116.htm",
+    "domain": "www.cac.gov.cn",
+    "country": "CN",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation",
+    "discovered_via": "fixture_en",
+    "quarantine_reason": null,
+    "found_at": "2026-07-03T03:30:02.950926Z"
+  },
+  {
+    "url": "https://www.gov.cn/en/counterterrorism-law-2015",
+    "domain": "www.gov.cn",
+    "country": "CN",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation",
+    "discovered_via": "fixture_en",
+    "quarantine_reason": null,
+    "found_at": "2026-07-03T03:30:02.952157Z"
+  }
+]

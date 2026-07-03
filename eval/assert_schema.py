@@ -31,7 +31,7 @@ _REQUIRED_CELLS = (
 )
 
 
-def validate(path: Path) -> list[str]:
+def validate(path: Path, *, allow_empty: bool = False) -> list[str]:
     problems: list[str] = []
     if not path.is_file():
         return [f"file not found: {path}"]
@@ -45,7 +45,11 @@ def validate(path: Path) -> list[str]:
     if header != OFFICIAL_COLUMNS:
         problems.append(f"header mismatch:\n  expected {OFFICIAL_COLUMNS}\n  got      {header}")
         return problems  # column mapping is unreliable if the header is wrong
-    if len(rows) < 2:
+    if len(rows) < 2 and not allow_empty:
+        # An economy with NO qualifying provisions legitimately submits a header-only
+        # official CSV (absence rows live in the extended CSV/JSON) — callers opt in
+        # via --allow-empty for such economies (e.g. Timor-Leste P6); everywhere else
+        # an empty file means a broken export and must fail the build.
         problems.append("no data rows (expected at least one provision)")
     idx = {name: i for i, name in enumerate(header)}
     for n, row in enumerate(rows[1:], start=2):
@@ -64,10 +68,12 @@ def validate(path: Path) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
+    allow_empty = "--allow-empty" in argv
+    argv = [a for a in argv if a != "--allow-empty"]
     if len(argv) != 1:
-        print("usage: python -m eval.assert_schema <output.csv>", file=sys.stderr)
+        print("usage: python -m eval.assert_schema [--allow-empty] <output.csv>", file=sys.stderr)
         return 2
-    problems = validate(Path(argv[0]))
+    problems = validate(Path(argv[0]), allow_empty=allow_empty)
     if problems:
         for p in problems:
             print(f"FAIL: {p}", file=sys.stderr)
