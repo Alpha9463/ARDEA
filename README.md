@@ -37,6 +37,13 @@ For a **live** run, set the profiles in `.env` (DeepSeek is the cheap default; C
 ARDEA_LLM=deepseek ARDEA_SEARCH=searxng ARDEA_CRAWLER=playwright python run.py --country SG --pillar 6
 ```
 
+### Live multilingual proof (committed)
+
+Real `gemini-2.5-flash` runs over the ORIGINAL Chinese / Russian / Thai statutes are
+committed under [`docs/live-proof/`](docs/live-proof/) — verbatim non-Latin citations
+(第四十条 · Статья 18 · มาตรา ๑๙), each gate-verified and carrying an `EN gloss:` note,
+with measured token/US$ costs. See that folder's README to reproduce.
+
 ### Live portal crawl (SG / AU / MY)
 
 The live discovery path navigates the **real** government portals — `sso.agc.gov.sg`, `legislation.gov.au`, `lom.agc.gov.my` — with a headless browser, retrieves the full statutes, and reference-chases amending/subsidiary law. The crawler honours `robots.txt`, identifies itself with a descriptive User-Agent (`ARDEABot`), and rate-limits per host; the crawl is bounded by `ARDEA_DISCOVERY_MAX_*`.

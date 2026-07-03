@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import json
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 CHUNK_OPEN = "<<<CHUNK>>>"
 CHUNK_CLOSE = "<<<END_CHUNK>>>"
@@ -86,6 +86,18 @@ class LlmProvision(BaseModel):
     # reject a translation); the gloss travels in the row Notes so a reviewer who
     # cannot read the source script still understands what was cited.
     translation_gloss: str = Field(default="", max_length=300)
+
+    @field_validator("mapping_rationale", "translation_gloss", mode="before")
+    @classmethod
+    def _clip_prose(cls, v: object) -> object:
+        """A live model occasionally overruns the 300-char methodology cap on these
+        GENERATED-prose fields; clip instead of failing the whole run (a lost tail
+        of a rationale costs nothing — a crashed slice costs everything). The
+        verbatim excerpt is deliberately NOT clipped: source quotes must never be
+        silently altered."""
+        if isinstance(v, str) and len(v) > 300:
+            return v[:297] + "..."
+        return v
 
 
 class LlmMappingResponse(BaseModel):

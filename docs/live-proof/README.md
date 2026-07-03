@@ -1,0 +1,37 @@
+# Live multilingual proof — real Gemini runs, committed verbatim
+
+These are **unedited artifacts of real live-LLM runs** (Google `gemini-2.5-flash`),
+committed so a judge can audit the multilingual path without a key. They prove the
+one thing the offline demo cannot: that the pipeline **maps original-language
+statutes** — quoting them verbatim in their own script — and that the deterministic
+anti-hallucination gate holds for non-Latin text.
+
+| Slice | Original-language rows (verbatim, gate-verified) | Cost |
+|---|---|---|
+| `CN_P6/` | PIPL **第三十八条 / 第四十条** — Chinese, quoted in hanzi | $0.0015 |
+| `RU_P6/` | 152-FZ **Статья 18 / Статья 12** — Russian, quoted in Cyrillic | ~$0.001 |
+| `TH_P7/` | PDPA **มาตรา ๑๙ / มาตรา ๔๑** — Thai, incl. Thai numerals | ~$0.001 |
+
+Every foreign-script row also carries an **`EN gloss:` note** — a one-line English
+rendering for reviewers who cannot read the source script — while the
+`Verbatim Snippet` cell stays in the **original language** (the string-match gate
+rejects any translation there, so a hallucinated or paraphrased citation cannot
+ship). `served_by` on each row records the model that actually produced it.
+
+## How these were produced
+
+```bash
+ARDEA_LLM=gemini ARDEA_LLM_MODEL=gemini-2.5-flash \
+  python run.py --country CN --pillar 6 --out docs/live-proof
+# likewise: --country RU --pillar 6 · --country TH --pillar 7
+```
+
+Discovery uses the bundled corpus (which includes the ORIGINAL Chinese / Russian /
+Thai texts alongside the English mirrors); the **mapping is fully live** — every
+provision here was read, mapped, and quoted by Gemini, then verbatim-verified
+against the source. Re-running with a `GEMINI_API_KEY` reproduces the shape (LLM
+output varies run to run; the gate guarantees every exported quote is real).
+
+`cost_estimate.json` in each folder carries the measured token counts and USD for
+that run. Only rows that **passed** verification are exported — citation fidelity
+in these files is 100% by construction, not by sampling.

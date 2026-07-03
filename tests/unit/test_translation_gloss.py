@@ -88,3 +88,19 @@ def test_contract_declares_the_gloss_and_prompt_teaches_it() -> None:
     assert LlmProvision(indicator_code="P6-I1", verbatim_excerpt="x").translation_gloss == ""
     assert "translation_gloss" in MAPPING_SYSTEM
     assert "ORIGINAL language" in MAPPING_SYSTEM
+
+
+def test_overlong_generated_prose_is_clipped_not_fatal() -> None:
+    # A live model occasionally overruns the 300-char cap on rationale/gloss; the
+    # contract clips generated prose instead of failing the slice. Verbatim text
+    # is never clipped.
+    long = "x" * 400
+    prov = LlmProvision(
+        indicator_code="P6-I1",
+        verbatim_excerpt=long,
+        mapping_rationale=long,
+        translation_gloss=long,
+    )
+    assert len(prov.mapping_rationale) == 300 and prov.mapping_rationale.endswith("...")
+    assert len(prov.translation_gloss) == 300
+    assert prov.verbatim_excerpt == long  # source quotes are sacred

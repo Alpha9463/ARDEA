@@ -1,0 +1,8 @@
+{
+  "model_version": "gemini-2.5-flash+ocr:tesseract+tax:guide",
+  "input_tokens": 13860,
+  "output_tokens": 1206,
+  "usd": 0.001868,
+  "documents": 2,
+  "seconds": 55.59
+}
