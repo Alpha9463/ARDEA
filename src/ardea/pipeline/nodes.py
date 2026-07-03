@@ -12,6 +12,7 @@ from enum import Enum
 from typing import TypeVar
 
 from ardea.adapters.embed import cosine
+from ardea.adapters.llm import LlmUnreachableError
 from ardea.container import Container
 from ardea.domain.confidence import ConfidenceSignals, calibrate_confidence
 from ardea.domain.discovery import KnownProvisionIndex
@@ -132,6 +133,9 @@ def map_documents(
 
     verified: list[VerifiedMapping] = []
     total = LlmUsage()
+    chunk_failures = 0
+    chunk_successes = 0
+    last_chunk_error: Exception | None = None
 
     for document in documents:
         for chunk in container.extractor.chunk(document):
@@ -154,9 +158,27 @@ def map_documents(
                 for rc in ranked
             ]
             prompt = build_mapping_prompt(chunk.text, payload)
-            raw, usage = container.llm.structured_generate(
-                system=MAPPING_SYSTEM, prompt=prompt, schema=LlmMappingResponse
-            )
+            try:
+                raw, usage = container.llm.structured_generate(
+                    system=MAPPING_SYSTEM, prompt=prompt, schema=LlmMappingResponse
+                )
+            except LlmUnreachableError:
+                raise  # the endpoint is down — abort loudly (CLI prints the fix)
+            except Exception as exc:
+                # One chunk's provider failure (truncation that survived retries, a
+                # transient 5xx, a malformed payload with no fallback configured)
+                # must degrade to "this chunk yields nothing", never kill the whole
+                # economy run — a live dress-rehearsal failure mode (#43).
+                chunk_failures += 1
+                last_chunk_error = exc
+                container.trace.event(
+                    "map.chunk_failed",
+                    source_url=document.source_url,
+                    article_ref=chunk.article_ref,
+                    error=f"{type(exc).__name__}: {exc}",
+                )
+                continue
+            chunk_successes += 1
             total = total + usage
             # Which model actually served this chunk's call — the primary, or the
             # open-weights fallback if the primary errored (FallbackLlm sets it).
@@ -206,6 +228,10 @@ def map_documents(
                     keyword_score=vm.keyword_score,
                     served_by=vm.served_by,
                 )
+    # Every chunk failed and none succeeded: the provider is effectively dead for
+    # this run — surface the real error instead of returning a silently empty result.
+    if chunk_failures and not chunk_successes and last_chunk_error is not None:
+        raise last_chunk_error
     return verified, total
 
 
