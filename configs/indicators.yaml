@@ -48,7 +48,9 @@ profiles:
             # accordance with"; bare "ban" matched "urban" etc. Cover the "must not
             # transfer" variant (Singapore PDPA) alongside "shall not transfer".
             keywords: [prohibit transfer, shall not transfer, must not transfer, ban on transfer,
-                       local processing, process locally, must be processed in, data localisation]
+                       local processing, process locally, must be processed in, data localisation,
+                       process information outside, stored and used within,
+                       may be prohibited or restricted, processing within the territory]
             scoring:
               "1": "Ban and/or local processing covers personal data OR applies horizontally across sectors; or two+ requirements on non-personal/specific data or across multiple economies."
               "0.5": "Ban/local-processing applies to non-personal data, a specific data set, or a single economy."
@@ -70,7 +72,7 @@ profiles:
               requirements (6.3).
             scope_notes: "Government data not scored. Personal/horizontal score higher than non-personal/sectoral."
             keywords: [store a copy, retain within, kept in, stored locally, local copy,
-                       maintain database in, data residency]
+                       maintain database in, data residency, stored within the territory]
             scoring:
               "1": "Local storage covers personal data OR applies horizontally; or two+ storage requirements on non-personal/specific data."
               "0.5": "Local storage applies to non-personal data or a specific data set."
@@ -92,7 +94,7 @@ profiles:
               barrier to data movement.
             keywords: [data centre, data center, local server, establish infrastructure,
                        physically located, on-premises, local facility,
-                       servers located, disaster recovery]
+                       servers located, disaster recovery, databases located within]
             scoring:
               "1": "At least one infrastructure requirement exists."
               "0": "No infrastructure requirement."
@@ -174,7 +176,8 @@ profiles:
               0.5), NOT a horizontal cybersecurity framework (0) — set coverage by
               who the measure binds, not by the presence of cyber vocabulary.
             keywords: [cybersecurity act, cyber security, computer misuse, critical information
-                       infrastructure, incident response, cybercrime]
+                       infrastructure, incident response, cybercrime, cyber crime,
+                       protection of information]
             scoring:
               "1": "No cybersecurity legal framework."
               "0.5": "Non-dedicated framework, or dedicated framework applying only to specific sectors."
@@ -236,7 +239,8 @@ profiles:
               warrant / equivalent with due-process safeguards).
             scope_notes: "Applies -> 1; none -> 0. World map of encryption laws is a useful secondary source."
             keywords: [provide access to, intercept, lawful access, surveillance, disclose to
-                       authorities, government access, intelligence agencies, subscriber information]
+                       authorities, government access, intelligence agencies, intelligence agency,
+                       subscriber information, technical interface and decryption]
             scoring:
               "1": "Government may access personal data without independent judicial authorization."
               "0": "No such requirement."

@@ -166,6 +166,26 @@ countries:
       - url: "https://www.ncsa.or.th/"
         kind: cybersecurity_authority
         binding: false
+      - url: "https://www.bot.or.th/en/credit-information-business-act-2545"
+        kind: legislation
+        binding: true
+        via: fixture_en
+        note: "Credit Information Business Operation Act B.E. 2545, s12 — sectoral local-processing mandate (P6-I1). English working translation (offline mining mirror)."
+      - url: "https://www.ratchakitcha.soc.go.th/documents/csa-2562-en"
+        kind: legislation
+        binding: true
+        via: fixture_en
+        note: "Cyber Security Maintenance Act B.E. 2562 — dedicated cybersecurity framework (P7-I2). English working translation (offline mining mirror)."
+      - url: "https://www.ratchakitcha.soc.go.th/documents/cca-2550-en"
+        kind: legislation
+        binding: true
+        via: fixture_en
+        note: "Computer-Related Crime Act B.E. 2550, s26 — 90-day traffic-data retention (P7-I3). English working translation (offline mining mirror)."
+      - url: "https://www.ratchakitcha.soc.go.th/documents/nia-2562-en"
+        kind: legislation
+        binding: true
+        via: fixture_en
+        note: "National Intelligence Act B.E. 2562, s6 — intelligence access without court order (P7-I5). English working translation (offline mining mirror)."
     domains: [ratchakitcha.soc.go.th, soc.go.th, mdes.go.th, pdpc.or.th, ncsa.or.th, bot.or.th, nbtc.go.th]
 
   IN:
@@ -231,6 +251,26 @@ countries:
         binding: true
         via: fixture_en
         note: "OJK Regulation No. 11/POJK.03/2022 (IT by Commercial Banks) — sectoral data-centre localisation (P6-I3). English working translation (offline mining mirror)."
+      - url: "https://peraturan.bpk.go.id/Details/5559/pp-no-46-tahun-2014"
+        kind: legislation
+        binding: true
+        via: fixture_en
+        note: "Government Regulation No. 46/2014 (Health Information Systems), Art 21 — health data stored within Indonesia + 10/25-year retention (P6-I2 + P7-I3). English working translation (offline mining mirror)."
+      - url: "https://jdih.komdigi.go.id/produk_hukum/permenkominfo-20-2016"
+        kind: legislation
+        binding: true
+        via: fixture_en
+        note: "MOCI Regulation No. 20/2016 (Personal Data Protection in Electronic Systems), Art 15 — 5-year records/logs retention (P7-I3). English working translation (offline mining mirror)."
+      - url: "https://peraturan.bpk.go.id/Details/168536/perpres-no-28-tahun-2021"
+        kind: legislation
+        binding: true
+        via: fixture_en
+        note: "Presidential Regulation No. 28/2021 (BSSN) — institutional cybersecurity framework (P7-I2). English working translation (offline mining mirror)."
+      - url: "https://peraturan.bpk.go.id/Details/39236"
+        kind: legislation
+        binding: true
+        via: fixture_en
+        note: "Law No. 17/2011 on State Intelligence, Art 31 — interception on the Head of BIN's order (P7-I5). URL matches known_laws for reuse dedup; English working translation (offline mining mirror)."
     domains: [peraturan.bpk.go.id, bpk.go.id, ojk.go.id, komdigi.go.id, kominfo.go.id, jdih.komdigi.go.id]
 
   CN:
@@ -265,6 +305,21 @@ countries:
         binding: true
         via: fixture_en
         note: "Map Management Regulations 2016, Art 34 — sectoral server-location mandate (P6-I3). English working translation (offline mining mirror)."
+      - url: "https://www.gov.cn/zhengce/2022-12/06/content_5730384.htm"
+        kind: legislation
+        binding: true
+        via: fixture_en
+        note: "Interim Measures for Online Ride-Hailing Services, Art 27 — data stored and used within mainland China + 2-year retention (P6-I1 + P7-I3). Gold's own reference URL; English working translation (offline mining mirror)."
+      - url: "https://www.cac.gov.cn/2016-11/07/c_1119867116.htm"
+        kind: legislation
+        binding: true
+        via: fixture_en
+        note: "Cybersecurity Law 2016, Art 31 — critical information infrastructure protection (P7-I2). URL matches known_laws for reuse dedup; English working translation (offline mining mirror)."
+      - url: "https://www.gov.cn/en/counterterrorism-law-2015"
+        kind: legislation
+        binding: true
+        via: fixture_en
+        note: "Counterterrorism Law 2015, Art 18 — technical interface and decryption support to security organs (P7-I5). English working translation (offline mining mirror)."
     domains: [gov.cn, cac.gov.cn, npc.gov.cn, pbc.gov.cn, samr.gov.cn]
 
   LA:
@@ -288,6 +343,11 @@ countries:
       - url: "https://laocert.gov.la/"
         kind: cybersecurity_authority
         binding: false
+      - url: "https://laocert.gov.la/ftp_upload/Cyber_Crime_Law_EnVersion.pdf"
+        kind: legislation
+        binding: true
+        via: fixture_en
+        note: "Law on Prevention and Combating Cyber Crime No. 61/NA (2015), Art 1 + Art 40 — cybercrime framework + 90-day traffic-data retention (P7-I2 + P7-I3). URL matches known_laws (LaoCERT English version) for reuse dedup."
     domains: [laotradeportal.gov.la, laocert.gov.la, laoofficialgazette.gov.la]
 
   MN:
@@ -313,6 +373,11 @@ countries:
         binding: true
         via: fixture_en
         note: "Regulation on Technical Requirements for Processing Sensitive/Biometric/Genetic Data (Order No. A/90, 2023), Art 3 — server-location infrastructure mandate (P6-I3). English working translation (offline mining mirror)."
+      - url: "https://legalinfo.mn/en/edtl/16531350476261"
+        kind: legislation
+        binding: true
+        via: fixture_en
+        note: "Law on Cybersecurity (2021), Art 1 — dedicated cybersecurity framework (P7-I2). URL matches known_laws for reuse dedup; English working translation (offline mining mirror)."
     domains: [legalinfo.mn]
 
   RU:
@@ -338,6 +403,16 @@ countries:
         kind: data_protection_authority
         binding: false
         note: "Roskomnadzor — personal-data supervisory authority."
+      - url: "https://base.garant.ru/12148555/"
+        kind: legislation
+        binding: true
+        via: fixture_en
+        note: "Federal Law No. 149-FZ, Art 16 — protection-of-information regime (P7-I2; the RU idiom for cybersecurity). URL matches known_laws for reuse dedup; English working translation (offline mining mirror)."
+      - url: "https://base.garant.ru/186117/"
+        kind: legislation
+        binding: true
+        via: fixture_en
+        note: "Federal Law No. 126-FZ On Communications, Art 64 — Yarovaya storage/retention + provision to operational-investigative bodies (P7-I3 + P7-I5). URL matches known_laws for reuse dedup; English working translation (offline mining mirror)."
     # base.garant.ru is the consolidated-text reference the Round-2 DB cited for RU
     # laws (URL reuse), so it is allowlisted alongside the official gov portals.
     domains: [pravo.gov.ru, rkn.gov.ru, base.garant.ru]

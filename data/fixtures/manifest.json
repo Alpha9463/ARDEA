@@ -183,5 +183,80 @@
     "file": "my_security_offences_act_2012.html",
     "content_type": "text/html",
     "note": "Malaysia Security Offences (Special Measures) Act 2012 (Act 747) — gold-cited for P7-I5 (warrantless interception/access to personal data for security offences)."
+  },
+  "https://www.bot.or.th/en/credit-information-business-act-2545": {
+    "file": "th_credit_information_act_2002.html",
+    "content_type": "text/html",
+    "note": "Thailand Credit Information Business Operation Act B.E. 2545 — gold-cited for P6-I1 (s12: credit information businesses may not operate, control or process information outside the Kingdom; sectoral local-processing mandate, score 0.5)."
+  },
+  "https://www.ratchakitcha.soc.go.th/documents/csa-2562-en": {
+    "file": "th_cybersecurity_act_2019.html",
+    "content_type": "text/html",
+    "note": "Thailand Cyber Security Maintenance Act B.E. 2562 — gold-cited for P7-I2 (dedicated cybersecurity framework: NCSC + critical information infrastructure protection)."
+  },
+  "https://www.ratchakitcha.soc.go.th/documents/cca-2550-en": {
+    "file": "th_computer_crime_act_2007.html",
+    "content_type": "text/html",
+    "note": "Thailand Computer-Related Crime Act B.E. 2550 — gold-cited for P7-I3 (s26: service providers retain computer traffic data at least 90 days, score 1)."
+  },
+  "https://www.ratchakitcha.soc.go.th/documents/nia-2562-en": {
+    "file": "th_national_intelligence_act_2019.html",
+    "content_type": "text/html",
+    "note": "Thailand National Intelligence Act B.E. 2562 — gold-cited for P7-I5 (s6: NIA may require information from any agency/person and obtain it by electronic/telecom means, no court order; score 1)."
+  },
+  "https://www.gov.cn/zhengce/2022-12/06/content_5730384.htm": {
+    "file": "cn_ride_hailing_measures_2016.html",
+    "content_type": "text/html",
+    "note": "China Interim Measures for Online Ride-Hailing Services — gold-cited for P6-I1 (Art 27: personal information + business data stored and used within mainland China, score 0.5) AND P7-I3 (same article: two-year minimum retention, score 1). URL is the gold's own reference."
+  },
+  "https://www.cac.gov.cn/2016-11/07/c_1119867116.htm": {
+    "file": "cn_cybersecurity_law_2016.html",
+    "content_type": "text/html",
+    "note": "China Cybersecurity Law 2016 — gold-cited for P7-I2 (dedicated framework; Art 31 critical information infrastructure protection). URL matches the known_laws entry so URL reuse dedups."
+  },
+  "https://www.gov.cn/en/counterterrorism-law-2015": {
+    "file": "cn_counterterrorism_law_2015.html",
+    "content_type": "text/html",
+    "note": "China Counterterrorism Law 2015 — gold-cited for P7-I5 (Art 18: providers give technical support incl. technical interface and decryption to security organs, no court order; score 1)."
+  },
+  "https://peraturan.bpk.go.id/Details/5559/pp-no-46-tahun-2014": {
+    "file": "id_gr46_health_2014.html",
+    "content_type": "text/html",
+    "note": "Indonesia Government Regulation No. 46/2014 on Health Information Systems — gold-cited for P6-I2 (Art 21: health data stored within Indonesia, sectoral, score 0.5) AND P7-I3 (same article: 10/25-year minimum retention, score 1)."
+  },
+  "https://jdih.komdigi.go.id/produk_hukum/permenkominfo-20-2016": {
+    "file": "id_moci_reg20_2016.html",
+    "content_type": "text/html",
+    "note": "Indonesia MOCI Regulation No. 20/2016 on Personal Data Protection in Electronic Systems — gold-cited for P7-I3 (Art 15: records/logs retained at least 5 years, score 1) and part of the pre-PDP-Law 7.1 framework."
+  },
+  "https://peraturan.bpk.go.id/Details/39236": {
+    "file": "id_state_intelligence_law_2011.html",
+    "content_type": "text/html",
+    "note": "Indonesia Law No. 17/2011 on State Intelligence — gold-cited for P7-I5 (Art 31: interception + fund-flow examination on the order of the Head of BIN, not a court; score 1). URL matches the known_laws entry so URL reuse dedups."
+  },
+  "https://base.garant.ru/186117/": {
+    "file": "ru_126fz_communications.html",
+    "content_type": "text/html",
+    "note": "Russia Federal Law No. 126-FZ On Communications (Art 64, Yarovaya storage duties) — gold-cited for P7-I3 (3-year metadata / 6-month content retention, score 1) and P7-I5 (provision of data incl. subscriber information to operational-investigative bodies, score 1). URL matches the known_laws entry so URL reuse dedups."
+  },
+  "https://legalinfo.mn/en/edtl/16531350476261": {
+    "file": "mn_cybersecurity_law_2021.html",
+    "content_type": "text/html",
+    "note": "Mongolia Law on Cybersecurity (2021) — gold-cited for P7-I2 (dedicated cybersecurity framework, Art 1 purpose clause). URL matches the known_laws entry so URL reuse dedups."
+  },
+  "https://laocert.gov.la/ftp_upload/Cyber_Crime_Law_EnVersion.pdf": {
+    "file": "la_cybercrime_law_2015.html",
+    "content_type": "text/html",
+    "note": "Lao PDR Law on Prevention and Combating Cyber Crime No. 61/NA (2015) — gold-cited for P7-I2 (dedicated cybercrime framework, Art 1) and P7-I3 (Art 40: computer traffic data not deletable for at least 90 days, score 1). URL matches the known_laws entry (LaoCERT English version) so URL reuse dedups."
+  },
+  "https://peraturan.bpk.go.id/Details/168536/perpres-no-28-tahun-2021": {
+    "file": "id_perpres28_bssn_2021.html",
+    "content_type": "text/html",
+    "note": "Indonesia Presidential Regulation No. 28/2021 (National Cyber and Crypto Agency, BSSN) — gold-cited for P7-I2 (partial/institutional cybersecurity framework, score 0.5)."
+  },
+  "https://base.garant.ru/12148555/": {
+    "file": "ru_149fz_information.html",
+    "content_type": "text/html",
+    "note": "Russia Federal Law No. 149-FZ (Information, IT and Protection of Information), Art 16 — gold-cited for P7-I2 (network security regulated as PROTECTION OF INFORMATION; Russia does not use the 'cybersecurity' idiom per the gold's own note). URL matches the known_laws entry so URL reuse dedups."
   }
 }

@@ -92,15 +92,19 @@ def test_authority_seeds_resolve(cc: str) -> None:
 
 @pytest.mark.parametrize("cc", R2)
 def test_offline_run_yields_cited_submission(cc: str) -> None:
-    """No mined-provision fixtures yet, so discovery finds nothing — but the run
-    must still succeed and emit a methodology-valid submission: cited score-0
-    absence rows naming the anchor law (and, for RCEP parties, the 6.5 treaty row)."""
+    """The offline run must emit a methodology-valid submission for every Round-2
+    economy: every P6 indicator is represented — by a MINED provision (the fixture
+    corpus now covers every gold-present P6 indicator) or by a cited score-0
+    absence row naming the anchor law — and Zone-3 scores the pillar."""
     result = run_pipeline(build_container(get_settings()), cc, Pillar.CROSS_BORDER)
-    assert result.rows, f"{cc}: expected absence/commitment rows offline"
+    assert result.rows, f"{cc}: expected mined/absence/commitment rows offline"
     absence = [r for r in result.rows if r.notes.startswith("absence_row:") and r.law_name]
-    assert absence, f"{cc}: expected cited absence rows"
+    # Absence rows, when present, must cite the anchor general law and be scored.
     assert all(r.law_name == _ANCHOR[cc] for r in absence)
     assert all(r.rdtii_score is not None for r in absence)  # scored by Zone-3
+    # Every regulatory P6 indicator appears as a row (mined or cited absence).
+    covered = {r.indicator_id for r in result.rows}
+    assert {"P6-I1", "P6-I2", "P6-I3", "P6-I4"} <= covered, f"{cc}: {sorted(covered)}"
     assert result.pillar_score is not None
     # 6.5 (third-party) must appear as a ROW for every economy — a treaty citation
     # for RCEP parties, else a cited "no agreement on record" absence (#UI-p6i5) —

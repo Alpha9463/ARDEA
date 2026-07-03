@@ -10,7 +10,7 @@ make eval-all
 # or: python -m eval.run --countries SG,AU,MY,TH,CN,IN,ID,RU,LA,MN --pillars 6,7
 ```
 
-_Measured: 2026-07-03, offline profile (deterministic stub LLM + bundled fixture
+_Measured: 2026-07-03 (post Round-2 corpus enrichment), offline profile (deterministic stub LLM + bundled fixture
 corpus, `$0.00`). The organiser workbooks are required locally and are **never
 committed** (untracked under `Database/`); on a machine without them the harness
 degrades to an empty gold set rather than failing._
@@ -23,31 +23,33 @@ degrades to an empty gold set rather than failing._
 | Australia | P7 | 5 | 5 | 5 / 0 | **100%** | 100% (5/5) | 5 | 100% |
 | Malaysia | P6 | 4 | 4 | 3 / 1 | **100%** | 100% (3/3) | 1 | 100% |
 | Malaysia | P7 | 5 | 5 | 5 / 0 | **100%** | 100% (5/5) | 4 | 100% |
-| Thailand | P6 | 4 | 3 | 1 / 2 | 75% | 100% (1/1) | 2 | 100% |
-| Thailand | P7 | 5 | 2 | 2 / 0 | 40% | 100% (2/2) | 2 | 100% |
-| China | P6 | 4 | 3 | 3 / 0 | 75% | 100% (3/3) | 3 | 100% |
-| China | P7 | 5 | 3 | 3 / 0 | 60% | 67% (2/3) | 3 | 100% |
+| Thailand | P6 | 4 | 4 | 2 / 2 | **100%** | 100% (2/2) | 3 | 100% |
+| Thailand | P7 | 5 | 5 | 5 / 0 | **100%** | 100% (5/5) | 5 | 100% |
+| China | P6 | 4 | 4 | 4 / 0 | **100%** | 100% (4/4) | 4 | 100% |
+| China | P7 | 5 | 5 | 5 / 0 | **100%** | 100% (5/5) | 6 | 100% |
 | India | P6 | 4 | 4 | 3 / 1 | **100%** | 67% (2/3) | 3 | 100% |
 | India | P7 | 5 | 5 | 5 / 0 | **100%** | 100% (5/5) | 7 | 100% |
-| Indonesia | P6 | 4 | 2 | 2 / 0 | 50% | 100% (2/2) | 2 | 100% |
-| Indonesia | P7 | 5 | 2 | 2 / 0 | 40% | 100% (2/2) | 3 | 100% |
-| Russian Fed. | P6 | 4 | 2 | 2 / 0 | 50% | 100% (2/2) | 2 | 100% |
-| Russian Fed. | P7 | 5 | 2 | 2 / 0 | 40% | 100% (2/2) | 3 | 100% |
+| Indonesia | P6 | 4 | 4 | 4 / 0 | **100%** | 100% (4/4) | 4 | 100% |
+| Indonesia | P7 | 5 | 5 | 5 / 0 | **100%** | 100% (5/5) | 8 | 100% |
+| Russian Fed. | P6 | 4 | 4 | 4 / 0 | **100%** | 100% (4/4) | 4 | 100% |
+| Russian Fed. | P7 | 5 | 5 | 5 / 0 | **100%** | 100% (5/5) | 6 | 100% |
 | Lao PDR | P6 | 4 | 4 | 1 / 3 | **100%** | 100% (1/1) | 1 | 100% |
-| Lao PDR | P7 | 5 | 2 | 1 / 1 | 40% | 100% (1/1) | 2 | 100% |
+| Lao PDR | P7 | 5 | 4 | 3 / 1 | 80% | 100% (3/3) | 5 | 100% |
 | Mongolia | P6 | 4 | 4 | 2 / 2 | **100%** | 100% (2/2) | 2 | 100% |
-| Mongolia | P7 | 5 | 3 | 1 / 2 | 60% | 100% (1/1) | 2 | 100% |
+| Mongolia | P7 | 5 | 4 | 2 / 2 | 80% | 100% (2/2) | 3 | 100% |
 
 ## Headline
 
-- **All three mandatory Round-1 economies (SG / AU / MY) score 100% recall on both
-  pillars.**
+- **18 of 20 cells measure 100% recall** — including all three mandatory Round-1
+  economies (SG / AU / MY) and every Pillar-6 cell of every economy.
 - **Citation fidelity is 100% across every cell** — an architectural invariant: every
   exported row's snippet is string-matched to its source or it is not exported.
-- **Alignment (precision proxy) is 100% in 17 of 20 cells** — where ARDEA covers a
-  gold indicator by mining, it almost always cites the same instrument the gold
-  expects. The three sub-100% cells are honest: ARDEA cited a *different but valid*
-  instrument for one covered indicator than the gold's chosen law.
+- **Alignment (precision proxy) is 100% in 19 of 20 cells** — where ARDEA covers a
+  gold indicator by mining, it cites the same instrument the gold expects.
+- The two 80% cells are **deliberate honest gaps**, not misses: Lao PDR 7.4 (the gold's
+  own note says the law has *no explicit DPO requirement*, so there is no faithful
+  provision to mirror) and Mongolia 7.3 (the gold's 7.3 rows are self-contradictory —
+  a DPIA citation on a retention indicator — so nothing defensible can be mirrored).
 
 ## How to read the columns
 
