@@ -46,14 +46,14 @@ class _FlakyLlm:
         self.fail_first = fail_first
         self.error = error
 
-    def structured_generate(self, *, system: str, prompt: str, schema):  # noqa: ANN001
+    def structured_generate(self, *, system: str, prompt: str, schema):
         self.calls += 1
         if self.calls <= self.fail_first:
             raise self.error
         return {"provisions": []}, LlmUsage(input_tokens=1, output_tokens=1, model=self.model_id)
 
 
-def _container_with(llm) -> object:  # noqa: ANN001
+def _container_with(llm) -> object:
     from dataclasses import replace
 
     return replace(build_container(get_settings()), llm=llm)
