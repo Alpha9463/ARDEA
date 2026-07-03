@@ -60,6 +60,9 @@ from ardea.pipeline import run_pipeline
         ("CN", Pillar.CROSS_BORDER, "P6-I3", "map-management"),  # Map Regs Art 34 — servers in CN
         ("ID", Pillar.CROSS_BORDER, "P6-I3", "pojk-11-2022"),  # OJK Reg — data centres in ID
         ("MN", Pillar.CROSS_BORDER, "P6-I3", "sensitive-data-technical-reg"),  # Order A/90 Art 3
+        # Timor-Leste (20-pt bonus, no gold sheet): the constitutional guarantee is
+        # the economy's only real data-protection norm — s38(3) consent requirement.
+        ("TL", Pillar.DOMESTIC, "P7-I1", "constitution-rdtl"),  # Constitution s38
     ],
 )
 def test_enriched_gold_provision_is_covered(

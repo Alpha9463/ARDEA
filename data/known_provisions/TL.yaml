@@ -1,0 +1,27 @@
+# Timor-Leste "known" provisions for NEW/KNOWN tagging.
+#
+# Timor-Leste is the final round's 20-point BONUS economy: there is NO organiser
+# gold sheet (the Round 2 Database covers TH/CN/IN/ID/LA/MN/RU only) and NO
+# comprehensive data-protection or cybersecurity statute to survey. The registry
+# is therefore honest about that: no article-level provisions, and the only
+# "known law" is the constitutional guarantee — Section 38 of the Constitution
+# (Protection of personal data) — which is the economy's governing data-privacy
+# norm. Every indicator without evidence yields a cited absence row (#49) rather
+# than a fabricated statute. Timor-Leste is not an RCEP/CPTPP/DEPA party, so no
+# cross-border commitment file ships (P6-I5 degrades to "no binding agreement").
+provisions: []
+
+known_laws:
+  - law: "Constitution of the Democratic Republic of Timor-Leste 2002"
+    url: "http://timor-leste.gov.tl/constitution-rdtl-en"
+
+# The GENERAL LAW an absence row cites (#49). With no statutory framework, the
+# constitutional data-protection guarantee (Section 38) is the governing norm for
+# both pillars.
+general_laws:
+  "6":
+    law: "Constitution of the Democratic Republic of Timor-Leste 2002"
+    url: "http://timor-leste.gov.tl/constitution-rdtl-en"
+  "7":
+    law: "Constitution of the Democratic Republic of Timor-Leste 2002"
+    url: "http://timor-leste.gov.tl/constitution-rdtl-en"

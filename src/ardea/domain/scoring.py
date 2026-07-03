@@ -135,7 +135,10 @@ def score_indicator(spec: IndicatorSpec, evidence: list[Evidence] | list[str]) -
     if _is_absence_indicator(spec):
         if sig.is_horizontal:
             return out(0.0, "Comprehensive, cross-sectoral framework found.")
-        return out(0.5, "Framework found but appears sector-specific.")
+        # Sector-limited statute OR a partial norm (e.g. a constitutional guarantee
+        # with no implementing law, like Timor-Leste s38) — either way not the
+        # comprehensive cross-sectoral framework the 0-band requires.
+        return out(0.5, "Framework found but not confirmed as comprehensive/cross-sectoral.")
 
     # 7.4 (DPO/DPIA), four levels: a Data Protection OFFICER requirement is the
     # strongly-weighted level (horizontal 1 / sectoral 0.5); a DPIA-only rule with

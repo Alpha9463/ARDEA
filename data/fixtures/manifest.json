@@ -149,6 +149,11 @@
     "content_type": "text/html",
     "note": "China Map Management Regulations 2016 — gold-cited for P6-I3 (Art 34: internet map service providers must keep map data on servers located within China, score 1.0)."
   },
+  "http://timor-leste.gov.tl/constitution-rdtl-en": {
+    "file": "tl_constitution_2002.html",
+    "content_type": "text/html",
+    "note": "Timor-Leste Constitution (2002), Section 38 (Protection of personal data) — the 20-pt bonus economy's only data-protection norm (no comprehensive statute exists, no organiser gold sheet). Mines P7-I1 as a PARTIAL framework (constitutional consent requirement for sensitive-data processing); everything else honestly yields cited absence rows."
+  },
   "https://legalinfo.mn/en/pdp-law": {
     "file": "mn_pdp_law.html",
     "content_type": "text/html",

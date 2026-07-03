@@ -341,3 +341,27 @@ countries:
     # base.garant.ru is the consolidated-text reference the Round-2 DB cited for RU
     # laws (URL reuse), so it is allowlisted alongside the official gov portals.
     domains: [pravo.gov.ru, rkn.gov.ru, base.garant.ru]
+
+  # Final-round 20-point BONUS economy. Timor-Leste has NO comprehensive
+  # data-protection or cybersecurity statute and no organiser gold sheet — the
+  # honest evidence base is the constitutional guarantee (Section 38) plus cited
+  # absence rows; nothing is fabricated to fill the gaps.
+  TL:
+    name: "Timor-Leste"
+    un_name: "Timor-Leste"
+    languages: [pt, tet, en]
+    seeds:
+      - url: "http://www.jornal.gov.tl/"
+        kind: legislation_portal
+        binding: true
+        note: "Jornal da República — the official gazette (laws + decree-laws, Portuguese/Tetum)."
+      - url: "https://www.mj.gov.tl/"
+        kind: legislation_portal
+        binding: true
+        note: "Ministry of Justice — legislation and legal-policy publications."
+      - url: "http://timor-leste.gov.tl/constitution-rdtl-en"
+        kind: legislation
+        binding: true
+        via: fixture_en
+        note: "Constitution of the RDTL (2002), Section 38 (Protection of personal data) — the economy's data-protection norm; standard English rendering (offline mining mirror; the Portuguese/Tetum original is the live source)."
+    domains: [gov.tl, timor-leste.gov.tl, mj.gov.tl, jornal.gov.tl]
