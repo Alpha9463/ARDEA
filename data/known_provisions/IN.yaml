@@ -17,6 +17,7 @@ known_laws:
     url: "https://www.meity.gov.in/writereaddata/files/Digital%20Personal%20Data%20Protection%20Act%202023.pdf"
   - law: "Information Technology Act 2000"                  # Act No. 21 of 2000
     url: "https://www.indiacode.nic.in/bitstream/123456789/13116/1/it_act_2000_updated.pdf"
+    timeframe: "Since December 2000, last amended in 2008"
   - law: "Companies Act 2013"                               # Act No. 18 of 2013
     url: "https://www.mca.gov.in/Ministry/pdf/CompaniesAct2013.pdf"
   - law: "Telecommunications Act 2023"                      # Act No. 44 of 2023

@@ -334,6 +334,12 @@ def _verify_and_route(
     tag = known.classify(country, document.title, chunk.article_ref)
     if document.discovered_via != "seed":
         note_parts.append(f"discovered_via={document.discovered_via}")
+    # English gloss of a non-English excerpt (#51): the verbatim snippet stays in
+    # the original script (the gate rejects translations), so the reviewer-facing
+    # translation travels in Notes.
+    gloss = " ".join(str(getattr(prov, "translation_gloss", "") or "").split())
+    if gloss:
+        note_parts.append(f"EN gloss: {gloss}")
     flag_for_review = _legal_ambiguity_flag(status, scope.in_scope, ocr_garble)
     return VerifiedMapping(
         document_id=document.id,
