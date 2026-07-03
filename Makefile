@@ -50,8 +50,12 @@ test-int: ## Run only integration tests
 	$(UV) run pytest -m integration
 
 .PHONY: eval
-eval: ## Score outputs against the Round 1 ground-truth database
+eval: ## Score outputs against the Round 1 ground-truth database (SG default)
 	$(UV) run python -m eval.run
+
+.PHONY: eval-all
+eval-all: ## Score ALL 10 economies x both pillars vs the Round 1 + Round 2 databases
+	$(UV) run python -m eval.run --countries SG,AU,MY,TH,CN,IN,ID,RU,LA,MN --pillars 6,7
 
 .PHONY: run
 run: ## Run the pipeline (e.g. make run COUNTRY=SG PILLAR=6)
