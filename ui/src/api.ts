@@ -1,4 +1,4 @@
-import type { DiscoverResult, GoldResult, PipelineResult, RunConfig, StreamEvent } from "./types";
+import type { DiscoverResult, GoldResult, PipelineResult, RunConfig, StreamEvent, IndicatorInfo } from "./types";
 
 // Stream a full pipeline run over Server-Sent Events, calling `onEvent` for each
 // source/document/mapping/result event as the crawl produces it. Resolves when
@@ -53,6 +53,12 @@ export function sourceUrl(url: string): string {
 }
 
 // Backend adapter wiring (offline fixtures vs live crawl, gold availability).
+export async function getIndicators(): Promise<IndicatorInfo[]> {
+  const res = await fetch("/api/indicators");
+  if (!res.ok) throw new Error(`GET /api/indicators -> ${res.status}`);
+  return res.json();
+}
+
 export async function getConfig(): Promise<RunConfig> {
   const res = await fetch("/api/config");
   if (!res.ok) throw new Error(`config failed: ${res.status}`);

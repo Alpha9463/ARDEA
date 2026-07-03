@@ -804,3 +804,28 @@ button.ghost:disabled { opacity: 0.4; }
   .dl-group { margin-left: 0; }
   .ocr-split { grid-template-columns: 1fr; }
 }
+
+
+/* --- reviewer polish (#UI a-d) --- */
+.ind-name {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--muted, #7a8494);
+  max-width: 15ch;
+  line-height: 1.25;
+}
+.row-filter {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 10px;
+  flex-wrap: wrap;
+}
+.mode-btn.slim {
+  padding: 3px 10px;
+  font-size: 0.78rem;
+}
+.ocr-page-nav {
+  margin-left: 8px;
+  display: inline-flex;
+  gap: 4px;
+}
