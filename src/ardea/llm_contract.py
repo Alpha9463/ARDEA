@@ -41,6 +41,9 @@ MAPPING_SYSTEM = (
     "- `data_type`: 'personal' if it governs personal data / data subjects; "
     "'non_personal' if it governs non-personal or a specific data set; else "
     "'unknown'.\n"
+    "- `economy_scope`: for a cross-border transfer ban/restriction, 'single' if "
+    "it targets ONE named destination economy, 'multiple' if it applies generally "
+    "or to several economies; else 'unknown'.\n"
     "- `relevance`: 0..1 — how squarely the clause falls within the candidate "
     "indicator's RDTII SCOPE (read each candidate's `scope_notes`). This is "
     "DISTINCT from `confidence`: confidence = how sure you are the quote/match is "
@@ -78,6 +81,7 @@ class LlmProvision(BaseModel):
     coverage: str = "unknown"
     sector: str = ""
     data_type: str = "unknown"
+    economy_scope: str = "unknown"  # multiple | single | unknown (6.1 third axis)
     # None = the model did not emit a relevance (assume in-scope-but-uncertain
     # downstream); an explicit value — including 0.0 for "out of scope" — is honoured.
     relevance: float | None = Field(default=None, ge=0.0, le=1.0)

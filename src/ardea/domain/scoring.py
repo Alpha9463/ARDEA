@@ -17,7 +17,7 @@ import re
 from dataclasses import dataclass
 
 from ardea.domain.indicators import IndicatorSpec
-from ardea.domain.models import Coverage, DataType, IndicatorScore, PillarScore
+from ardea.domain.models import Coverage, DataType, EconomyScope, IndicatorScore, PillarScore
 
 _PERSONAL = re.compile(r"\bpersonal data\b|\bdata subject\b|\bpersonal information\b", re.I)
 _HORIZONTAL = re.compile(
@@ -44,6 +44,7 @@ class Evidence:
     text: str
     coverage: Coverage = Coverage.UNKNOWN
     data_type: DataType = DataType.UNKNOWN
+    economy_scope: EconomyScope = EconomyScope.UNKNOWN
 
 
 @dataclass(frozen=True)
@@ -52,6 +53,10 @@ class CoverageSignal:
     mentions_personal_data: bool = False
     is_horizontal: bool = False
     is_sectoral: bool = False
+    # 6.1 third axis (#Z2-09): True only when EVERY accepted evidence explicitly
+    # targets a single named destination economy — conservative, so an unknown
+    # scope (the common case, incl. the offline stub) never caps a score.
+    single_economy_only: bool = False
 
 
 def signal_from_evidence(evidence: list[Evidence]) -> CoverageSignal:
@@ -71,10 +76,12 @@ def signal_from_evidence(evidence: list[Evidence]) -> CoverageSignal:
     nonpersonal_known = any(e.data_type is DataType.NON_PERSONAL for e in evidence)
     data_known = personal_known or nonpersonal_known
     mentions_personal = personal_known or (not data_known and bool(_PERSONAL.search(blob)))
+    single_only = bool(evidence) and all(e.economy_scope is EconomyScope.SINGLE for e in evidence)
     return CoverageSignal(
         has_evidence=bool(evidence),
         mentions_personal_data=mentions_personal,
         is_horizontal=is_horizontal,
+        single_economy_only=single_only,
         is_sectoral=is_sectoral,
     )
 
@@ -161,10 +168,22 @@ def score_indicator(spec: IndicatorSpec, evidence: list[Evidence] | list[str]) -
     if _is_binary(spec):
         return out(1.0, "At least one qualifying requirement found.")
 
+    # 6.1's third axis (#Z2-09): the rubric's own 0.5 band includes a measure
+    # aimed at "a single economy". Cap only when the rubric says so AND every
+    # accepted evidence explicitly targets one named destination economy.
+    if sig.single_economy_only and _is_single_economy_capped(spec):
+        return out(0.5, "Measure targets a single named economy (rubric caps at 0.5).")
+
     # Graded presence indicator (1 / 0.5 / 0): personal-data OR horizontal -> 1.
     if sig.mentions_personal_data or sig.is_horizontal:
         return out(1.0, "Requirement covers personal data or applies horizontally.")
     return out(0.5, "Requirement applies to non-personal or sector-specific data.")
+
+
+def _is_single_economy_capped(spec: IndicatorSpec) -> bool:
+    """True when the indicator's own 0.5 rubric band names the single-economy case
+    (6.1). Derived from the rubric text so it cannot drift from indicators.yaml."""
+    return "single economy" in spec.scoring.get("0.5", "").lower()
 
 
 def score_pillar(pillar: int, scores: list[IndicatorScore]) -> PillarScore:

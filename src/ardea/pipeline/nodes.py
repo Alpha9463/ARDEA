@@ -22,6 +22,7 @@ from ardea.domain.models import (
     Coverage,
     DataType,
     Document,
+    EconomyScope,
     Pillar,
     ProvisionMapping,
     ReviewStatus,
@@ -230,6 +231,7 @@ def _verify_and_route(
     self_reported = float(getattr(prov, "confidence", 0.0))
     coverage = _coerce(getattr(prov, "coverage", ""), Coverage, Coverage.UNKNOWN)
     data_type = _coerce(getattr(prov, "data_type", ""), DataType, DataType.UNKNOWN)
+    economy_scope = _coerce(getattr(prov, "economy_scope", ""), EconomyScope, EconomyScope.UNKNOWN)
     sector = str(getattr(prov, "sector", "") or "")
     # Relevance is the in-RDTII-scope signal, kept separate from extraction
     # confidence; the gate enforces the government-data carve-out as a backstop.
@@ -262,6 +264,7 @@ def _verify_and_route(
         coverage=coverage,
         sector=sector,
         data_type=data_type,
+        economy_scope=economy_scope,
         relevance=scope.relevance,
     )
 
