@@ -79,6 +79,16 @@ class DataType(StrEnum):
     UNKNOWN = "unknown"
 
 
+class EconomyScope(StrEnum):
+    """How many destination economies a transfer measure targets — the 6.1 rubric's
+    third axis: a ban aimed at a SINGLE named economy caps at 0.5, a general /
+    multi-economy ban can score 1."""
+
+    MULTIPLE = "multiple"
+    SINGLE = "single"
+    UNKNOWN = "unknown"
+
+
 # ----------------------------------------------------------------------------
 # Discovery (L1)
 # ----------------------------------------------------------------------------
@@ -182,6 +192,7 @@ class ProvisionMapping(BaseModel):
     coverage: Coverage = Coverage.UNKNOWN
     sector: str = ""  # named sector when coverage is sectoral
     data_type: DataType = DataType.UNKNOWN
+    economy_scope: EconomyScope = EconomyScope.UNKNOWN  # 6.1 third axis (#Z2-09)
     relevance: float = Field(default=0.0, ge=0.0, le=1.0)
 
 

@@ -199,6 +199,7 @@ def _score_pillar(
                     text=m.source_span.verbatim_excerpt,
                     coverage=m.coverage,
                     data_type=m.data_type,
+                    economy_scope=m.economy_scope,
                 )
             )
     indicator_scores = [score_indicator(s, evidence[s.code]) for s in specs]
