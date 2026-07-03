@@ -113,13 +113,21 @@ class TesseractOcr:
         self.dpi = dpi
 
     def ocr(self, data: bytes) -> tuple[str, float]:
+        pages, cer = self.ocr_pages(data)
+        return "\n".join(pages), cer
+
+    def ocr_pages(self, data: bytes) -> tuple[list[str], float]:
+        """Per-page OCR texts (normalised) + the proxy CER over the raw output.
+
+        Page boundaries are preserved so the extractor can record per-page char
+        offsets — giving scanned multi-page documents the same pinpoint "page N"
+        locators as native PDFs (Z2-05 residual)."""
         import pytesseract  # lazy
         from pdf2image import convert_from_bytes  # lazy
 
         images = convert_from_bytes(data, dpi=self.dpi)
-        pages = [pytesseract.image_to_string(img, lang=self.lang) for img in images]
-        text = "\n".join(pages)
-        return normalize_ocr_text(text), estimate_cer(text)
+        raw_pages = [pytesseract.image_to_string(img, lang=self.lang) for img in images]
+        return [normalize_ocr_text(p) for p in raw_pages], estimate_cer("\n".join(raw_pages))
 
 
 class PaddleOcr:

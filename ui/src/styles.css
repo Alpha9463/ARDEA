@@ -829,3 +829,17 @@ button.ghost:disabled { opacity: 0.4; }
   display: inline-flex;
   gap: 4px;
 }
+
+.absence-note {
+  font-style: italic;
+  color: var(--muted, #7a8494);
+}
+.stub-live-warn {
+  margin: 10px auto 0;
+  max-width: 1100px;
+  padding: 8px 14px;
+  border: 1px solid #e0a800;
+  border-radius: 8px;
+  background: rgba(224, 168, 0, 0.08);
+  font-size: 0.85rem;
+}

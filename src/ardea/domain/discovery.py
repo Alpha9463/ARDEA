@@ -31,8 +31,14 @@ def normalize_article_ref(ref: str) -> str:
 
 def _norm_law(law: str) -> str:
     """Canonicalise a law/title for matching: lowercase, drop punctuation, collapse
-    whitespace. Keeps year tokens (they disambiguate Acts)."""
-    s = re.sub(r"[^\w\s]", " ", law.lower())
+    whitespace. Keeps year tokens (they disambiguate Acts). An EMBEDDED statute-
+    number parenthetical — "(Act 709)", "(Act 588)" — is dropped from the MATCH key
+    only: the organisers' inventory writes "Personal Data Protection Act (Act 709)
+    2010" where the statute titles itself "Personal Data Protection Act 2010", and
+    the mismatch silently disabled the Law-Number/Last-Amended backfill for exactly
+    the laws that HAVE numbers. parse_law_number still reads the original string."""
+    cleaned = re.sub(r"\(\s*act\s+\d{1,3}[a-z]?\s*\)", " ", law.lower())
+    s = re.sub(r"[^\w\s]", " ", cleaned)
     return re.sub(r"\s+", " ", s).strip()
 
 

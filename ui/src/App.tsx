@@ -1080,6 +1080,13 @@ export function App() {
       </header>
 
       <main className="app">
+        {source === "live" && engine === "stub" && (
+          <div className="stub-live-warn" role="alert">
+            ⚠ Live crawl with the <b>deterministic stub</b> mapper: the stub is keyword-only and
+            calibrated for the bundled corpus — on full live statutes it over-maps (noisy rows).
+            For a live run, switch <b>Engine → AI</b>; the stub is meant for the offline demo.
+          </div>
+        )}
         <section className="commandbar">
           <div className="modebar" role="tablist" aria-label="Input mode">
             <button
@@ -1565,7 +1572,18 @@ export function App() {
                                     <td>
                                       <span className={`tag ${r.discovery_tag}`}>{r.discovery_tag}</span>
                                     </td>
-                                    <td className="snippet">“{r.verbatim_snippet}”</td>
+                                    <td className="snippet">
+                                      {r.verbatim_snippet ? (
+                                        <>“{r.verbatim_snippet}”</>
+                                      ) : r.served_by === "absence-synthesis" ? (
+                                        <span className="absence-note" title={r.mapping_rationale}>
+                                          no qualifying provision found — the score records the
+                                          absence, citing {r.law_name || "the general law"}
+                                        </span>
+                                      ) : (
+                                        "—"
+                                      )}
+                                    </td>
                                     <td>{r.confidence?.toFixed(2) ?? "n/a"}</td>
                                     <td>{r.relevance?.toFixed(2) ?? "—"}</td>
                                     <td>{r.rdtii_score != null ? r.rdtii_score.toFixed(2) : "—"}</td>
@@ -1605,10 +1623,16 @@ export function App() {
                 <section className="tabpanel" role="tabpanel">
                   {!result ? (
                     <div className="empty-note">Run an economy first — the baseline check accompanies each run.</div>
-                  ) : !(result.baseline_discrepancies?.length) ? (
+                  ) : result.baseline_discrepancies === undefined ? (
                     <div className="empty-note">
-                      No discrepancies found in the organisers' Round-1 baseline for <b>{result.country}</b>{" "}
-                      (or the inventory is not present on this machine).
+                      This run carries no baseline-check data — the backend predates the feature
+                      (restart <code>./run.sh</code>) or the run was loaded from an older export.
+                    </div>
+                  ) : result.baseline_discrepancies.length === 0 ? (
+                    <div className="empty-note">
+                      0 discrepancies: every law in the organisers' Round-1 baseline for{" "}
+                      <b>{result.country}</b> is cited from an official source — or the untracked
+                      inventory file is not present on this machine.
                     </div>
                   ) : (
                     <>
