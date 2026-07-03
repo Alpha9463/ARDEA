@@ -58,8 +58,12 @@ _LAW_NUMBER_RE = re.compile(
     r"\b(?-i:B\.?E\.?)\s*\d{4}\b",
     re.I,
 )
-# "Since November 1996 last amended in December 2021" -> "December 2021".
-_LAST_AMENDED_RE = re.compile(r"last amended(?:\s+in)?\s+([A-Za-z]+\s+\d{4}|\d{4})", re.I)
+# "last amended in December 2021" / "last amended on 1 February 2021" / "amended 2024".
+# Allows an optional "in"/"on", an optional leading day, and a bare year.
+_LAST_AMENDED_RE = re.compile(
+    r"last amend(?:ed|ment)?(?:\s+(?:in|on))?\s+(?:\d{1,2}\s+)?([A-Za-z]+\s+\d{4}|\d{4})",
+    re.I,
+)
 
 
 def parse_law_number(text: str) -> str:

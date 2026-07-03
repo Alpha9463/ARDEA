@@ -33,6 +33,29 @@ for _code, _names in _ALIASES.items():
 
 SUPPORTED: tuple[str, ...] = tuple(_ALIASES)
 
+# Official UN member-state names — the official submission template requires the
+# Economy cell to carry these verbatim (not the ISO code, and not a title-cased
+# alias, which would mangle "Lao PDR" -> "Lao Pdr").
+_UN_NAMES: dict[str, str] = {
+    "SG": "Singapore",
+    "AU": "Australia",
+    "MY": "Malaysia",
+    "TH": "Thailand",
+    "CN": "China",
+    "IN": "India",
+    "ID": "Indonesia",
+    "RU": "Russian Federation",
+    "LA": "Lao People's Democratic Republic",
+    "MN": "Mongolia",
+    "TL": "Timor-Leste",
+}
+
+
+def official_name(code: str) -> str:
+    """Official UN economy name for the submission CSV's Economy cell
+    (e.g. 'LA' -> 'Lao People's Democratic Republic'). Falls back to the code."""
+    return _UN_NAMES.get(code.upper(), code.upper())
+
 
 class UnknownCountryError(ValueError):
     """Raised when an input cannot be resolved to a supported economy."""

@@ -361,9 +361,23 @@ class OutputRow(BaseModel):
     def as_official_row(self) -> list[str]:
         """Cell values in the EXACT official-template order (OFFICIAL_COLUMNS) —
         the policy-judge submission CSV. Extra ARDEA fields go to the extended CSV
-        + JSON, not here."""
+        + JSON, not here.
+
+        Template-fidelity rules the official cells must honour: the Economy cell
+        carries the official UN name (not the ISO code); the Source URL cell holds a
+        single direct URL (any additional instruments' URLs move into Notes so the
+        one-URL contract holds); the full multi-URL list stays in the extended CSV."""
+        from ardea.domain.countries import official_name
+
+        urls = self.all_urls()
+        primary_url = urls[0] if urls else ""
+        extra_urls = urls[1:]
+        notes = self.notes
+        if extra_urls:
+            addl = "additional sources: " + " ; ".join(extra_urls)
+            notes = f"{notes}; {addl}".strip("; ") if notes else addl
         return [
-            self.economy,
+            official_name(self.economy),
             " ; ".join(self.all_laws()),
             self.law_number,
             self.last_amended,
@@ -373,9 +387,9 @@ class OutputRow(BaseModel):
             self.location_reference,
             self.verbatim_snippet,
             self.mapping_rationale,
-            "\n".join(self.all_urls()),
+            primary_url,
             _fmt(self.confidence),
-            self.notes,
+            notes,
         ]
 
     def as_ordered(self) -> list[str]:
