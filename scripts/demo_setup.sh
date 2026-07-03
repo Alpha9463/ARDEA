@@ -28,6 +28,15 @@ warn() { echo "${YELLOW}!${RESET} $1"; SUMMARY+=("${YELLOW}!${RESET} $1"); }
 die()  { echo "${RED}✗${RESET} $1"; SUMMARY+=("${RED}✗${RESET} $1"); FAILED=1; }
 FAILED=0
 
+# Leaked ARDEA_* variables in the calling shell silently redirect every command
+# below (e.g. an exported ARDEA_LLM from an earlier experiment) — surface them.
+LEAKED=$(env | grep -E "^ARDEA_[A-Z_]*=" || true)
+if [ -n "$LEAKED" ]; then
+  warn "ARDEA_* variables are set in this shell and will steer every run:"
+  echo "$LEAKED" | sed 's/^/      /'
+  echo "      unset them for the stock demo: unset \$(env | grep -oE '^ARDEA_[A-Z_]*' | tr '\n' ' ')"
+fi
+
 # ---------- 1. Homebrew + base tools ----------
 if [[ "$(uname)" == "Darwin" ]] && ! command -v brew >/dev/null; then
   die "Homebrew missing — install from https://brew.sh then re-run"
@@ -129,10 +138,16 @@ else
 fi
 
 # ---------- 7. Engine smoke: the zero-key offline run must produce rows ----------
-if .venv/bin/python run.py --country SG --pillar 6 --out /tmp/ardea-demo-smoke 2>/dev/null | grep -q "rows="; then
+# Force the offline profile explicitly: an ARDEA_* variable exported in the
+# calling shell (a leftover from experimenting with the live commands) must not
+# redirect the smoke to a live backend — and if it fails anyway, SHOW the output.
+SMOKE_OUT=$(env ARDEA_LLM=stub ARDEA_CRAWLER=fixture ARDEA_SEARCH=seed ARDEA_LLM_FALLBACK= \
+  .venv/bin/python run.py --country SG --pillar 6 --out /tmp/ardea-demo-smoke 2>&1)
+if echo "$SMOKE_OUT" | grep -q "rows="; then
   ok "engine smoke: offline SG P6 produced rows (zero keys, deterministic)"
 else
-  die "engine smoke failed — run: .venv/bin/python run.py --country SG --pillar 6"
+  echo "$SMOKE_OUT" | tail -6
+  die "engine smoke failed — see the output above"
 fi
 
 # ---------- 8. Live-mapper key check (informational) ----------
