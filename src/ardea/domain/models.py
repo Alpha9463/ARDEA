@@ -418,6 +418,23 @@ class CostEstimate(BaseModel):
     seconds: float = 0.0
 
 
+class BaselineDiscrepancy(BaseModel):
+    """One error-checking finding against the organisers' Round-1 legal-inventory
+    baseline (the "error-checking" half of the 20-pt Malaysia task).
+
+    A discrepancy names a baseline citation that a reviewer should correct — e.g. an
+    anchor statute cited on a non-government mirror (a university copy, a law-firm
+    blog, an NGO archive) rather than the official gazette/portal."""
+
+    economy: str
+    law: str
+    issue: str  # "non_official_source" | "missing_source_url"
+    baseline_url: str = ""
+    baseline_host: str = ""
+    detail: str = ""
+    suggested_official_source: str = ""
+
+
 class PipelineResult(BaseModel):
     country: str
     pillar: Pillar
@@ -426,6 +443,7 @@ class PipelineResult(BaseModel):
     sources: list[DiscoveredSource] = Field(default_factory=list)
     verified: list[VerifiedMapping] = Field(default_factory=list)
     pillar_score: PillarScore | None = None  # optional Zone-3 weighted score
+    baseline_discrepancies: list[BaselineDiscrepancy] = Field(default_factory=list)
     cost: CostEstimate = Field(default_factory=CostEstimate)
     started_at: datetime = Field(default_factory=_utcnow)
     finished_at: datetime | None = None

@@ -6,12 +6,20 @@ import re
 import time
 from urllib.parse import urlparse
 
-from ardea.config import load_commitments, load_general_laws, load_known_provisions
+from ardea.config import (
+    load_authorities,
+    load_commitments,
+    load_general_laws,
+    load_known_provisions,
+    load_round1_inventory,
+)
 from ardea.container import Container
 from ardea.domain.absence import absence_row
 from ardea.domain.commitments import commitment_rows, no_commitment_row, score_commitments
 from ardea.domain.discovery import parse_law_number
+from ardea.domain.discrepancy import check_baseline_sources
 from ardea.domain.models import (
+    BaselineDiscrepancy,
     CostEstimate,
     Document,
     DocumentType,
@@ -350,6 +358,7 @@ def _map_and_assemble(
             _merge_sources(existing, row)
 
     _score_pillar(container, country, pillar, verified, result, include_third_party)
+    result.baseline_discrepancies = _baseline_discrepancies(container, country)
 
     elapsed = time.perf_counter() - started
     cpm = container.cost_per_mtok
@@ -367,3 +376,27 @@ def _map_and_assemble(
     )
     result.finished_at = result.started_at
     return result
+
+
+def _official_portal(country: str) -> str:
+    """The economy's official legislation portal (first binding legislation_portal
+    seed) — surfaced as the fix for a baseline citing a non-official mirror."""
+    entry = load_authorities().get("countries", {}).get(country.upper(), {})
+    for seed in entry.get("seeds", []):
+        if seed.get("kind") == "legislation_portal" and seed.get("binding"):
+            return str(seed.get("url", ""))
+    return ""
+
+
+def _baseline_discrepancies(container: Container, country: str) -> list[BaselineDiscrepancy]:
+    """Error-check the organisers' Round-1 legal-inventory baseline for this economy
+    (empty when the untracked Database/ inventory is absent, e.g. a bare clone)."""
+    inventory = load_round1_inventory(country)
+    if not inventory:
+        return []
+    return check_baseline_sources(
+        country,
+        inventory,
+        container.authority.judge,
+        suggested_official_source=_official_portal(country),
+    )

@@ -81,6 +81,11 @@ def run(
         f"sources={len(result.sources)}  cost=${result.cost.usd:.4f}  "
         f"({result.cost.seconds:.2f}s)"
     )
+    if result.baseline_discrepancies:
+        typer.echo(
+            f"  baseline error-check: {len(result.baseline_discrepancies)} discrepancy(ies) "
+            f"in the Round-1 inventory (see {code}_baseline_discrepancies.csv)"
+        )
     for name, path in paths.items():
         typer.echo(f"  {name:14s} -> {path}")
 

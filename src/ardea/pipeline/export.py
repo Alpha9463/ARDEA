@@ -57,6 +57,9 @@ def write_outputs(result: PipelineResult, out_dir: Path) -> dict[str, Path]:
                 "pillar_score": result.pillar_score.model_dump(mode="json")
                 if result.pillar_score
                 else None,
+                "baseline_discrepancies": [
+                    d.model_dump(mode="json") for d in result.baseline_discrepancies
+                ],
                 "provisions": [row.model_dump(mode="json") for row in result.rows],
             },
             indent=2,
@@ -74,6 +77,37 @@ def write_outputs(result: PipelineResult, out_dir: Path) -> dict[str, Path]:
         encoding="utf-8",
     )
     paths["discovery_log"] = discovery_path
+
+    # Baseline error-check artifact (the "error-checking" half of the Malaysia task):
+    # only written when the organiser inventory surfaced discrepancies, so a bare
+    # clone / clean baseline produces no empty file.
+    if result.baseline_discrepancies:
+        disc_cols = [
+            "Economy",
+            "Law",
+            "Issue",
+            "Baseline URL",
+            "Baseline Host",
+            "Detail",
+            "Suggested Official Source",
+        ]
+        disc_path = out_dir / f"{result.country}_baseline_discrepancies.csv"
+        with disc_path.open("w", newline="", encoding="utf-8-sig") as fh:
+            writer = csv.writer(fh)
+            writer.writerow(disc_cols)
+            for d in result.baseline_discrepancies:
+                writer.writerow(
+                    [
+                        d.economy,
+                        d.law,
+                        d.issue,
+                        d.baseline_url,
+                        d.baseline_host,
+                        d.detail,
+                        d.suggested_official_source,
+                    ]
+                )
+        paths["baseline_discrepancies"] = disc_path
 
     cost_path = out_dir / "cost_estimate.json"
     cost_path.write_text(result.cost.model_dump_json(indent=2), encoding="utf-8")
