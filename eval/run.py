@@ -4,19 +4,21 @@
     python -m eval.run --countries SG,AU,MY
 
 Reports per (country, pillar): indicator-coverage recall vs the ground-truth DB,
-provisions found, NEW-evidence count, and citation-fidelity rate (share of
-exported snippets that are verbatim-verifiable — an ARDEA invariant, reported so
-the number is visible). Writes ``eval/report.md`` + ``eval/report.json``.
+an alignment (precision) proxy, provisions found, NEW-evidence count, and the
+citation-fidelity rate (share of exported snippets that are verbatim-verifiable —
+an ARDEA invariant, reported so the number is visible). Writes ``eval/report.md`` +
+``eval/report.json``; a committed snapshot lives in ``docs/eval-results.md``.
 
-Offline (stub) profiles only have a Singapore fixture, so AU/MY appear with zero
-coverage until live adapters or more fixtures are added — the harness degrades
-gracefully rather than failing.
+All 10 economies (SG/AU/MY + the 7 Round-2 targets) run offline against the bundled
+fixture corpus. The organiser workbooks are untracked, so on a machine without them
+the harness degrades to an empty gold set rather than failing.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import re
 from dataclasses import asdict, dataclass
 
 from ardea.config import find_repo_root, get_settings
@@ -40,7 +42,71 @@ class CellResult:
     citation_fidelity: float
     covered_by_mining: int = 0
     covered_by_absence: int = 0
+    aligned: int = 0  # mined codes whose cited instrument matches the gold-expected law
+    alignable: int = 0  # mined codes for which gold names a specific law to match against
+    alignment: float = 0.0
     error: str = ""
+
+
+# Generic tokens that carry no instrument identity — a law-name match must not hinge
+# on them (every statute is an "act"/"law"/"regulation" of some year).
+_LAW_STOP = {
+    "act",
+    "law",
+    "the",
+    "of",
+    "on",
+    "and",
+    "for",
+    "no",
+    "regulation",
+    "regulations",
+    "rules",
+    "order",
+    "code",
+    "b",
+    "e",
+}
+_TOKEN_RE = re.compile(r"[a-z0-9]+")
+
+
+def _law_tokens(name: str) -> set[str]:
+    return {t for t in _TOKEN_RE.findall(name.lower()) if t not in _LAW_STOP and len(t) > 1}
+
+
+def _same_instrument(found: str, gold: str) -> bool:
+    """Two law names refer to the same instrument if their identifying tokens
+    substantially overlap — robust to 'Act 709'/'(Act 709)', punctuation, and the
+    official-vs-mirror wording differences that make URL-host matching unreliable."""
+    ft, gt = _law_tokens(found), _law_tokens(gold)
+    if not ft or not gt:
+        return False
+    overlap = len(ft & gt)
+    return overlap / min(len(ft), len(gt)) >= 0.5
+
+
+def _alignment(gold: GoldSet, rows: list, mined_codes: set[str], pillar: int) -> tuple[int, int]:
+    """Precision proxy: of the gold codes ARDEA covered *by mining*, how many cite an
+    instrument matching the gold-expected law? NEW evidence beyond gold is a FEATURE,
+    so a code is only 'alignable' when gold itself names a specific law for it, and a
+    mined row that matches ANY of that code's gold laws counts as aligned."""
+    gold_laws: dict[str, list[str]] = {}
+    for prov in gold.provisions:
+        if prov.indicator_code.startswith(f"P{pillar}-") and prov.law.strip():
+            gold_laws.setdefault(prov.indicator_code, []).append(prov.law)
+    rows_by_code: dict[str, list] = {}
+    for r in rows:
+        rows_by_code.setdefault(r.indicator_id, []).append(r)
+    aligned = alignable = 0
+    for code in mined_codes:
+        golds = gold_laws.get(code)
+        if not golds:
+            continue  # gold names no specific law here -> not alignable (don't penalise)
+        alignable += 1
+        found_names = [n for r in rows_by_code.get(code, []) for n in (r.law_names or [r.law_name])]
+        if any(_same_instrument(f, g) for f in found_names for g in golds):
+            aligned += 1
+    return aligned, alignable
 
 
 def _is_inverted(spec: IndicatorSpec) -> bool:
@@ -99,6 +165,9 @@ def _score_cell(country: str, pillar: int) -> CellResult:
     covered = covered_mining | covered_absence
     recall = (len(covered) / len(gold_codes)) if gold_codes else 0.0
 
+    aligned, alignable = _alignment(gold, real_rows, covered_mining, pillar)
+    alignment = (aligned / alignable) if alignable else 1.0
+
     exported = [vm for vm in result.verified if vm.status is not ReviewStatus.REJECTED]
     fidelity = (sum(1 for vm in exported if vm.verbatim_ok) / len(exported)) if exported else 1.0
 
@@ -113,6 +182,9 @@ def _score_cell(country: str, pillar: int) -> CellResult:
         citation_fidelity=round(fidelity, 3),
         covered_by_mining=len(covered_mining),
         covered_by_absence=len(covered_absence),
+        aligned=aligned,
+        alignable=alignable,
+        alignment=round(alignment, 3),
     )
 
 
@@ -121,15 +193,16 @@ def _render_markdown(results: list[CellResult]) -> str:
         "# ARDEA evaluation report",
         "",
         "| Economy | Pillar | Gold indicators | Covered | (mined / absence-matched) "
-        "| Recall | Provisions | NEW | Citation fidelity |",
-        "|---|---|---|---|---|---|---|---|---|",
+        "| Recall | Alignment | Provisions | NEW | Citation fidelity |",
+        "|---|---|---|---|---|---|---|---|---|---|",
     ]
     for r in results:
         note = f" ⚠️ {r.error.split(':')[0]}" if r.error else ""
+        align = f"{r.alignment:.0%} ({r.aligned}/{r.alignable})" if r.alignable else "—"
         lines.append(
             f"| {r.country} | P{r.pillar} | {r.gold_indicators} | {r.covered_indicators} "
             f"| {r.covered_by_mining} / {r.covered_by_absence} "
-            f"| {r.indicator_recall:.0%} | {r.provisions_found} | {r.new_evidence} "
+            f"| {r.indicator_recall:.0%} | {align} | {r.provisions_found} | {r.new_evidence} "
             f"| {r.citation_fidelity:.0%}{note} |"
         )
     lines += [
@@ -139,6 +212,11 @@ def _render_markdown(results: list[CellResult]) -> str:
         "measure and ARDEA emitted a cited absence row instead of a wrong provision; "
         "polarity-aware, so an inverted indicator's score-0 'framework exists' is never "
         "mistaken for an absence)._",
+        "",
+        "_Alignment (precision proxy) = of the gold indicators covered **by mining**, "
+        "the share whose cited instrument matches the gold-expected law. NEW evidence "
+        "beyond gold is excluded from the denominator (finding a valid law gold didn't "
+        "list is a feature, not a precision miss)._",
         "",
         "_Citation fidelity = share of exported snippets that string-match their source "
         "(an ARDEA invariant — every exported row is verbatim-verified)._",
