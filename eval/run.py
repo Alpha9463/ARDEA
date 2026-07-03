@@ -20,6 +20,7 @@ import argparse
 import json
 import re
 from dataclasses import asdict, dataclass
+from typing import Any
 
 from ardea.config import find_repo_root, get_settings
 from ardea.container import build_container
@@ -85,7 +86,9 @@ def _same_instrument(found: str, gold: str) -> bool:
     return overlap / min(len(ft), len(gt)) >= 0.5
 
 
-def _alignment(gold: GoldSet, rows: list, mined_codes: set[str], pillar: int) -> tuple[int, int]:
+def _alignment(
+    gold: GoldSet, rows: list[Any], mined_codes: set[str], pillar: int
+) -> tuple[int, int]:
     """Precision proxy: of the gold codes ARDEA covered *by mining*, how many cite an
     instrument matching the gold-expected law? NEW evidence beyond gold is a FEATURE,
     so a code is only 'alignable' when gold itself names a specific law for it, and a
@@ -94,7 +97,7 @@ def _alignment(gold: GoldSet, rows: list, mined_codes: set[str], pillar: int) ->
     for prov in gold.provisions:
         if prov.indicator_code.startswith(f"P{pillar}-") and prov.law.strip():
             gold_laws.setdefault(prov.indicator_code, []).append(prov.law)
-    rows_by_code: dict[str, list] = {}
+    rows_by_code: dict[str, list[Any]] = {}
     for r in rows:
         rows_by_code.setdefault(r.indicator_id, []).append(r)
     aligned = alignable = 0
