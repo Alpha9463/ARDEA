@@ -82,7 +82,8 @@ def test_extended_csv_written(tmp_path: Path) -> None:
 
     result = run_pipeline(build_container(get_settings()), "SG", Pillar.CROSS_BORDER)
     paths = write_outputs(result, tmp_path)
-    with paths["csv"].open(encoding="utf-8") as fh:
+    # utf-8-sig: the writer emits an Excel BOM (so non-Latin snippets don't mojibake).
+    with paths["csv"].open(encoding="utf-8-sig") as fh:
         assert tuple(next(csv.reader(fh))) == OFFICIAL_COLUMNS
-    with paths["csv_extended"].open(encoding="utf-8") as fh:
+    with paths["csv_extended"].open(encoding="utf-8-sig") as fh:
         assert tuple(next(csv.reader(fh))) == OUTPUT_COLUMNS

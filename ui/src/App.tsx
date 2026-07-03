@@ -288,24 +288,51 @@ const EXTENDED_COLS = [
 
 const num2 = (v: number | null) => (v == null ? "" : v.toFixed(2));
 const laws = (o: OutputRow) => (o.law_names?.length ? o.law_names : [o.law_name]).join(" ; ");
-const urls = (o: OutputRow) => (o.source_urls?.length ? o.source_urls : [o.source_url]).join("\n");
+const urlList = (o: OutputRow) => (o.source_urls?.length ? o.source_urls : [o.source_url]).filter(Boolean);
+const urls = (o: OutputRow) => urlList(o).join("\n");
+
+// Official UN economy names — the official submission cell must carry these (not the
+// ISO code); mirrors ardea.domain.countries.official_name.
+const UN_NAMES: Record<string, string> = {
+  SG: "Singapore", AU: "Australia", MY: "Malaysia", TH: "Thailand", CN: "China",
+  IN: "India", ID: "Indonesia", RU: "Russian Federation",
+  LA: "Lao People's Democratic Republic", MN: "Mongolia", TL: "Timor-Leste",
+};
+const officialName = (code: string) => UN_NAMES[(code || "").toUpperCase()] ?? code;
+
+// Synthesized absence / no-commitment rows carry this marker (ardea.domain.absence
+// .ABSENCE_SERVED_BY); they have no provision to quote, so they stay OUT of the
+// official "one row per provision" CSV (kept in the extended view + JSON).
+const ABSENCE_SERVED_BY = "absence-synthesis";
 
 function serialiseCsv(header: string[], rows: string[][]): string {
   const esc = (v: string) => `"${String(v).replace(/"/g, '""')}"`;
-  return [header, ...rows].map((row) => row.map(esc).join(",")).join("\n");
+  // Prepend a UTF-8 BOM so Excel-on-Windows decodes non-Latin verbatim snippets
+  // (Thai/Chinese/Russian) correctly instead of showing mojibake on double-click.
+  return "﻿" + [header, ...rows].map((row) => row.map(esc).join(",")).join("\n");
 }
 
-// 13-col official submission (matches OutputRow.as_official_row exactly).
+// 13-col official submission (matches OutputRow.as_official_row exactly): UN-name
+// Economy, single Source URL (extras -> Notes), absence rows filtered out.
 function toOfficialCsv(r: PipelineResult): string {
-  const rows = r.rows.map((o) => [
-    o.economy, laws(o), o.law_number, o.last_amended, o.indicator_id, o.article_section,
-    o.discovery_tag, o.location_reference, o.verbatim_snippet, o.mapping_rationale,
-    urls(o), num2(o.confidence), o.notes,
-  ]);
+  const rows = r.rows
+    .filter((o) => o.served_by !== ABSENCE_SERVED_BY)
+    .map((o) => {
+      const us = urlList(o);
+      const extra = us.slice(1);
+      const notes = extra.length
+        ? [o.notes, "additional sources: " + extra.join(" ; ")].filter(Boolean).join("; ")
+        : o.notes;
+      return [
+        officialName(o.economy), laws(o), o.law_number, o.last_amended, o.indicator_id,
+        o.article_section, o.discovery_tag, o.location_reference, o.verbatim_snippet,
+        o.mapping_rationale, us[0] ?? "", num2(o.confidence), notes,
+      ];
+    });
   return serialiseCsv(OFFICIAL_COLS, rows);
 }
 
-// 20-col extended view (matches OutputRow.as_ordered exactly).
+// 20-col extended view (matches OutputRow.as_ordered exactly) — keeps ALL rows.
 function toExtendedCsv(r: PipelineResult): string {
   const rows = r.rows.map((o) => [
     o.economy, laws(o), o.law_number, o.last_amended, o.pillar ? String(o.pillar) : "",

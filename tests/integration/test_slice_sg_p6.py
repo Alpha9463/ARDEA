@@ -43,7 +43,8 @@ def test_sg_pillar6_end_to_end(tmp_path: Path) -> None:
 
     # Export writes the official CSV schema exactly + the JSON/cost artifacts.
     paths = write_outputs(result, tmp_path)
-    with paths["csv"].open(encoding="utf-8") as fh:
+    # utf-8-sig: the writer emits an Excel BOM (so non-Latin snippets don't mojibake).
+    with paths["csv"].open(encoding="utf-8-sig") as fh:
         header = next(csv.reader(fh))
     assert tuple(header) == OFFICIAL_COLUMNS
     assert paths["json"].exists()

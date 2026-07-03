@@ -16,7 +16,14 @@ import csv
 import json
 from pathlib import Path
 
+from ardea.domain.absence import ABSENCE_SERVED_BY
 from ardea.domain.models import OFFICIAL_COLUMNS, OUTPUT_COLUMNS, PipelineResult
+
+# utf-8-**sig**: the official CSV is opened in Excel by non-technical policy judges.
+# Without the BOM, Excel-on-Windows mis-decodes BOM-less UTF-8, so the Thai/Chinese/
+# Russian verbatim snippets (the final-round differentiator) render as mojibake on
+# double-click. The BOM makes every economy's text open correctly.
+_EXCEL_ENCODING = "utf-8-sig"
 
 
 def write_outputs(result: PipelineResult, out_dir: Path) -> dict[str, Path]:
@@ -24,19 +31,25 @@ def write_outputs(result: PipelineResult, out_dir: Path) -> dict[str, Path]:
     stem = f"{result.country}_P{int(result.pillar)}"
     paths: dict[str, Path] = {}
 
-    # Policy-judge submission CSV — EXACT official template columns/order.
+    # Policy-judge submission CSV — EXACT official template columns/order. The
+    # template is "one row per provision" with Verbatim + Article REQUIRED, so
+    # synthesized absence rows and P6-I5 no-commitment rows (which have no provision
+    # to quote) are routed to the extended CSV + JSON instead of shipping empty
+    # REQUIRED cells here. Both carry the ABSENCE_SERVED_BY marker.
+    official_rows = [r for r in result.rows if r.served_by != ABSENCE_SERVED_BY]
     csv_path = out_dir / f"{stem}.csv"
-    with csv_path.open("w", newline="", encoding="utf-8") as fh:
+    with csv_path.open("w", newline="", encoding=_EXCEL_ENCODING) as fh:
         writer = csv.writer(fh)
         writer.writerow(OFFICIAL_COLUMNS)
-        for row in result.rows:
+        for row in official_rows:
             writer.writerow(row.as_official_row())
     paths["csv"] = csv_path
 
     # Extended CSV — ARDEA's richer columns (Pillar/Coverage/Sector/Relevance/
     # RDTII Score/Flag) for the technical judge; not the official submission file.
+    # Keeps ALL rows, including the cited absence / no-commitment rows (#49).
     ext_path = out_dir / f"{stem}_extended.csv"
-    with ext_path.open("w", newline="", encoding="utf-8") as fh:
+    with ext_path.open("w", newline="", encoding=_EXCEL_ENCODING) as fh:
         writer = csv.writer(fh)
         writer.writerow(OUTPUT_COLUMNS)
         for row in result.rows:
