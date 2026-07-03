@@ -37,6 +37,15 @@ For a **live** run, set the profiles in `.env` (DeepSeek is the cheap default; C
 ARDEA_LLM=deepseek ARDEA_SEARCH=searxng ARDEA_CRAWLER=playwright python run.py --country SG --pillar 6
 ```
 
+### Demo-day bootstrap (one command)
+
+```bash
+bash scripts/demo_setup.sh          # install + verify EVERYTHING (idempotent — doubles as a pre-flight check)
+bash scripts/demo_setup.sh --serve  # ...then launch the website (API :8000 + UI :5173)
+```
+
+Installs/verifies: uv · tesseract · node · **Ollama + qwen2.5:7b-instruct** · **Docker + SearXNG** · **Playwright Chromium** · the venv · a zero-key engine smoke run — and prints the exact commands for the offline demo, the OSS swap, the live crawl, and the website.
+
 ### Live multilingual proof (committed)
 
 Real `gemini-2.5-flash` runs over the ORIGINAL Chinese / Russian / Thai statutes are
