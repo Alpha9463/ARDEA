@@ -1,0 +1,68 @@
+[
+  {
+    "url": "http://pravo.gov.ru/",
+    "domain": "pravo.gov.ru",
+    "country": "RU",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation_portal",
+    "discovered_via": "seed",
+    "quarantine_reason": "fetch_failed:FileNotFoundError",
+    "found_at": "2026-07-03T01:54:38.492291Z"
+  },
+  {
+    "url": "https://base.garant.ru/12148567/en",
+    "domain": "base.garant.ru",
+    "country": "RU",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation",
+    "discovered_via": "fixture_en",
+    "quarantine_reason": null,
+    "found_at": "2026-07-03T01:54:38.492358Z"
+  },
+  {
+    "url": "https://base.garant.ru/12148567/ru",
+    "domain": "base.garant.ru",
+    "country": "RU",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation",
+    "discovered_via": "fixture_ru",
+    "quarantine_reason": null,
+    "found_at": "2026-07-03T01:54:38.711235Z"
+  },
+  {
+    "url": "https://rkn.gov.ru/",
+    "domain": "rkn.gov.ru",
+    "country": "RU",
+    "authority_status": "authoritative",
+    "binding": "guidance",
+    "kind": "data_protection_authority",
+    "discovered_via": "seed",
+    "quarantine_reason": "fetch_failed:FileNotFoundError",
+    "found_at": "2026-07-03T01:54:38.713048Z"
+  },
+  {
+    "url": "https://base.garant.ru/12148555/",
+    "domain": "base.garant.ru",
+    "country": "RU",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation",
+    "discovered_via": "fixture_en",
+    "quarantine_reason": null,
+    "found_at": "2026-07-03T01:54:38.713083Z"
+  },
+  {
+    "url": "https://base.garant.ru/186117/",
+    "domain": "base.garant.ru",
+    "country": "RU",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation",
+    "discovered_via": "fixture_en",
+    "quarantine_reason": null,
+    "found_at": "2026-07-03T01:54:38.714150Z"
+  }
+]
