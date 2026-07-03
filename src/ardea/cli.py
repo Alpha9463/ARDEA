@@ -12,8 +12,9 @@ from pathlib import Path
 
 import typer
 
+from ardea.adapters.llm import LlmUnreachableError
 from ardea.config import get_settings
-from ardea.container import build_container
+from ardea.container import UnknownLlmProfileError, build_container
 from ardea.domain.countries import UnknownCountryError, normalize_country
 from ardea.domain.models import Pillar
 from ardea.pipeline import MAX_PROVISION_CHARS, run_pipeline, run_pipeline_text, write_outputs
@@ -63,12 +64,23 @@ def run(
     if overrides:
         settings = settings.model_copy(update=overrides)
 
-    container = build_container(settings, taxonomy=taxonomy or settings.taxonomy)
-    result = (
-        run_pipeline_text(container, code, Pillar(pillar), text)
-        if text is not None
-        else run_pipeline(container, code, Pillar(pillar))
-    )
+    try:
+        container = build_container(settings, taxonomy=taxonomy or settings.taxonomy)
+    except UnknownLlmProfileError as exc:
+        typer.secho(str(exc), fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=2) from exc
+
+    try:
+        result = (
+            run_pipeline_text(container, code, Pillar(pillar), text)
+            if text is not None
+            else run_pipeline(container, code, Pillar(pillar))
+        )
+    except LlmUnreachableError as exc:
+        # A self-hosted endpoint (ARDEA_LLM=ollama/vllm) with nothing listening —
+        # one actionable line, not a transport traceback.
+        typer.secho(str(exc), fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
     paths = write_outputs(result, out / f"{code}_P{pillar}")
 
     typer.secho(

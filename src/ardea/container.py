@@ -84,10 +84,28 @@ def _build_embedder(settings: Settings, models_cfg: dict[str, Any]) -> Embedding
     return HashEmbedding(dim=int(profile.get("dim", 256)))
 
 
+class UnknownLlmProfileError(ValueError):
+    """``ARDEA_LLM`` names a profile that does not exist in ``models.yaml``.
+
+    Without this guard an unknown value (a typo like ``olama``, or an ADAPTER name
+    like ``openai_compatible`` used where a PROFILE name is expected) silently falls
+    through to the stub and exits 0 — a swap a judge THINKS worked but didn't."""
+
+    def __init__(self, name: str, valid: list[str]):
+        self.name = name
+        self.valid = valid
+        super().__init__(
+            f"Unknown ARDEA_LLM profile {name!r}. Valid profiles: "
+            f"{', '.join(valid)} (or 'stub' for the offline default)."
+        )
+
+
 def _llm_from_profile(
     name: str, profiles: dict[str, Any], settings: Settings, *, model_override: str | None
 ) -> LlmPort:
     """Build a single LLM adapter from one profile (no fallback wrapping)."""
+    if name != "stub" and name not in profiles:
+        raise UnknownLlmProfileError(name, sorted(profiles))
     profile = profiles.get(name, {})
     adapter = profile.get("adapter", "stub")
 
