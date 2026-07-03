@@ -226,6 +226,11 @@ countries:
         kind: financial_authority
         binding: false
         note: "Financial Services Authority (OJK) — sectoral data + electronic-system regulations."
+      - url: "https://ojk.go.id/en/pojk-11-2022-it-banks"
+        kind: legislation
+        binding: true
+        via: fixture_en
+        note: "OJK Regulation No. 11/POJK.03/2022 (IT by Commercial Banks) — sectoral data-centre localisation (P6-I3). English working translation (offline mining mirror)."
     domains: [peraturan.bpk.go.id, bpk.go.id, ojk.go.id, komdigi.go.id, kominfo.go.id, jdih.komdigi.go.id]
 
   CN:
@@ -255,6 +260,11 @@ countries:
         kind: data_protection_authority
         binding: false
         note: "Cyberspace Administration of China — data + cross-border transfer rules."
+      - url: "https://www.gov.cn/en/map-management-regulations"
+        kind: legislation
+        binding: true
+        via: fixture_en
+        note: "Map Management Regulations 2016, Art 34 — sectoral server-location mandate (P6-I3). English working translation (offline mining mirror)."
     domains: [gov.cn, cac.gov.cn, npc.gov.cn, pbc.gov.cn, samr.gov.cn]
 
   LA:
@@ -298,6 +308,11 @@ countries:
         binding: true
         via: fixture_en
         note: "Law on Personal Data Protection (2021) — English working translation (offline mining mirror; the Mongolian legalinfo.mn text above is the live source)."
+      - url: "https://legalinfo.mn/en/sensitive-data-technical-reg"
+        kind: legislation
+        binding: true
+        via: fixture_en
+        note: "Regulation on Technical Requirements for Processing Sensitive/Biometric/Genetic Data (Order No. A/90, 2023), Art 3 — server-location infrastructure mandate (P6-I3). English working translation (offline mining mirror)."
     domains: [legalinfo.mn]
 
   RU:

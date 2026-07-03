@@ -54,6 +54,12 @@ from ardea.pipeline import run_pipeline
             "P7-I5",
             "it-act-2000",
         ),  # IT Act s69 — access without a court order
+        # P6-I3 (infrastructure requirement) — mirror the Round-2 gold's score-1
+        # sectoral instruments. SG/AU/MY/TH/IN/LA gold P6-I3 is a genuine absence
+        # (score 0), so only the four economies below have a real provision to mine.
+        ("CN", Pillar.CROSS_BORDER, "P6-I3", "map-management"),  # Map Regs Art 34 — servers in CN
+        ("ID", Pillar.CROSS_BORDER, "P6-I3", "pojk-11-2022"),  # OJK Reg — data centres in ID
+        ("MN", Pillar.CROSS_BORDER, "P6-I3", "sensitive-data-technical-reg"),  # Order A/90 Art 3
     ],
 )
 def test_enriched_gold_provision_is_covered(

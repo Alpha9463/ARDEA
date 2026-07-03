@@ -22,6 +22,8 @@ known_laws:
     url: "https://peraturan.bpk.go.id/Details/45929"
   - law: "Law No. 17 on State Intelligence 2011"           # UU 17/2011
     url: "https://peraturan.bpk.go.id/Details/39236"
+  - law: "OJK Regulation No. 11/POJK.03/2022 on IT by Commercial Banks"  # sectoral 6.3 infra mandate
+    url: "https://ojk.go.id/en/pojk-11-2022-it-banks"
 
 # The GENERAL LAW an absence row cites (#49). Indonesia's horizontal data-protection
 # framework is Law No. 27 of 2022 (PDP) for both pillars.
