@@ -751,6 +751,18 @@ export function App() {
   const started = running || Boolean(result);
   const paste = inputMode === "paste";
 
+  // Escape closes the topmost drawer (audit / OCR) — judges reach for it instinctively.
+  useEffect(() => {
+    if (!audit && !ocrDoc) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setAudit((a) => (a ? null : a));
+      if (!audit) setOcrDoc(null); // audit sits above the OCR drawer; close one per press
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [audit, ocrDoc]);
+
   // Follow the run on the Pipeline tab: keep the newest revealed step in view.
   useEffect(() => {
     if (tab === "pipeline" && (stage >= 0 || thinking))
@@ -959,20 +971,24 @@ export function App() {
   const reviewN = result?.verified.filter((v) => v.status === "review").length ?? 0;
   const rejectedN = result?.verified.filter((v) => v.status === "rejected").length ?? 0;
 
-  // Recall: gold indicators (Round 1 DB) covered by the run's DISCOVERED rows.
-  // Synthesized absence rows (#49, served_by="absence-synthesis") are a submission
-  // artifact for no-evidence indicators, NOT discovered evidence — counting them
-  // would pin recall at 100% and hide the real gap. Match eval/run.py exactly.
+  // Recall: gold indicators (Round 1 DB) covered by the run — matching eval/run.py
+  // EXACTLY: a code is covered by a MINED row, or by a synthesized absence row
+  // (#49) when gold itself scores that code as a genuine absence (polarity-aware,
+  // served via gold.absence_codes). An absence row for a gold-PRESENT indicator
+  // still counts as a miss — absence rows never inflate recall.
   const goldCodes = gold?.available ? gold.codes : [];
+  const goldAbsence = new Set(gold?.absence_codes ?? []);
   const evidencedRows = result
     ? result.rows.filter((r) => r.served_by !== "absence-synthesis")
     : [];
-  const coveredCodes = result
-    ? goldCodes.filter((c) => evidencedRows.some((r) => r.indicator_id === c))
-    : [];
-  const missingCodes = result
-    ? goldCodes.filter((c) => !evidencedRows.some((r) => r.indicator_id === c))
-    : [];
+  const absenceRowCodes = new Set(
+    (result?.rows ?? []).filter((r) => r.served_by === "absence-synthesis").map((r) => r.indicator_id),
+  );
+  const covers = (c: string) =>
+    evidencedRows.some((r) => r.indicator_id === c) ||
+    (goldAbsence.has(c) && absenceRowCodes.has(c));
+  const coveredCodes = result ? goldCodes.filter(covers) : [];
+  const missingCodes = result ? goldCodes.filter((c) => !covers(c)) : [];
   const recallPct = goldCodes.length
     ? Math.round((coveredCodes.length / goldCodes.length) * 100)
     : null;
@@ -999,6 +1015,11 @@ export function App() {
         const parsed = JSON.parse(txt) as PipelineResult;
         if (!parsed || !Array.isArray(parsed.rows) || !parsed.country || !parsed.pillar)
           throw new Error("not an ARDEA run export");
+        // Tolerate partial/older exports: default the collections the UI dereferences,
+        // so a hand-trimmed JSON degrades gracefully instead of crashing the KPIs.
+        parsed.verified ??= [];
+        parsed.sources ??= [];
+        parsed.cost ??= { model_version: "unknown (imported run)", usd: 0, seconds: 0, documents: 0 };
         if (gen !== runGenRef.current) return;
         setError(null);
         setBusy(false);
@@ -1518,8 +1539,8 @@ export function App() {
                         <div className="empty-note">
                           No mappable provisions were found for <b>{result.country}</b> · Pillar {result.pillar}{" "}
                           in the bundled offline corpus. The offline demo ships authoritative-source fixtures
-                          for <b>SG, AU and MY</b>; other economies run in live mode (SearXNG + Playwright + an
-                          LLM key).
+                          for <b>all 11 target economies</b> (SG, AU, MY, TH, CN, IN, ID, RU, LA, MN, TL);
+                          check the economy spelling, or switch <b>Source → Live</b> to crawl beyond the corpus.
                         </div>
                       ) : (
                         <div className="table-wrap">

@@ -66,9 +66,13 @@ export interface RunConfig {
 }
 
 // Round 1 gold indicator codes (GET /api/gold) for the recall readout.
+// `absence_codes`: gold codes whose substantive finding is a genuine absence
+// (polarity-aware, mirrors eval/run.py) — a synthesized absence row covering
+// one of these counts as coverage, exactly as `make eval` scores it.
 export interface GoldResult {
   available: boolean;
   codes: string[];
+  absence_codes?: string[];
 }
 
 // Live run events streamed by GET /api/run/stream (Server-Sent Events). `type`

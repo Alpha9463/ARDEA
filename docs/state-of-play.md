@@ -2,7 +2,9 @@
 
 > **Canonical baseline. Read this first.** Any agent session — even with zero memory —
 > should read this file and immediately know what is *shipped and verified* vs *left*.
-> _Last verified: 2026-07-03 against `main` @ `1d6d5a4` (PRs #99–#115 merged that day)._
+> _Last verified: 2026-07-03 (PM) against `main` @ `1eeb98b` (PRs #99–#119). Verified via
+> CI run #212 + Docker #111 (both green at HEAD) and file-level audit; organiser Drive
+> folder re-checked the same day — no materials newer than the local untracked copies._
 
 ## Orientation
 
@@ -17,8 +19,11 @@ Demo bootstrap/pre-flight: `bash scripts/demo_setup.sh` (13 idempotent checks).
 
 ## Shipped and verified (do NOT rebuild)
 
-- **476 tests green · ruff clean · mypy clean in every env.** Full gate:
+- **Tests green · ruff clean · mypy clean in every env.** Full gate:
   `ruff check src tests eval && mypy src && pytest -m "not live" -q` (venv python).
+  CI at HEAD (`1eeb98b`, run #212): 450 passed / 22 env-skips on the bare clone
+  (skips = optional extras + untracked organiser files), green on py3.11 AND py3.12;
+  ~476 locally with all extras installed.
 - **Coverage**: all 11 economies × both pillars offline — SG/AU/MY + TH/CN/IN/ID/RU/LA/MN
   + **Timor-Leste** (the 20-pt bonus: Constitution s38 mines 7.1 = 0.5 partial;
   everything else cited absence rows; nothing fabricated).
@@ -44,6 +49,12 @@ Demo bootstrap/pre-flight: `bash scripts/demo_setup.sh` (13 idempotent checks).
   replay, OCR multi-page nav, click-to-source audit.
 - **Cold-clone judge path verified**: fresh clone → `make setup` → run = ~1 min,
   7 rows (the 2 OCR rows need the optional `ocr` extra — graceful degradation).
+- **Post-#115 fixes (PRs #117–#119)**: demo-script numbers refreshed against a live
+  run (recording-ready — the old drift item is CLOSED); `demo_setup.sh` immune to
+  leaked `ARDEA_*` shell vars + failures show output; Law Number backfill unblocked;
+  multi-page scanned OCR emits real page locators; UI clarity pass.
+- **arm64 image spot-check PASSED**: Docker run #109 (workflow_dispatch, 3 Jul,
+  12m22s, `linux/amd64,linux/arm64`) — api + ui images built, compose validated.
 
 ## Landmines (unchanged)
 
@@ -68,8 +79,8 @@ Demo bootstrap/pre-flight: `bash scripts/demo_setup.sh` (13 idempotent checks).
 | **User** | #42 screen recording (≤10 min, scanned-PDF → citation) + pitch deck (12-section organiser template; ammunition: 18/20 @100%, Qwen swap on tape, multilingual live proof, TL bonus, MY error-checking) |
 | **User** | Submission mechanics (private repo vs archive upload) + organiser Q&A: which taxonomy profile grades Round 1 (`guide` default vs `template`) |
 | Operational | Run `infra/oci/watch.sh` in the days before 3 Aug (A1 capacity still "out of host capacity" as of 3 Jul); plan-B = local stack + cloudflared tunnel |
-| Small docs | `docs/demo-script.md` numbers have drifted (says 4 files/rows=5; reality 6 files/rows≈9 incl. baseline-discrepancies CSV) — refresh before recording |
-| Optional | arm64 image spot-check (workflow_dispatch fired 3 Jul — check the run's outcome); pitch.md refresh mirrors the deck |
+| Optional | `docs/pitch.md` refresh to mirror the deck (last touched at #77 — pre-dates eval results, live proofs, TL bonus) |
+| Hygiene | Untracked `docs/rdtii-gap-recheck.md` is STALE where it conflicts with current code (ollama IS wired, known_provisions URLs ARE populated, real ground-truth CER exists, page locators landed in #119) — treat the tables above as truth; delete or regenerate it |
 
 ## Environment state on the dev/demo Mac (3 Jul)
 

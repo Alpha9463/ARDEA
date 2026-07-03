@@ -2,7 +2,7 @@
 
 > Give it a country, get back **article-level, citation-verified RDTII Pillar 6 & 7 mappings** — discovered autonomously, every claim traceable to verbatim source text.
 
-ARDEA is a self-hostable AI pipeline for the UN/ESCAP × KMITL **Global Hackathon on Using AI for Digital Trade Regulatory Analysis**. It automates **Zone 1 (discover → retrieve)** and **Zone 2 (extract → map → cite)** of the RDTII data-collection workflow ([`README.md:5`](../README.md)). This document is the judging narrative; the [`architecture`](architecture.md) is the map and the [ADRs](adr/) hold the *why*.
+ARDEA is a self-hostable AI pipeline for the UN/ESCAP × KMITL **Global Hackathon on Using AI for Digital Trade Regulatory Analysis**. It automates **Zone 1 (discover → retrieve)** and **Zone 2 (extract → map → cite)** of the RDTII data-collection workflow ([`README.md:5`](../README.md)). This document is the judging narrative; the [`architecture`](architecture.md) is the map, the [ADRs](adr/) hold the *why*, and the **measured numbers** live in [`docs/eval-results.md`](eval-results.md) (reproduce with `make eval-all`).
 
 ---
 
@@ -36,18 +36,19 @@ This works out of the box because the defaults are offline-safe — stub LLM, ha
 
 ```
 ✓ SG · Pillar 6 · taxonomy=guide · model=stub-deterministic-v1+ocr:tesseract+tax:guide
-  rows=6  new_evidence=3  sources=13  cost=$0.0000
+  rows=9  new_evidence=5  sources=15  cost=$0.0000  (4.33s)
 ```
 
-— a deterministic stub model id and `cost=$0.0000`, writing five artifacts to `data/outputs/SG_P6/` ([`src/ardea/cli.py:57-66`](../src/ardea/cli.py); [`src/ardea/container.py:144`](../src/ardea/container.py)).
+— a deterministic stub model id and `cost=$0.0000`, writing six artifacts to `data/outputs/SG_P6/` (numbers verified against a live run in [`docs/demo-script.md`](demo-script.md)).
 
-It produces **five files, each aimed at a specific reader** ([`README.md:39-45`](../README.md); [`src/ardea/pipeline/export.py:4-7`](../src/ardea/pipeline/export.py)):
+It produces **six files, each aimed at a specific reader** ([`docs/demo-script.md`](demo-script.md); [`src/ardea/pipeline/export.py`](../src/ardea/pipeline/export.py)):
 
 | File | For |
 |---|---|
-| `SG_P6.csv` | **Policy judge** — the 13-column official submission template, reviewable row-by-row in Excel |
-| `SG_P6_extended.csv` | **Technical judge** — 20-column extended CSV: the official columns plus calibrated confidence, relevance, per-row score, the legal-ambiguity review flag, and a separate below-auto-accept needs-verification signal |
-| `SG_P6.json` | **Technical judge** — provisions + the Zone-3 `pillar_score` + run metadata |
+| `SG_P6.csv` | **Policy judge** — the 13-column official submission template (UN economy names, utf-8-sig BOM, single Source URL, schema-checked), reviewable row-by-row in Excel |
+| `SG_P6_extended.csv` | **Technical judge** — 20-column extended CSV: the official columns plus Pillar / Coverage / Sector, calibrated confidence, relevance, per-row score, the legal-ambiguity review flag, and a separate below-auto-accept needs-verification signal |
+| `SG_P6.json` | **Technical judge** — provisions + the Zone-3 `pillar_score` + run metadata (model I/O, reasoning traces, OCR CER) |
+| `SG_baseline_discrepancies.csv` | **Error-checking deliverable** — citation-quality issues found in the organisers' own Round-1 legal inventory (34 findings for MY) |
 | `discovery_log.json` | Every source seen and how the authority gate judged it |
 | `cost_estimate.json` | Token + USD accounting for the run |
 
@@ -75,7 +76,7 @@ The provided materials *conflict* on what Pillar 6/7 indicators mean — the RDT
 
 Discovery is not a fixed list of URLs. A bounded **frontier crawler** ([`pipeline/discovery.py`](../src/ardea/pipeline/discovery.py)) seeds from an **authority gate** ([`adapters/authority.py`](../src/ardea/adapters/authority.py)) that whitelists government domains in three tiers (per-country seeds → known per-country domains → generic gov-TLD suffixes) and quarantines everything else **before fetch** ([`src/ardea/adapters/authority.py:39-67`](../src/ardea/adapters/authority.py)), then **chases in-text legal cross-references** to subsidiary/amending law via a pure extractor ([`src/ardea/domain/references.py`](../src/ardea/domain/references.py)). In the offline SG run this surfaces the **PDPA Transfer Regulations** (`Section 9 / 10`) by following a citation out of the Act — provisions no seed pointed at. Every find is then tagged **NEW** or **KNOWN**: KNOWN only if `(country, normalized law, normalized article ref)` matches the sample-kit registry; anything ARDEA surfaces independently is **NEW** ([`src/ardea/domain/discovery.py:1-11,47-50`](../src/ardea/domain/discovery.py)).
 
-> **Status:** all three "known" registries are **populated from the Round 1 Database** ([`data/known_provisions/{SG,AU,MY}.yaml`](../data/known_provisions/)), so the split is real across every economy: in the offline SG run PDPA Section 26 tags **KNOWN** (it's in the database) while the reference-chased Transfer Regs and the other PDPA sections tag **NEW** — `new_evidence=3` of `rows=6`. "NEW" therefore means *beyond the official database*, not beyond an empty list. Each registry also carries a law-level `known_laws:` block of **official source URLs**, so a rediscovered surveyed law **reuses its canonical government URL** (Singapore Statutes Online / Federal Register of Legislation / Laws of Malaysia) instead of leaving Source URL blank ([`src/ardea/config/loaders.py`](../src/ardea/config/loaders.py); [`src/ardea/domain/discovery.py`](../src/ardea/domain/discovery.py) `urls_for`).
+> **Status:** the "known" registries are **populated from the organiser databases for all 11 target economies** ([`data/known_provisions/`](../data/known_provisions/) — SG, AU, MY, TH, CN, IN, ID, RU, LA, MN, TL), so the split is real everywhere: in the offline SG run PDPA Section 26 tags **KNOWN** (it's in the database) while the reference-chased Transfer Regs and the other PDPA sections tag **NEW** — `new_evidence=5` of `rows=9`. "NEW" therefore means *beyond the official database*, not beyond an empty list. Each registry also carries **official source URLs**, so a rediscovered surveyed law **reuses its canonical government URL** (Singapore Statutes Online / Federal Register of Legislation / Laws of Malaysia) instead of leaving Source URL blank ([`src/ardea/config/loaders.py`](../src/ardea/config/loaders.py); [`src/ardea/domain/discovery.py`](../src/ardea/domain/discovery.py) `urls_for`).
 
 ### 4. Hexagonal, modular backend
 
@@ -89,7 +90,7 @@ The LLM layer is **one Anthropic-SDK adapter** parameterised by `base_url` + `mo
 ARDEA_LLM=ollama python run.py --country SG --pillar 6   # Qwen2.5-7B, fully self-hosted
 ```
 
-ARDEA prefers Qwen2.5 (Apache-2.0) over Llama-licensed weights for clean licensing ([ADR-0005](adr/0005-llm-strategy.md):22-27), and is itself Apache-2.0 ([`README.md:101-103`](../README.md)). The live stack is designed to run free on OCI Ampere A1 (arm64) — a *proposed* hosting decision in **PR #3** (see *Status*).
+ARDEA prefers Qwen2.5 (Apache-2.0) over Llama-licensed weights for clean licensing ([ADR-0005](adr/0005-llm-strategy.md):22-27), and is itself Apache-2.0. **This swap is proven, not promised**: a committed live proof shows `ARDEA_LLM=ollama` driving qwen2.5:7b-instruct end-to-end — 10 rows, $0.00, citations verbatim-verified ([`docs/live-proof/`](live-proof/)). The live stack targets free OCI Ampere A1 (arm64), and CI builds + validates the multi-arch (amd64+arm64) images (ADR-0007; Docker workflow, `workflow_dispatch`).
 
 ### 6. Scored, calibrated, and triaged — not just extracted
 
@@ -99,7 +100,7 @@ A verified citation is the floor, not the ceiling. Each exported row also carrie
 - **Calibrated, evidence-derived confidence (not the LLM's).** Confidence is a log-linear opinion pool over independent signals — relevance, NLI agreement, semantic similarity, keyword support — *not* the model's stated number, which is captured separately as a down-weighted `self_reported_confidence` ([`src/ardea/domain/confidence.py:121`](../src/ardea/domain/confidence.py) `calibrate_confidence`). Live SG P6 row: calibrated `confidence=0.686` vs `self_reported_confidence=0.66`.
 - **A relevance gate distinct from confidence, with a government-data carve-out.** Relevance is assessed separately from confidence, and a deterministic backstop excludes measures that apply only to *government* data from scoring where the indicator's scope says so ([`src/ardea/domain/relevance.py:42-56`](../src/ardea/domain/relevance.py)).
 - **First-class `flag_for_review`.** Every row exposes an explicit review flag (rendered `Yes`/`No` in the official CSV), so a reviewer can triage borderline rows at a glance ([`src/ardea/domain/models.py:317,383`](../src/ardea/domain/models.py)) — the "precision over recall" stance made visible.
-- **P6-I5 binding cross-border commitments, cited and scored.** Indicator 6.5 is sourced from the **TAPED** treaty dataset (binding cross-border data-flow commitments), not from statutes, so it is scored from recorded agreements instead of left blank ([`src/ardea/domain/commitments.py:52,84`](../src/ardea/domain/commitments.py); [`data/commitments/{SG,AU,MY}.yaml`](../data/commitments/)).
+- **P6-I5 binding cross-border commitments, cited and scored.** Indicator 6.5 is sourced from the **TAPED** treaty dataset (binding cross-border data-flow commitments), not from statutes, so it is scored from recorded agreements instead of left blank ([`src/ardea/domain/commitments.py`](../src/ardea/domain/commitments.py); [`data/commitments/`](../data/commitments/) — 7 economies).
 
 ## How it works — the L1…L6 zones
 
@@ -112,7 +113,7 @@ country ─▶ L1 Discover ─▶ L2 Extract ─▶ L3 Store ─▶ L4 Map+Verif
           + ref-chaser                                → verbatim verify
 ```
 
-> This whole diagram is now on `main` (PRs #1–#6 merged): the reference-chaser, the Neo4j projection, and the PDF.js side-by-side audit view all ship. The critical path (discover → ingest → map+verify → export) runs end-to-end offline with zero keys.
+> This whole diagram is on `main` (PRs #1–#119 merged): reference-chaser, Neo4j projection, PDF.js side-by-side audit, OCR with multi-page locators, baseline error-checking, Zone-3 scoring, and the live crawl stack (SearXNG + Playwright, WAF-portal browser-first rendering) all ship. The critical path runs end-to-end offline with zero keys, in every one of the 22 economy×pillar slices.
 
 | Layer | What it does |
 |---|---|
@@ -120,7 +121,7 @@ country ─▶ L1 Discover ─▶ L2 Extract ─▶ L3 Store ─▶ L4 Map+Verif
 | **L2 Extract/Ingest** | Fetch → type-route → normalise → chunk at article/section boundaries with real char offsets → persist. **Only binding (primary-law) sources are mapped**; guidance is kept as context but never cited as authority ([`src/ardea/pipeline/nodes.py:52-70`](../src/ardea/pipeline/nodes.py)). |
 | **L3 Store/Score** | In-memory by default → Postgres+pgvector live. L3 is also where the **optional indicator scoring** lives: a conservative, fully-explainable heuristic aggregating accepted mappings into the RDTII 0 / 0.5 / 1 score, including inverted "Lack of…" absence indicators ([`src/ardea/domain/scoring.py:1-9,56-91`](../src/ardea/domain/scoring.py)). |
 | **L4 Map+Verify** | **Pass-1 semantic filter** (cosine ≥ `0.45` OR a spec keyword appears — a recall guard) → schema-constrained LLM → **deterministic verbatim verify** → DeBERTa second opinion → route. LLM-invented out-of-set indicator codes are dropped ([`src/ardea/pipeline/nodes.py:73-127`](../src/ardea/pipeline/nodes.py) — drop logic at `nodes.py:121-122`; threshold `configs/indicators.yaml:20`). |
-| **L5 Export** | Write the five submission artifacts: the 13-column official CSV (exact template) + the 20-column extended CSV, JSON (with `pillar_score`), discovery_log, cost_estimate ([`src/ardea/pipeline/export.py:1`](../src/ardea/pipeline/export.py)). |
+| **L5 Export** | Write the six submission artifacts: the 13-column official CSV (exact template) + the 20-column extended CSV, JSON (with `pillar_score`), the baseline-discrepancies error-check CSV, discovery_log, cost_estimate ([`src/ardea/pipeline/export.py:1`](../src/ardea/pipeline/export.py)). |
 | **L6 Audit UI** | The trace port plugs in for LLM observability; the FastAPI backend provides the JSON API the React Audit UI consumes (the UI is served by Vite/nginx, not by FastAPI) ([`src/ardea/adapters/trace/__init__.py:4`](../src/ardea/adapters/trace/__init__.py); [`src/ardea/api/__init__.py:1`](../src/ardea/api/__init__.py)). |
 
 **Routing** at L4 has four outcomes ([`src/ardea/domain/models.py:49-55`](../src/ardea/domain/models.py)): if a conflict is detected or the verifier explicitly disagrees → `CONFLICT`; else if confidence ≥ `0.75` → `AUTO_ACCEPT`; otherwise → `REVIEW` ([`src/ardea/pipeline/nodes.py:35,186-191`](../src/ardea/pipeline/nodes.py)). The default `NoopVerifier` abstains (returns `None`) — the deterministic verbatim match is always on regardless ([`src/ardea/adapters/verify/__init__.py:14-21`](../src/ardea/adapters/verify/__init__.py)). The design is **precision over recall**, with REVIEW/CONFLICT queues to recover borderline cases ([ADR-0006](adr/0006-citation-verification.md):24-31).
@@ -137,12 +138,15 @@ Only figures stated **verbatim in the repo** are cited here.
 | Modularity proof as a live demo step | **15 pts** — `ARDEA_LLM=ollama …`, one env var, no code change | [`docs/runbook.md:37-38`](runbook.md) |
 | Malaysia × Pillar 7 | "the **hard 20-pt economy**" | [`docs/runbook.md:29`](runbook.md) |
 
-How ARDEA earns each:
+How ARDEA earns each — **with measured numbers** ([`docs/eval-results.md`](eval-results.md), reproduce with `make eval-all`):
 
-- **Substantive Accuracy (40%).** Evaluation is a first-class component, not an afterthought: `make eval` scores output against the Round 1 ground-truth Database and reports **indicator recall, NEW-evidence count, and citation-fidelity rate** ([`docs/runbook.md:44-50`](runbook.md); [`eval/run.py:51-67`](../eval/run.py)). (It requires the organizers' Round 1 workbook under `samples/`, which is gitignored — so it runs where that file is present, not on a bare clone.)
-- **NEW evidence (20 of 40).** The reference-chaser surfaces provisions beyond the seeds; the SG/AU/MY known-registries (from the Round 1 Database) make the NEW/KNOWN split honest across every economy, surveyed laws **reuse their official Round-1 URL** on rediscovery, and `new_evidence_count` counts output rows tagged `NEW` ([`eval/run.py:65`](../eval/run.py); [`src/ardea/domain/models.py:233-235`](../src/ardea/domain/models.py)).
-- **Modularity (15).** `ARDEA_LLM=ollama python run.py --country SG --pillar 6` demonstrates the swap live — commercial LLM → self-hosted Qwen2.5, no code change ([`docs/runbook.md:37-38`](runbook.md)).
-- **Cost-efficiency.** The rubric allows a commercial API *if* there is a switchable open-source fallback and rewards cost-efficiency ([ADR-0005](adr/0005-llm-strategy.md):6-8). DeepSeek is the cheap default; Qwen2.5 is the free fallback; `cost_estimate.json` reports USD per run (offline run = `$0.0000`).
+- **Substantive Accuracy (40%).** Measured against the organisers' ground-truth databases across **11 economies × both pillars**: **18 of 20 cells at 100% recall** (including all three mandatory Round-1 economies and every Pillar-6 cell), **citation fidelity 100% in every cell** (the architectural invariant), **alignment 100% in 19 of 20 cells**. The two 80% cells are documented honest gaps where the gold itself is contradictory or absent (LA 7.4, MN 7.3) — faithfulness over score-chasing.
+- **NEW evidence (20 of 40).** The reference-chaser surfaces provisions beyond the seeds; known-registries for all 11 economies make the NEW/KNOWN split honest; surveyed laws reuse their official Round-1 URL on rediscovery. Offline: 5 NEW of 9 SG·P6 rows. **Live dress rehearsal (full stack: Playwright + SearXNG + Gemini): SG 22 rows / 20 NEW / 40 sources · MY 8 / 3 / 45 · Timor-Leste hold-out 5 / 1 / 66 — 100% citation fidelity throughout.**
+- **Timor-Leste (20-pt bonus economy).** Constitution s38 mines 7.1 = 0.5 partial; everything else ships as cited absence rows. Nothing fabricated.
+- **Malaysia "error-checking" (20 pts).** A baseline-discrepancy report against the organisers' own Round-1 inventory — **34 MY findings** (e.g. the PDPA anchor cited on a university mirror), shipped as CSV + JSON + a dedicated UI tab.
+- **Modularity (15).** `ARDEA_LLM=ollama python run.py --country SG --pillar 6` — commercial LLM → self-hosted Qwen2.5, one env var, no code change — **already demonstrated on tape** ([`docs/live-proof/`](live-proof/)).
+- **Multilingual, proven live.** Committed Gemini runs return verified verbatim citations in the source language — 第四十条 (zh) / Статья 18 (ru) / มาตรา ๑๙ (th) — each with an `EN gloss:` note ([`docs/live-proof/`](live-proof/)).
+- **Cost-efficiency.** The rubric allows a commercial API *if* there is a switchable open-source fallback ([ADR-0005](adr/0005-llm-strategy.md):6-8). Offline run = `$0.0000`; the Qwen fallback = $0 live; `cost_estimate.json` reports USD per run.
 
 The PR template names the scored areas ARDEA tracks against: **Substantive Accuracy / Technical Resilience / Architecture** ([`.github/pull_request_template.md:17-18`](../.github/pull_request_template.md)).
 
@@ -162,39 +166,24 @@ The *why* behind ARDEA lives in seven accepted ADRs, indexed at [`docs/adr/`](ad
 | [0006](adr/0006-citation-verification.md) | **Architectural citation verification** | Make verbatim citation an invariant via constrained generation + deterministic verify + DeBERTa second opinion. Precision over recall. |
 | [0007](adr/0007-hosting-oci-ampere-free-tier.md) | **Host on OCI Ampere A1 (Always Free)** | 4 OCPU / 24 GB arm64, free indefinitely at our scale; every image already ships arm64, and CI now builds multi-arch so a green build runs on the host. |
 
-## Status & roadmap
+## Status — what is shipped and proven (as of `main` @ #119, 3 Jul 2026)
 
-Honest accounting of what is **shipped on `main`** versus **next**.
+Everything below is **on `main`, green in CI (py3.11 + py3.12), and reproducible**.
 
-### Shipped on `main` (safe to claim live)
+- **Coverage: all 11 target economies × both pillars run offline** — SG/AU/MY + TH/CN/IN/ID/RU/LA/MN + Timor-Leste. **Deliverable 2 is packaged and committed**: `make package` → `submission/outputs/` — 22 slices, each official CSV schema-checked ([`eval/assert_schema`](../eval/)).
+- **Measured accuracy committed** ([`docs/eval-results.md`](eval-results.md)): 18/20 cells 100% recall · citation fidelity 100% everywhere · alignment 100% in 19/20.
+- **Live proofs committed** ([`docs/live-proof/`](live-proof/)): real Gemini multilingual runs (verified zh/ru/th citations with EN glosses) and the open-weights swap on tape (`ARDEA_LLM=ollama`, qwen2.5:7b-instruct, $0).
+- **Live dress rehearsal passed** (full stack: Playwright + SearXNG + Gemini) on SG / AU / MY **plus the Timor-Leste hold-out** — 100% citation fidelity; the hardenings it exposed (Gemini output-ceiling escalation, per-chunk failure isolation, browser-first rendering for WAF portals) are merged.
+- **The full pipeline**: hexagonal ports/adapters (`container.py` the only wiring point), three-tier authority gate, reference-chaser, type-routed HTML/PDF/OCR extraction with **multi-page page locators**, schema-constrained mapping, deterministic verbatim verification, calibrated confidence, Zone-3 scoring, AUTO_ACCEPT/REVIEW/CONFLICT routing, official + extended CSV + JSON + discovery/cost logs + baseline-discrepancy report.
+- **The audit UI**: live-streamed pipeline view, provisions table with row filters + human-readable indicator names, click-to-source verification (PDF.js highlight / HTML anchor focus), scanned-PDF OCR side-by-side with citation highlighting and multi-page nav, baseline-check tab, run-JSON export/replay, model input/output reveal.
+- **Judge-path resilience**: fresh clone → `make setup` → run in ~1 min with graceful degradation (OCR rows need the optional extra); `scripts/demo_setup.sh` = cold machine → demo-ready, 13 idempotent checks; multi-arch (amd64+arm64) images built and compose-validated in CI.
 
-- The **hexagonal pipeline + all six economy×pillar slices** (SG/AU/MY × P6/P7) run end-to-end **offline** and export all five artifacts (the SG×P6 vertical slice merged in PR #1; the remaining slices since).
-- The **ports/adapters abstraction** with offline-safe defaults; adapter selection via `ARDEA_LLM/OCR/STORE/EMBED/CRAWLER/SEARCH/VERIFIER/TAXONOMY` ([`src/ardea/config/settings.py:27-34`](../src/ardea/config/settings.py)).
-- **Architectural verbatim verification** (`domain/verification.py`) and the AUTO_ACCEPT/REVIEW/CONFLICT/REJECTED router.
-- **NEW/KNOWN discovery tagging** and the **three-tier authority gate**, with **all three (SG/AU/MY) known-provisions registries populated** from the Round 1 Database — so NEW means *beyond the official database* — plus law-level `known_laws:` blocks that **reuse each surveyed law's official source URL** on rediscovery.
-- The **dual taxonomy** (`guide`/`template`) in `configs/indicators.yaml`.
-- The **audit UI** (`ARDEA · Audit UI`) with the **PDF.js verify view** (per-row side-by-side verbatim highlighting), and the **docker-compose infra** (postgres + neo4j + searxng) via `make up`.
-- The autonomous **reference-chaser** (`pipeline/discovery.py` + `domain/references.py`) — surfaces subsidiary/amending law beyond the seeds (the SG Transfer-Regs rows).
-- The **installable DeBERTa verifier** (`pip install -e ".[verify]"`, `ARDEA_VERIFIER=deberta`).
-- The **Neo4j discovery-graph projection** behind `GraphPort` (`ARDEA_GRAPH`, optional — never blocks export).
-- The **OCI Ampere A1 hosting** decision (ADR-0007) + multi-arch (arm64) image builds in CI.
+### Next (all execution, no engineering unknowns)
 
-### Recently merged (PRs #2–#6, all green on `main`)
-
-| PR | Capability |
-|---|---|
-| **#2** `feat/discovery-agent` | Autonomous frontier crawler + legal **reference-chaser** (surfaces NEW evidence beyond seeds) |
-| **#3** `infra/oci-ampere-hosting` | **OCI Ampere A1 free-tier** hosting decision (ADR-0007) + arm64 image builds |
-| **#4** `feat/deberta-verifier` | **Installable** DeBERTa NLI second-opinion verifier (`verify` extra + tests) |
-| **#5** `feat/neo4j-discovery-graph` | **Neo4j** discovery-graph projection behind an optional `GraphPort` |
-| **#6** `feat/pdfjs-audit-view` | **PDF.js** side-by-side verbatim-snippet highlighting in the audit UI |
-
-### Next
-
-Per the architecture roadmap ([`docs/architecture.md`](architecture.md)): reconcile the known-baseline to the **full Round 1 Legal Inventory** (law-level) for an honest live NEW count; populate **coverage detection** on live text (it currently resolves `unknown` on the offline fixtures); land the **OCR scanned-PDF demo** and a **live dress-rehearsal** on a hold-out economy; wire the graph's **REFERENCES** edges from the reference-chaser + the runner projection hook; then **eval hardening** against the Round 1 Database.
+The ≤10-min screen recording (scanned-PDF → citation walkthrough — script ready in [`docs/demo-script.md`](demo-script.md)); the organiser-template pitch deck; submission mechanics + the guide-vs-template taxonomy Q&A with organisers; OCI A1 capacity watch before the 3 Aug live pitch (plan-B: local stack + cloudflared tunnel).
 
 ---
 
 ### The one-line claim we will stand behind
 
-> Country in, citation-verified Pillar 6/7 mappings out — runnable by any judge with **zero keys and zero network** (`python run.py --country SG --pillar 6`), with every exported row guaranteed to string-match its source, and the whole backend swappable to **free, self-hosted open weights** with a single env var.
+> Country in, citation-verified Pillar 6/7 mappings out — runnable by any judge with **zero keys and zero network** (`python run.py --country SG --pillar 6`), measured at **100% citation fidelity in all 20 evaluated cells and 100% recall in 18 of them**, with every exported row guaranteed to string-match its source, and the whole backend already **proven swapped to free, self-hosted open weights** with a single env var.
