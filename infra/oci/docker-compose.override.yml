@@ -1,0 +1,17 @@
+# Host-side overrides for the OCI deployment.
+# Layered on top of infra/docker-compose.yml so the live AI engine (Gemini) and
+# crawl bounds reach the api container. Values come from the .env beside it.
+services:
+  api:
+    environment:
+      # Make the UI's "AI engine" toggle able to run live against Gemini.
+      ARDEA_LLM: ${ARDEA_LLM:-gemini}
+      ARDEA_LLM_MODEL: ${ARDEA_LLM_MODEL:-gemini-2.0-flash}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      # Live discovery bounds (politeness + cost ceiling).
+      ARDEA_DISCOVERY_MAX_PAGES: ${ARDEA_DISCOVERY_MAX_PAGES:-40}
+      ARDEA_DISCOVERY_MAX_DEPTH: ${ARDEA_DISCOVERY_MAX_DEPTH:-3}
+      ARDEA_DISCOVERY_MAX_DOCUMENTS: ${ARDEA_DISCOVERY_MAX_DOCUMENTS:-15}
+    restart: unless-stopped
+  ui:
+    restart: unless-stopped

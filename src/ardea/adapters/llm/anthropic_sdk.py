@@ -54,7 +54,12 @@ class AnthropicLlm:
             "description": "Return the structured indicator mappings.",
             "input_schema": schema.model_json_schema(),
         }
-        message = self._client.messages.create(
+        # cast(Any): the SDK's messages.create has a large overload set that mypy
+        # can only resolve when the `anthropic` extra is installed — CI runs
+        # WITHOUT it (lazy import above), so a typed call or a type-ignore is
+        # wrong in one environment or the other. The response is duck-typed below.
+        create = cast(Any, self._client.messages.create)
+        message = create(
             model=self._model,
             max_tokens=self._max_tokens,
             temperature=self._temperature,

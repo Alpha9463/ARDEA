@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# One watcher tick: make a single A1 launch attempt; if an instance is up,
+# deploy the stack and stop. Run every ~5 min by the LaunchAgent (com.ardea.oci-watch).
+# Single attempt per tick keeps us well under OCI's free-tier launch rate limit.
+set -uo pipefail
+export PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin
+
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+cd "$ROOT"
+LOG=/tmp/ardea-watch.log
+MARKER=/tmp/ardea-deployed
+LOCK=/tmp/ardea-watch.lock
+NAME=ardea-live
+
+# Prevent overlapping ticks (a deploy can outlast the 5-min interval).
+if ! mkdir "$LOCK" 2>/dev/null; then echo "$(date) tick skipped (locked)" >>"$LOG"; exit 0; fi
+trap 'rmdir "$LOCK" 2>/dev/null || true' EXIT
+
+{
+  echo "=== $(date) tick ==="
+  [ -f "$MARKER" ] && { echo "already deployed; watcher idle"; exit 0; }
+
+  # One spaced launch attempt (exits 0 + writes /tmp/ardea-ip.txt on success or
+  # if the instance already exists; exits 1 on capacity-out / transient errors).
+  if OCPUS="${OCPUS:-2}" MEM_GB="${MEM_GB:-12}" MAX_TRIES=1 bash infra/oci/launch.sh; then
+    TENANCY=$(grep '^tenancy' ~/.oci/config | cut -d= -f2)
+    IID=$(oci compute instance list --compartment-id "$TENANCY" \
+          --query "data[?\"display-name\"=='$NAME' && \"lifecycle-state\"=='RUNNING'].id | [0]" --raw-output)
+    IP=$(oci compute instance list-vnics --instance-id "$IID" \
+          --query 'data[0]."public-ip"' --raw-output)
+    echo "instance RUNNING at $IP — deploying"
+    [ -f .env ] && { set -a; . ./.env; set +a; }
+    if bash infra/oci/deploy.sh "$IP"; then
+      touch "$MARKER"
+      echo "DEPLOYED: http://$IP:5173 (UI)  http://$IP:8000/docs (API)"
+    else
+      echo "deploy failed; will retry next tick"
+    fi
+  else
+    echo "no A1 capacity this tick; will retry in ~5 min"
+  fi
+} >>"$LOG" 2>&1
