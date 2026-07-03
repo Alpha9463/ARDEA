@@ -289,6 +289,8 @@ const EXTENDED_COLS = [
 
 const num2 = (v: number | null) => (v == null ? "" : v.toFixed(2));
 const laws = (o: OutputRow) => (o.law_names?.length ? o.law_names : [o.law_name]).join(" ; ");
+const lawNums = (o: OutputRow) =>
+  (o.law_numbers?.length ? o.law_numbers : [o.law_number]).filter(Boolean).join(" ; ");
 const urlList = (o: OutputRow) => (o.source_urls?.length ? o.source_urls : [o.source_url]).filter(Boolean);
 const urls = (o: OutputRow) => urlList(o).join("\n");
 
@@ -325,7 +327,7 @@ function toOfficialCsv(r: PipelineResult): string {
         ? [o.notes, "additional sources: " + extra.join(" ; ")].filter(Boolean).join("; ")
         : o.notes;
       return [
-        officialName(o.economy), laws(o), o.law_number, o.last_amended, o.indicator_id,
+        officialName(o.economy), laws(o), lawNums(o), o.last_amended, o.indicator_id,
         o.article_section, o.discovery_tag, o.location_reference, o.verbatim_snippet,
         o.mapping_rationale, us[0] ?? "", num2(o.confidence), notes,
       ];
@@ -336,7 +338,7 @@ function toOfficialCsv(r: PipelineResult): string {
 // 20-col extended view (matches OutputRow.as_ordered exactly) — keeps ALL rows.
 function toExtendedCsv(r: PipelineResult): string {
   const rows = r.rows.map((o) => [
-    o.economy, laws(o), o.law_number, o.last_amended, o.pillar ? String(o.pillar) : "",
+    o.economy, laws(o), lawNums(o), o.last_amended, o.pillar ? String(o.pillar) : "",
     o.indicator_id, o.coverage, o.sector, o.article_section, o.discovery_tag,
     o.location_reference, o.verbatim_snippet, o.mapping_rationale, urls(o),
     num2(o.confidence), num2(o.relevance), num2(o.rdtii_score),
