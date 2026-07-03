@@ -1,0 +1,8 @@
+{
+  "model_version": "qwen2.5:7b-instruct+ocr:tesseract+tax:guide",
+  "input_tokens": 9884,
+  "output_tokens": 1540,
+  "usd": 0.0,
+  "documents": 4,
+  "seconds": 100.507
+}
