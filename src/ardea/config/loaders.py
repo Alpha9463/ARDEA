@@ -144,6 +144,14 @@ def load_commitments(country: str, override_dir: Path | None = None) -> Commitme
     return CommitmentSet.model_validate(raw)
 
 
+def load_round1_inventory(country: str) -> list[dict[str, str]]:
+    """PUBLIC: the organisers' Round-1 legal-inventory rows for an economy
+    (``{country, law, url, timeframe}``), or ``[]`` when the untracked
+    ``Database/`` directory is absent. Used both for Round-1 URL reuse and for the
+    baseline-discrepancy audit (error-checking the organiser baseline)."""
+    return _load_round1_known_laws(country)
+
+
 def _load_round1_known_laws(country: str) -> list[dict[str, str]]:
     """Law-level 'known' entries (name + official URL) for an economy from the
     Round 1 Database legal-inventory CSV(s) under ``Database/`` (untracked)."""

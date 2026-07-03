@@ -8,6 +8,7 @@ from ardea.config.loaders import (
     load_indicator_registry,
     load_known_provisions,
     load_models_config,
+    load_round1_inventory,
 )
 from ardea.config.settings import Settings, get_settings
 
@@ -21,4 +22,5 @@ __all__ = [
     "load_indicator_registry",
     "load_known_provisions",
     "load_models_config",
+    "load_round1_inventory",
 ]
