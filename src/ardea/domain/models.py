@@ -337,6 +337,11 @@ class OutputRow(BaseModel):
     # The scalar law_name/law_number/source_url stay the primary (first) entry.
     source_urls: list[str] = Field(default_factory=list)
     law_names: list[str] = Field(default_factory=list)
+    # Multi-instrument statute numbers (#68): when a consolidated row cites an Act
+    # AND its subsidiary Regulation, the official "Law Number / Ref" cell carries
+    # every ref (" ; "-joined), matching the template's own multi-ref example
+    # ("Act 709, B.E. 2562"). The scalar law_number stays the primary entry.
+    law_numbers: list[str] = Field(default_factory=list)
     notes: str = ""
     # --- technical-judge metadata (issue #17): present in the JSON export, never
     # in the CSV (as_ordered emits only OUTPUT_COLUMNS). ---
@@ -357,6 +362,9 @@ class OutputRow(BaseModel):
 
     def all_laws(self) -> list[str]:
         return self.law_names or ([self.law_name] if self.law_name else [])
+
+    def all_law_numbers(self) -> list[str]:
+        return self.law_numbers or ([self.law_number] if self.law_number else [])
 
     def as_official_row(self) -> list[str]:
         """Cell values in the EXACT official-template order (OFFICIAL_COLUMNS) —
@@ -379,7 +387,7 @@ class OutputRow(BaseModel):
         return [
             official_name(self.economy),
             " ; ".join(self.all_laws()),
-            self.law_number,
+            " ; ".join(self.all_law_numbers()),
             self.last_amended,
             self.indicator_id,
             self.article_section,
@@ -397,7 +405,7 @@ class OutputRow(BaseModel):
         return [
             self.economy,
             " ; ".join(self.all_laws()),
-            self.law_number,
+            " ; ".join(self.all_law_numbers()),
             self.last_amended,
             str(self.pillar) if self.pillar else "",
             self.indicator_id,

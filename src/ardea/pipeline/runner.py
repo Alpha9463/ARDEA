@@ -124,6 +124,7 @@ def _row(vm: VerifiedMapping, document: Document) -> OutputRow:
         needs_verification=vm.status in _NEEDS_VERIFICATION_STATUSES,
         source_urls=[document.source_url],
         law_names=[document.title] if document.title else [],
+        law_numbers=[document.law_number] if document.law_number else [],
         notes="; ".join(notes),
         ocr_quality_cer=document.ocr_cer,
         source_pdf_path=document.source_path if document.doc_type in _PDF_TYPES else None,
@@ -149,6 +150,11 @@ def _merge_sources(into: OutputRow, other: OutputRow) -> None:
     for law in other.all_laws():
         if law and law not in into.law_names:
             into.law_names.append(law)
+    if not into.law_numbers and into.law_number:
+        into.law_numbers = [into.law_number]
+    for num in other.all_law_numbers():
+        if num and num not in into.law_numbers:
+            into.law_numbers.append(num)
     into.needs_verification = into.needs_verification or other.needs_verification
     into.flag_for_review = into.flag_for_review or other.flag_for_review
     # Carry the twin's explanation with WHICHEVER review signal it introduced, so an

@@ -26,6 +26,7 @@ export interface OutputRow {
   needs_verification: boolean; // below-auto-accept routing signal (#70), distinct from the flag
   source_urls: string[]; // every citing URL (Act + subsidiary Regulation, ...)
   law_names: string[];
+  law_numbers: string[]; // multi-instrument statute numbers (#68); scalar law_number = first
   notes: string;
   // technical-judge metadata (issue #17) — present in the JSON, surfaced in the row detail
   ocr_quality_cer: number | null;
