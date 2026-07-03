@@ -51,17 +51,20 @@ export function OcrView({ doc, rows, onClose }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [status, setStatus] = useState<Status>("loading");
   const [dims, setDims] = useState({ width: 0, height: 0 });
+  const [page, setPage] = useState(1);
+  const pages = doc.page_count ?? 1;
 
-  // Render page 1 of the scan as an image. A scan has no text layer, so there is
-  // nothing to highlight on the image itself — we prove the source is a picture
-  // here, and highlight the citation in the OCR-text pane instead.
+  // Render the selected page of the scan as an image (#UI-d: multi-page scans
+  // are navigable). A scan has no text layer, so there is nothing to highlight
+  // on the image itself — we prove the source is a picture here, and highlight
+  // the citation in the OCR-text pane instead.
   useEffect(() => {
     let cancelled = false;
     setStatus("loading");
     loadPdf(sourceUrl(doc.source_url))
       .then(async (pdf) => {
         if (cancelled || !canvasRef.current) return;
-        const r = await renderPage(pdf, 1, canvasRef.current, "", SCALE);
+        const r = await renderPage(pdf, page, canvasRef.current, "", SCALE);
         if (cancelled) return;
         setDims({ width: r.width, height: r.height });
         setStatus("ready");
@@ -70,7 +73,7 @@ export function OcrView({ doc, rows, onClose }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [doc.source_url]);
+  }, [doc.source_url, page]);
 
   const cited = rows.filter((r) => r.source_url === doc.source_url);
   const cer = doc.ocr_cer;
@@ -96,7 +99,7 @@ export function OcrView({ doc, rows, onClose }: Props) {
             CER {(cer * 100).toFixed(2)}% {cer < 0.05 ? "· clean" : "· needs review"}
           </span>
         )}
-        {doc.page_count != null && <span className="pill">page 1 / {doc.page_count}</span>}
+        {doc.page_count != null && <span className="pill">page {page} / {doc.page_count}</span>}
       </div>
 
       <p className="ocr-explain">
@@ -107,7 +110,19 @@ export function OcrView({ doc, rows, onClose }: Props) {
 
       <div className="ocr-split">
         <div className="ocr-pane">
-          <div className="ocr-pane-cap">Scanned source · page 1 (rendered image)</div>
+          <div className="ocr-pane-cap">
+            Scanned source · page {page} (rendered image)
+            {pages > 1 && (
+              <span className="ocr-page-nav">
+                <button className="ghost-sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} aria-label="Previous page">
+                  ‹
+                </button>
+                <button className="ghost-sm" disabled={page >= pages} onClick={() => setPage((p) => p + 1)} aria-label="Next page">
+                  ›
+                </button>
+              </span>
+            )}
+          </div>
           {status === "loading" && <p className="muted">Rendering page…</p>}
           {status === "error" && <p className="muted">Could not render the page image.</p>}
           <div className="ocr-canvas-wrap" style={{ width: dims.width || undefined }}>

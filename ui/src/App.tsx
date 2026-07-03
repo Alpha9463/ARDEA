@@ -7,7 +7,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from "react";
-import { getConfig, getGold, runPipeline, streamRun } from "./api";
+import { getConfig, getGold, getIndicators, runPipeline, streamRun } from "./api";
 import { HtmlAuditView } from "./HtmlAuditView";
 import { OcrView } from "./OcrView";
 import { PdfAuditView } from "./PdfAuditView";
@@ -703,7 +703,7 @@ function RowDetail({ r, onAudit }: { r: OutputRow; onAudit: () => void }) {
   );
 }
 
-type Tab = "pipeline" | "provisions" | "sources" | "score";
+type Tab = "pipeline" | "provisions" | "sources" | "score" | "baseline";
 type InputMode = "discover" | "paste";
 
 export function App() {
@@ -732,6 +732,9 @@ export function App() {
   const [gold, setGold] = useState<GoldResult | null>(null);
   const [openRow, setOpenRow] = useState<number | null>(null);
   const [tab, setTab] = useState<Tab>("pipeline");
+  const [indicators, setIndicators] = useState<Record<string, { name: string; definition: string }>>({});
+  const [rowFilter, setRowFilter] = useState<"all" | "flagged" | "review" | "mined">("all");
+  const loadRef = useRef<HTMLInputElement>(null);
   const [runSeed, setRunSeed] = useState(0x5eed); // per-run heron signature seed
   const [theme, toggleTheme] = useTheme();
   const endRef = useRef<HTMLDivElement>(null);
@@ -758,6 +761,14 @@ export function App() {
   // so the badge reflects server reality rather than only the client toggle.
   useEffect(() => {
     getConfig().then(setConfig).catch(() => undefined);
+    // Human-readable indicator names/definitions for the results table (#UI-a).
+    getIndicators()
+      .then((list) => {
+        const map: Record<string, { name: string; definition: string }> = {};
+        for (const i of list) map[i.code] = { name: i.name, definition: i.definition };
+        setIndicators(map);
+      })
+      .catch(() => undefined);
   }, []);
 
   // Shared reset + seed for both run paths. Returns this run's generation id;
@@ -974,7 +985,42 @@ export function App() {
     { id: "provisions", label: "Provisions", count: result?.rows.length ?? null },
     { id: "sources", label: "Sources", count: (result?.sources.length ?? discover.sources.length) || null },
     { id: "score", label: "RDTII Score" },
+    { id: "baseline", label: "Baseline check", count: result?.baseline_discrepancies?.length || null },
   ];
+
+  // Import/replay a prior run's exported JSON (#UI-c): the download IS the
+  // PipelineResult state, so it round-trips without a backend call.
+  function onLoadRun(file: File) {
+    const gen = ++runGenRef.current; // supersede any in-flight run
+    runAbortRef.current?.abort();
+    file
+      .text()
+      .then((txt) => {
+        const parsed = JSON.parse(txt) as PipelineResult;
+        if (!parsed || !Array.isArray(parsed.rows) || !parsed.country || !parsed.pillar)
+          throw new Error("not an ARDEA run export");
+        if (gen !== runGenRef.current) return;
+        setError(null);
+        setBusy(false);
+        setThinking(false);
+        setDiscover({ sources: [], documents: [] });
+        setLiveCards([]);
+        setSkipped([]);
+        setCountry(parsed.country);
+        setPillar(parsed.pillar);
+        setResult(parsed);
+        setShownMappings(parsed.verified?.length ?? 0);
+        setStage(4);
+        setOpenRow(null);
+        setRowFilter("all");
+        setGold(null);
+        getGold(parsed.country, parsed.pillar)
+          .then((g) => gen === runGenRef.current && setGold(g))
+          .catch(() => undefined);
+        setTab("provisions");
+      })
+      .catch(() => setError("Could not load that file — expected an ARDEA run JSON export."));
+  }
 
   function onTabKey(e: ReactKeyboardEvent, i: number) {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
@@ -1002,6 +1048,25 @@ export function App() {
               {live && <span className="live-dot" />}
               {live ? "Live crawl" : "Offline · $0.00"}
             </span>
+            <input
+              ref={loadRef}
+              type="file"
+              accept="application/json,.json"
+              style={{ display: "none" }}
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) onLoadRun(f);
+                e.currentTarget.value = ""; // allow re-loading the same file
+              }}
+            />
+            <button
+              className="ghost-sm"
+              onClick={() => loadRef.current?.click()}
+              disabled={running}
+              title="Replay a previously exported run JSON — no backend needed"
+            >
+              ⤒ Load run
+            </button>
             <button
               className="theme-toggle"
               onClick={toggleTheme}
@@ -1417,6 +1482,31 @@ export function App() {
                           </div>
                         )}
                       </div>
+                      {result.rows.length > 0 && (
+                        <div className="row-filter" role="tablist" aria-label="Row filter">
+                          {(
+                            [
+                              ["all", `All (${result.rows.length})`],
+                              ["mined", `Mined (${result.rows.filter((r) => r.served_by !== "absence-synthesis").length})`],
+                              ["flagged", `Flagged (${result.rows.filter((r) => r.flag_for_review).length})`],
+                              ["review", `Needs verification (${result.rows.filter((r) => r.needs_verification).length})`],
+                            ] as const
+                          ).map(([id, label]) => (
+                            <button
+                              key={id}
+                              role="tab"
+                              aria-selected={rowFilter === id}
+                              className={`mode-btn slim${rowFilter === id ? " on" : ""}`}
+                              onClick={() => {
+                                setRowFilter(id);
+                                setOpenRow(null); // indices change with the filter
+                              }}
+                            >
+                              {label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
                       {result.rows.length === 0 ? (
                         <div className="empty-note">
                           No mappable provisions were found for <b>{result.country}</b> · Pillar {result.pillar}{" "}
@@ -1441,12 +1531,27 @@ export function App() {
                               </tr>
                             </thead>
                             <tbody>
-                              {result.rows.map((r, i) => (
+                              {result.rows
+                                .filter((r) =>
+                                  rowFilter === "all"
+                                    ? true
+                                    : rowFilter === "mined"
+                                      ? r.served_by !== "absence-synthesis"
+                                      : rowFilter === "flagged"
+                                        ? r.flag_for_review
+                                        : r.needs_verification,
+                                )
+                                .map((r, i) => (
                                 <Fragment key={i}>
                                   <tr className={`prov-row${openRow === i ? " open" : ""}`} onClick={() => setOpenRow(openRow === i ? null : i)}>
                                     <td>
                                       <code>{r.indicator_id}</code>
                                       {r.flag_for_review && <span className="flag-dot" title="flagged for review">●</span>}
+                                      {indicators[r.indicator_id] && (
+                                        <span className="ind-name" title={indicators[r.indicator_id].definition}>
+                                          {indicators[r.indicator_id].name}
+                                        </span>
+                                      )}
                                     </td>
                                     <td>
                                       {r.coverage !== "unknown" ? r.coverage : "—"}
@@ -1490,6 +1595,95 @@ export function App() {
                           </table>
                         </div>
                       )}
+                    </>
+                  )}
+                </section>
+              )}
+
+              {/* ===== Baseline check (#94 — error-checking the organiser inventory) ===== */}
+              {tab === "baseline" && (
+                <section className="tabpanel" role="tabpanel">
+                  {!result ? (
+                    <div className="empty-note">Run an economy first — the baseline check accompanies each run.</div>
+                  ) : !(result.baseline_discrepancies?.length) ? (
+                    <div className="empty-note">
+                      No discrepancies found in the organisers' Round-1 baseline for <b>{result.country}</b>{" "}
+                      (or the inventory is not present on this machine).
+                    </div>
+                  ) : (
+                    <>
+                      <div className="panel-bar">
+                        <h2 className="panel-bar-title">
+                          Baseline error-check{" "}
+                          <span className="hint">
+                            citation-quality issues found in the organisers' own Round-1 legal inventory — the
+                            "error-checking" half of the Malaysia task
+                          </span>
+                        </h2>
+                        <div className="dl-group">
+                          <button
+                            className="ghost-sm"
+                            onClick={() =>
+                              download(
+                                `${result.country}_baseline_discrepancies.csv`,
+                                serialiseCsv(
+                                  ["Economy", "Law", "Issue", "Baseline URL", "Baseline Host", "Detail", "Suggested Official Source"],
+                                  (result.baseline_discrepancies ?? []).map((d) => [
+                                    d.economy, d.law, d.issue, d.baseline_url, d.baseline_host, d.detail, d.suggested_official_source,
+                                  ]),
+                                ),
+                                "text/csv",
+                              )
+                            }
+                          >
+                            ↓ CSV
+                          </button>
+                        </div>
+                      </div>
+                      <div className="table-wrap">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th>Law</th>
+                              <th>Issue</th>
+                              <th>Baseline host</th>
+                              <th>Detail</th>
+                              <th>Use instead</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {(result.baseline_discrepancies ?? []).map((d, i) => (
+                              <tr key={i}>
+                                <td>{d.law}</td>
+                                <td>
+                                  <span className={`tag ${d.issue === "non_official_source" ? "NEW" : "KNOWN"}`}>
+                                    {d.issue === "non_official_source" ? "non-official source" : "missing URL"}
+                                  </span>
+                                </td>
+                                <td>
+                                  {d.baseline_url ? (
+                                    <a href={d.baseline_url} target="_blank" rel="noreferrer">
+                                      {d.baseline_host}
+                                    </a>
+                                  ) : (
+                                    "—"
+                                  )}
+                                </td>
+                                <td className="snippet">{d.detail}</td>
+                                <td>
+                                  {d.suggested_official_source ? (
+                                    <a href={d.suggested_official_source} target="_blank" rel="noreferrer">
+                                      {d.suggested_official_source.replace(/^https?:\/\//, "")}
+                                    </a>
+                                  ) : (
+                                    "—"
+                                  )}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
                     </>
                   )}
                 </section>

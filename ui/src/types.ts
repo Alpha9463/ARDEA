@@ -158,6 +158,19 @@ export interface DiscoverResult {
   documents: ExtractedDoc[];
 }
 
+// One error-checking finding against the organisers' Round-1 baseline (#94):
+// a law the inventory cites on a non-official host (mirror/blog/NGO), or with
+// no URL at all, plus the official portal to use instead.
+export interface BaselineDiscrepancy {
+  economy: string;
+  law: string;
+  issue: string; // non_official_source | missing_source_url
+  baseline_url: string;
+  baseline_host: string;
+  detail: string;
+  suggested_official_source: string;
+}
+
 export interface PipelineResult {
   country: string;
   pillar: number;
@@ -166,5 +179,14 @@ export interface PipelineResult {
   sources: DiscoveredSource[];
   verified: VerifiedMapping[];
   pillar_score: PillarScore | null;
+  baseline_discrepancies?: BaselineDiscrepancy[];
   cost: { model_version: string; usd: number; seconds: number; documents: number };
+}
+
+// /api/indicators — human-readable taxonomy entry (code -> what it measures).
+export interface IndicatorInfo {
+  code: string;
+  name: string;
+  definition: string;
+  rdtii_number?: string | null;
 }
