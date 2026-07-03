@@ -13,6 +13,13 @@
 # portals are tagged so the mapper treats them as non-binding context.
 # ============================================================================
 
+# Hosts the live crawler must render in a REAL BROWSER first (#43): these portals
+# answer a plain GET with a 200 bot-wall / JS shell, so the http-first heuristic
+# would ingest garbage. Suffix-matched (subdomains included). Tune here on demo day.
+force_render_hosts:
+  - sso.agc.gov.sg     # Singapore Statutes Online — WAF challenges non-browser UAs
+  - lom.agc.gov.my     # Laws of Malaysia — /akta/ HTML routes 500 on plain GETs
+
 # Generic suffixes accepted by the AuthorityGate for any economy.
 authoritative_tld_suffixes:
   - ".gov"

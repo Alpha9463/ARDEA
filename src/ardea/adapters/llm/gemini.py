@@ -95,27 +95,42 @@ class GeminiLlm:
             f"{prompt}\n\nReturn ONLY a JSON object conforming to this JSON Schema "
             f"(no markdown, no commentary):\n{json.dumps(schema.model_json_schema())}"
         )
-        resp = self._generate(
-            contents=contents,
-            config=types.GenerateContentConfig(
-                system_instruction=system,
-                response_mime_type="application/json",
-                max_output_tokens=self._max_tokens,
-                temperature=self._temperature,
-            ),
-        )
-        # Normalise a malformed/truncated provider payload to ValueError so it is
-        # treated as provider misbehaviour (fallback-eligible per the FallbackLlm
-        # contract) instead of crashing the run with a raw JSONDecodeError. A
-        # MAX_TOKENS finish reason means the JSON was cut mid-string — surface that
-        # explicitly so the cause is diagnosable (and raise the ceiling, above).
-        finish = _finish_reason(resp)
-        text = (resp.text or "").strip()
-        try:
-            payload = cast("dict[str, object]", json.loads(text or "{}"))
-        except json.JSONDecodeError as exc:
-            hint = " (response truncated at max_output_tokens)" if finish == "MAX_TOKENS" else ""
-            raise ValueError(f"Gemini returned non-JSON output{hint}: {exc}") from exc
+        # A verbose chunk (e.g. a long statute page mapping many candidates) can
+        # overflow the output ceiling mid-JSON. Retry ONCE with a doubled ceiling
+        # before declaring provider misbehaviour — a live dress-rehearsal failure
+        # mode (#43): one over-long response must not cost the chunk when a bigger
+        # budget completes it.
+        payload: dict[str, object] | None = None
+        resp: Any = None
+        last_exc: json.JSONDecodeError | None = None
+        for ceiling in (self._max_tokens, self._max_tokens * 2):
+            resp = self._generate(
+                contents=contents,
+                config=types.GenerateContentConfig(
+                    system_instruction=system,
+                    response_mime_type="application/json",
+                    max_output_tokens=ceiling,
+                    temperature=self._temperature,
+                ),
+            )
+            finish = _finish_reason(resp)
+            text = (resp.text or "").strip()
+            try:
+                payload = cast("dict[str, object]", json.loads(text or "{}"))
+                break
+            except json.JSONDecodeError as exc:
+                last_exc = exc
+                if finish == "MAX_TOKENS":
+                    continue  # escalate the ceiling and retry
+                # Normalise a malformed payload to ValueError so it is treated as
+                # provider misbehaviour (fallback-eligible per the FallbackLlm
+                # contract) instead of crashing the run with a raw JSONDecodeError.
+                raise ValueError(f"Gemini returned non-JSON output: {exc}") from exc
+        if payload is None:
+            raise ValueError(
+                "Gemini returned non-JSON output (response truncated at "
+                f"max_output_tokens even after doubling the ceiling): {last_exc}"
+            ) from last_exc
         um = getattr(resp, "usage_metadata", None)
         usage = LlmUsage(
             input_tokens=getattr(um, "prompt_token_count", 0) or 0,

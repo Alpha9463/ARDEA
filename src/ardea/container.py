@@ -196,7 +196,10 @@ def _build_crawler(settings: Settings, authorities: dict[str, Any]) -> CrawlerPo
     if settings.crawler == "playwright":
         # Live crawl, but fall back to the bundled scanned print copies so the OCR
         # path runs even though live portals only serve clean, text-layered docs.
-        live = PlaywrightCrawler(crawl_delay_s=settings.crawl_delay_s)
+        live = PlaywrightCrawler(
+            crawl_delay_s=settings.crawl_delay_s,
+            force_render_hosts=list(authorities.get("force_render_hosts", []) or []),
+        )
         crawler: CrawlerPort = FallbackCrawler(live, fixtures, _bundled_scan_urls(authorities))
         # On-disk cache so a re-run (or a flaky portal) is served instantly.
         if settings.cache_ttl_s > 0:

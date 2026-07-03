@@ -198,11 +198,18 @@ class PlaywrightCrawler:
         timeout_ms: int = 30000,
         crawl_delay_s: float = 1.0,
         user_agent: str = _USER_AGENT,
+        force_render_hosts: list[str] | None = None,
     ):
         self.respect_robots = respect_robots
         self.timeout_ms = timeout_ms
         self.crawl_delay_s = crawl_delay_s
         self.user_agent = user_agent
+        # Hosts that must go STRAIGHT to the real browser (#43): a WAF/JS-gated
+        # portal can answer a plain GET with a 200 bot-wall page — no exception,
+        # so the http-first heuristic would ingest garbage instead of the statute.
+        # Config-driven (authorities.yaml `force_render_hosts:`) so demo-day
+        # tuning is a config edit, not a code change.
+        self.force_render_hosts = [h.lower().lstrip(".") for h in (force_render_hosts or [])]
         self._last_fetch: dict[str, float] = {}  # host -> monotonic time of last request
         self._robots: dict[str, robotparser.RobotFileParser | None] = {}  # host -> parsed rules
         # Reused across browser fetches: launching Chromium is ~hundreds of ms, so
@@ -280,6 +287,15 @@ class PlaywrightCrawler:
         waited = self._throttle(url)
         if url.lower().endswith(".pdf"):
             raw = self._fetch_pdf(url)
+        elif self._force_render(url):
+            # Known JS/WAF-gated portal: render in the real browser FIRST (a plain
+            # GET can 200 with a bot-wall body, which no exception would catch).
+            # Degrade to the plain GET only if the browser itself fails, so a
+            # misconfigured allowlist entry can't take a source fully offline.
+            try:
+                raw = self._fetch_browser(url)
+            except Exception:
+                raw = self._fetch_http(url)
         else:
             # Server-side fetch first: government legislation text endpoints are
             # server-rendered, so a plain GET is both faster and more complete than a
@@ -295,6 +311,10 @@ class PlaywrightCrawler:
         return replace(
             raw, robots_allowed=True, crawl_delay_s=delay, throttle_wait_s=round(waited, 3)
         )
+
+    def _force_render(self, url: str) -> bool:
+        host = urlparse(url).netloc.lower().split(":")[0]
+        return any(host == h or host.endswith("." + h) for h in self.force_render_hosts)
 
     def _fetch_pdf(self, url: str) -> RawContent:
         import httpx

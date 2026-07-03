@@ -110,3 +110,50 @@ def test_gemini_valid_json_still_parses() -> None:
 
     raw, _usage = llm.structured_generate(system="s", prompt="p", schema=LlmMappingResponse)
     assert raw == {"provisions": []}
+
+
+def _client_truncated_then_ok() -> Any:
+    """First call returns MAX_TOKENS-truncated JSON; second (escalated) completes."""
+
+    class _Models:
+        calls: ClassVar[list[int]] = []
+
+        def generate_content(self, **kw: object) -> Any:
+            cfg = kw.get("config")
+            _Models.calls.append(getattr(cfg, "max_output_tokens", 0))
+            truncated = len(_Models.calls) == 1
+            text = (
+                '{"provisions": [{"indicator_code": "P7-I1", "verbat'
+                if truncated
+                else '{"provisions": []}'
+            )
+            finish = "MAX_TOKENS" if truncated else "STOP"
+
+            class _Reason:
+                name = finish
+
+            class _Cand:
+                finish_reason = _Reason()
+
+            class _Resp:
+                candidates: ClassVar = [_Cand()]
+                usage_metadata = None
+
+            _Resp.text = text  # type: ignore[attr-defined]
+            return _Resp()
+
+    class _Client:
+        models = _Models()
+
+    return _Client()
+
+
+def test_gemini_escalates_the_ceiling_once_on_truncation() -> None:
+    """A MAX_TOKENS-truncated response retries ONCE with a doubled ceiling (a live
+    dress-rehearsal failure mode, #43) — and the escalated attempt's JSON parses."""
+    llm = GeminiLlm(model="gemini-2.5-flash", api_key="x", max_tokens=1000)
+    client = _client_truncated_then_ok()
+    llm._client = client
+    payload, _usage = llm.structured_generate(system="s", prompt="p", schema=LlmMappingResponse)
+    assert payload == {"provisions": []}
+    assert client.models.calls == [1000, 2000]  # base ceiling, then doubled

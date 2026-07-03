@@ -35,6 +35,26 @@ Companies Act s199 — every snippet verbatim-verified, calibrated confidences
 0.80–0.90, **cost $0.0000**, ~100 s wall-clock on an Apple M4 Pro, no cloud, no
 key, no data leaving the machine.
 
+## Live dress rehearsal (full live stack, 3 Jul 2026)
+
+The complete live path — **Playwright crawl of the real government portals**
+(robots-aware, per-host politeness) + **SearXNG discovery** + **live Gemini
+mapping** — rehearsed end-to-end via `scripts/live_smoke.py`:
+
+| Economy | Live result |
+|---|---|
+| SG | **PASS** — 22 rows · 20 NEW · 40 sources · fidelity 100% |
+| AU | **PASS** — 5 rows · 40 sources · fidelity 100% |
+| MY | **PASS** — 8 rows · 3 NEW · 45 sources · fidelity 100% |
+| **TL (hold-out)** | **PASS** — 5 rows · 1 NEW · **66 live sources** · fidelity 100% |
+
+The rehearsal also *earned its keep*: Australia's first run exposed a real live
+bug (a verbose page drove Gemini past `max_output_tokens`, and the truncated
+JSON killed the run). Fixed the same day — the adapter now retries once with a
+doubled output ceiling, and one chunk's provider failure degrades to "that chunk
+yields nothing" instead of failing the economy. Known WAF/JS-gated portals
+(`force_render_hosts:` in `authorities.yaml`) go straight to the real browser.
+
 ## How these were produced
 
 ```bash
