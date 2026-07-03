@@ -1,0 +1,79 @@
+[
+  {
+    "url": "https://www.indiacode.nic.in/",
+    "domain": "www.indiacode.nic.in",
+    "country": "IN",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation_portal",
+    "discovered_via": "seed",
+    "quarantine_reason": "fetch_failed:FileNotFoundError",
+    "found_at": "2026-07-03T03:30:05.028300Z"
+  },
+  {
+    "url": "https://www.meity.gov.in/writereaddata/files/Digital%20Personal%20Data%20Protection%20Act%202023.pdf",
+    "domain": "www.meity.gov.in",
+    "country": "IN",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation",
+    "discovered_via": "seed",
+    "quarantine_reason": "fetch_failed:FileNotFoundError",
+    "found_at": "2026-07-03T03:30:05.028374Z"
+  },
+  {
+    "url": "https://www.indiacode.nic.in/handle/123456789/2021/dpdp-2023",
+    "domain": "www.indiacode.nic.in",
+    "country": "IN",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation",
+    "discovered_via": "fixture_en",
+    "quarantine_reason": null,
+    "found_at": "2026-07-03T03:30:05.028403Z"
+  },
+  {
+    "url": "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=11244",
+    "domain": "www.rbi.org.in",
+    "country": "IN",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation",
+    "discovered_via": "seed",
+    "quarantine_reason": null,
+    "found_at": "2026-07-03T03:30:05.254358Z"
+  },
+  {
+    "url": "https://www.meity.gov.in/content/it-spdi-rules-2011",
+    "domain": "www.meity.gov.in",
+    "country": "IN",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation",
+    "discovered_via": "seed",
+    "quarantine_reason": null,
+    "found_at": "2026-07-03T03:30:05.255790Z"
+  },
+  {
+    "url": "https://www.indiacode.nic.in/handle/123456789/1999/it-act-2000",
+    "domain": "www.indiacode.nic.in",
+    "country": "IN",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation",
+    "discovered_via": "seed",
+    "quarantine_reason": null,
+    "found_at": "2026-07-03T03:30:05.256901Z"
+  },
+  {
+    "url": "https://www.meity.gov.in/",
+    "domain": "www.meity.gov.in",
+    "country": "IN",
+    "authority_status": "authoritative",
+    "binding": "guidance",
+    "kind": "data_protection_authority",
+    "discovered_via": "seed",
+    "quarantine_reason": "fetch_failed:FileNotFoundError",
+    "found_at": "2026-07-03T03:30:05.258607Z"
+  }
+]

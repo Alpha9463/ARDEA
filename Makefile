@@ -57,6 +57,16 @@ eval: ## Score outputs against the Round 1 ground-truth database (SG default)
 eval-all: ## Score ALL 10 economies x both pillars vs the Round 1 + Round 2 databases
 	$(UV) run python -m eval.run --countries SG,AU,MY,TH,CN,IN,ID,RU,LA,MN --pillars 6,7
 
+.PHONY: package
+package: ## Regenerate submission/outputs — every economy x pillar, schema-checked
+	@set -e; for cc in SG AU MY TH CN IN ID RU LA MN TL; do \
+	  for p in 6 7; do \
+	    extra=""; [ "$$cc" = "TL" ] && extra="--allow-empty"; \
+	    .venv/bin/python run.py --country $$cc --pillar $$p --out submission/outputs; \
+	    .venv/bin/python -m eval.assert_schema $$extra submission/outputs/$${cc}_P$${p}/$${cc}_P$${p}.csv; \
+	  done; \
+	done
+
 .PHONY: run
 run: ## Run the pipeline (e.g. make run COUNTRY=SG PILLAR=6)
 	$(UV) run python run.py --country $(COUNTRY) --pillar $(PILLAR)

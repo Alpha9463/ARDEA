@@ -1,0 +1,8 @@
+{
+  "model_version": "stub-deterministic-v1+ocr:tesseract+tax:guide",
+  "input_tokens": 8837,
+  "output_tokens": 200,
+  "usd": 0.0,
+  "documents": 5,
+  "seconds": 0.24
+}

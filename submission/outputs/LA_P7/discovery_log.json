@@ -1,0 +1,57 @@
+[
+  {
+    "url": "https://laotradeportal.gov.la/",
+    "domain": "laotradeportal.gov.la",
+    "country": "LA",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation_portal",
+    "discovered_via": "seed",
+    "quarantine_reason": "fetch_failed:FileNotFoundError",
+    "found_at": "2026-07-03T03:30:09.268936Z"
+  },
+  {
+    "url": "https://laotradeportal.gov.la/upload/files/Legal_1557474430lo_LA.pdf",
+    "domain": "laotradeportal.gov.la",
+    "country": "LA",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation",
+    "discovered_via": "seed",
+    "quarantine_reason": "fetch_failed:FileNotFoundError",
+    "found_at": "2026-07-03T03:30:09.269010Z"
+  },
+  {
+    "url": "https://laotradeportal.gov.la/en/edp-law-25na",
+    "domain": "laotradeportal.gov.la",
+    "country": "LA",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation",
+    "discovered_via": "fixture_en",
+    "quarantine_reason": null,
+    "found_at": "2026-07-03T03:30:09.269039Z"
+  },
+  {
+    "url": "https://laocert.gov.la/",
+    "domain": "laocert.gov.la",
+    "country": "LA",
+    "authority_status": "authoritative",
+    "binding": "guidance",
+    "kind": "cybersecurity_authority",
+    "discovered_via": "seed",
+    "quarantine_reason": "fetch_failed:FileNotFoundError",
+    "found_at": "2026-07-03T03:30:09.496447Z"
+  },
+  {
+    "url": "https://laocert.gov.la/ftp_upload/Cyber_Crime_Law_EnVersion.pdf",
+    "domain": "laocert.gov.la",
+    "country": "LA",
+    "authority_status": "authoritative",
+    "binding": "binding",
+    "kind": "legislation",
+    "discovered_via": "fixture_en",
+    "quarantine_reason": null,
+    "found_at": "2026-07-03T03:30:09.496512Z"
+  }
+]
