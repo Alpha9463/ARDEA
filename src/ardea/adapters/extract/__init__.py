@@ -147,14 +147,32 @@ class RoutingExtractor:
         # Heuristic: an (almost) empty text layer means a scanned/image PDF -> OCR.
         # OCR yields one normalised blob (page boundaries are lost), so no offsets.
         if len(raw_text.strip()) < 40 * max(page_count, 1) and self._ocr is not None:
-            ocr_text, cer = self._ocr.ocr(data)
+            # Per-page OCR (when the backend supports it) so scanned multi-page
+            # documents get the same "page N" pinpoint locators as native PDFs —
+            # pages join with the native branch's separator and offsets record
+            # where each page starts. Single-page output is byte-identical to the
+            # old whole-blob path, so registered CER ground truths stay valid.
+            ocr_pages = getattr(self._ocr, "ocr_pages", None)
+            page_starts: list[int] | None = None
+            if callable(ocr_pages):
+                page_texts, cer = ocr_pages(data)
+                separator = "\n\n"
+                starts: list[int] = []
+                pos = 0
+                for page_text in page_texts:
+                    starts.append(pos)
+                    pos += len(page_text) + len(separator)
+                page_starts = starts
+                ocr_text = separator.join(page_texts)
+            else:  # duck-typed OCR backend without pagination — old behaviour
+                ocr_text, cer = self._ocr.ocr(data)
             # Promote the proxy CER to a TRUE character-error-rate (edit distance vs a
             # known transcript) when ground truth is registered for this scan; the
             # proxy stands in for live scans that have no transcript.
             reference = ocr_reference(raw.source_path or raw.url)
             if reference is not None:
                 cer = compute_cer(ocr_text, reference)
-            return ocr_text, page_count, cer, DocumentType.PDF_SCANNED, None
+            return ocr_text, page_count, cer, DocumentType.PDF_SCANNED, page_starts
         # Native PDF: normalise each page, then join — recording where each page
         # starts in the joined text, so a citation's char offset maps to its true
         # page (pinpoint "page N" locators on multi-page sources). Each page is

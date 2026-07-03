@@ -166,7 +166,7 @@ def test_ground_truth_matches_fixture_generator() -> None:
         (root / "data" / "fixtures" / "ocr_ground_truth.json").read_text(encoding="utf-8")
     )
     for name, doc in msf.DOCS.items():
-        expected = f"{doc['title']}\n{doc['subtitle']}\n\n{doc['body']}"
+        expected = msf.full_text(doc)
         assert (
             gt[name] == expected
         ), f"ground-truth transcript drifted from the generator for {name}"
