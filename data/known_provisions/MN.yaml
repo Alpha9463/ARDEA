@@ -16,6 +16,8 @@ known_laws:
     url: "https://legalinfo.mn/en/edtl/16531350476261"
   - law: "Banking Law of Mongolia"
     url: "https://legalinfo.mn/mn/detail/108"
+  - law: "Regulation on Technical Requirements for Processing Sensitive, Biometric, and Genetic Data"  # Order A/90 — 6.3 infra mandate
+    url: "https://legalinfo.mn/en/sensitive-data-technical-reg"
 
 # The GENERAL LAW an absence row cites (#49). Mongolia's horizontal data-protection
 # framework is the Law on Personal Data Protection (2021).

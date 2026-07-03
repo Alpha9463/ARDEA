@@ -134,6 +134,21 @@
     "content_type": "text/html",
     "note": "Russia Federal Law No. 152-FZ — ORIGINAL Russian text. Multilingual live-mining demo: Статья headers chunk, relevance defers to the mapper, and live Gemini maps the Russian provisions with verbatim Russian citations. The English-keyword stub cannot map Russian."
   },
+  "https://legalinfo.mn/en/sensitive-data-technical-reg": {
+    "file": "mn_sensitive_data_reg_2023.html",
+    "content_type": "text/html",
+    "note": "Mongolia Regulation on Technical Requirements for Processing Sensitive, Biometric, and Genetic Data (Order of the Minister of Electronic Development and Communications No. A/90, 2023) — gold-cited for P6-I3 (Art 3: processing server must be physically located in Mongolia, score 1.0)."
+  },
+  "https://ojk.go.id/en/pojk-11-2022-it-banks": {
+    "file": "id_ojk_it_reg_2022.html",
+    "content_type": "text/html",
+    "note": "Indonesia OJK Regulation No. 11/POJK.03/2022 on IT by Commercial Banks — gold-cited for P6-I3 (sectoral: banks must place data/disaster-recovery centres in Indonesia, score 1.0)."
+  },
+  "https://www.gov.cn/en/map-management-regulations": {
+    "file": "cn_map_management_regs.html",
+    "content_type": "text/html",
+    "note": "China Map Management Regulations 2016 — gold-cited for P6-I3 (Art 34: internet map service providers must keep map data on servers located within China, score 1.0)."
+  },
   "https://legalinfo.mn/en/pdp-law": {
     "file": "mn_pdp_law.html",
     "content_type": "text/html",

@@ -91,7 +91,8 @@ profiles:
               requirements on data centres — only requirements acting as a primary
               barrier to data movement.
             keywords: [data centre, data center, local server, establish infrastructure,
-                       physically located, on-premises, local facility]
+                       physically located, on-premises, local facility,
+                       servers located, disaster recovery]
             scoring:
               "1": "At least one infrastructure requirement exists."
               "0": "No infrastructure requirement."

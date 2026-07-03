@@ -16,6 +16,12 @@ from ardea.domain.models import AuthorityStatus, Binding
 from ardea.ports import AuthorityVerdict
 
 
+def _normalize(url: str) -> str:
+    """Scheme-insensitive, trailing-slash-insensitive URL key for exact matching."""
+    parsed = urlparse(url.strip().lower())
+    return f"{parsed.netloc}{parsed.path.rstrip('/')}?{parsed.query}".rstrip("?")
+
+
 class AuthorityGate:
     """AuthorityPort backed by the static authority registry."""
 
@@ -34,9 +40,23 @@ class AuthorityGate:
 
         entry = self._countries.get(country.upper(), {})
         known_domains: list[str] = [d.lower() for d in entry.get("domains", [])]
+        seeds = entry.get("seeds", [])
+
+        # An EXACT seed-URL match carries its own binding tag and wins outright — a
+        # specific binding statute URL (e.g. a sectoral regulation) must not be
+        # shadowed by a broader, non-binding host seed for the same domain (e.g. a
+        # ministry portal marked guidance) that happens to appear earlier.
+        for seed in seeds:
+            if _normalize(seed["url"]) == _normalize(url):
+                return AuthorityVerdict(
+                    status=AuthorityStatus.AUTHORITATIVE,
+                    binding=Binding.BINDING if seed.get("binding") else Binding.GUIDANCE,
+                    kind=seed.get("kind", "unknown"),
+                    reason="matched_seed_url",
+                )
 
         # Per-country known domains carry the strongest signal, incl. binding tag.
-        for seed in entry.get("seeds", []):
+        for seed in seeds:
             seed_host = urlparse(seed["url"]).netloc.lower()
             if host == seed_host or host.endswith("." + seed_host):
                 return AuthorityVerdict(
