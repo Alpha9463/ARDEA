@@ -7,7 +7,7 @@ ARDEA is a self-hostable AI pipeline for the UN/ESCAP × KMITL **Global Hackatho
 [![CI](https://github.com/Alpha9463/ARDEA/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
 
 **Mandatory scope:** Pillar 6 (Cross-border Data Flows) · Pillar 7 (Domestic Data Protection).
-**Economies covered (offline, zero-key):** Singapore · Australia · Malaysia (Round 1) + Thailand · China · India · Indonesia · Russian Federation · Lao PDR · Mongolia (final round).
+**Economies covered (offline, zero-key):** Singapore · Australia · Malaysia (Round 1) + Thailand · China · India · Indonesia · Russian Federation · Lao PDR · Mongolia · **Timor-Leste** (final round; TL is the 20-pt bonus economy — constitutional guarantee mined, honest cited absence rows, nothing fabricated).
 
 ---
 

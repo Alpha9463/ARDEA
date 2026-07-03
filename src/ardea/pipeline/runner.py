@@ -358,6 +358,17 @@ def _map_and_assemble(
             _merge_sources(existing, row)
 
     _score_pillar(container, country, pillar, verified, result, include_third_party)
+
+    # A pillar score is only meaningful if the engine actually LOOKED at something.
+    # Zero documents AND zero judged sources means discovery had nothing to examine
+    # (e.g. a mis/half-configured economy with no seeds) — scoring "found nothing"
+    # there would fabricate a plausible-looking number from pure absence defaults
+    # (the old hollow-economy 0.62 artifact). Genuine absence scoring stays intact:
+    # any judged source or ingested document (including the raw-text path) keeps
+    # the score.
+    if not documents and not result.sources:
+        result.pillar_score = None
+
     result.baseline_discrepancies = _baseline_discrepancies(container, country)
 
     elapsed = time.perf_counter() - started

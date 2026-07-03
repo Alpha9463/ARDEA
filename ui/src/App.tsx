@@ -38,9 +38,10 @@ interface FetchInfo {
   throttle_wait_s?: number | null;
 }
 
-// Round-1 sample economies + Round-2 targets (Thailand/India/Indonesia). The
+// Round-1 sample economies + the final-round targets, incl. Timor-Leste (the
+// 20-pt bonus economy — constitutional guarantee + honest absence rows). The
 // free-text box still accepts any normalizable economy; these are the shortlist.
-const COUNTRIES = ["SG", "AU", "MY", "TH", "IN", "ID", "CN", "LA", "MN", "RU"];
+const COUNTRIES = ["SG", "AU", "MY", "TH", "IN", "ID", "CN", "LA", "MN", "RU", "TL"];
 const STAGES = ["Discover", "Extract", "Map", "Verify", "Export"] as const;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
