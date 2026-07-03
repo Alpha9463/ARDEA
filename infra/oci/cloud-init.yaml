@@ -1,0 +1,26 @@
+#cloud-config
+# Bootstraps an OCI Ampere A1 (Ubuntu 22.04 aarch64) host for the ARDEA stack.
+# Installs Docker + compose plugin and opens the host firewall for the app ports.
+# The repo itself is pushed over SSH after boot (private repo), then `docker compose up`.
+package_update: true
+package_upgrade: false
+
+packages:
+  - ca-certificates
+  - curl
+  - rsync
+
+runcmd:
+  # Docker Engine + compose plugin (official convenience script).
+  - curl -fsSL https://get.docker.com -o /tmp/get-docker.sh
+  - sh /tmp/get-docker.sh
+  - usermod -aG docker ubuntu
+  - systemctl enable --now docker
+  # Ubuntu's default iptables on OCI images drops everything but SSH; open app ports.
+  - iptables -I INPUT 6 -m state --state NEW -p tcp --dport 8000 -j ACCEPT
+  - iptables -I INPUT 6 -m state --state NEW -p tcp --dport 5173 -j ACCEPT
+  - netfilter-persistent save || true
+  - mkdir -p /opt/ardea && chown ubuntu:ubuntu /opt/ardea
+  - touch /opt/ardea/.cloud-init-done
+
+final_message: "ARDEA host ready after $UPTIME seconds"
