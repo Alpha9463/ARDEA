@@ -1,0 +1,31 @@
+ARDEA — Autonomous Regulatory Discovery & Evidence Analyser
+Copyright 2026 The ARDEA authors.
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+--------------------------------------------------------------------------------
+Bundled legal-text fixtures (data/fixtures/)
+--------------------------------------------------------------------------------
+
+The HTML/PDF files under data/fixtures/ are CONDENSED RESEARCH MIRRORS of public
+legislation, included solely so the pipeline can be demonstrated fully offline
+(deterministic, no network). They are NOT official versions of the law and must
+not be represented as such. Each file's source is recorded in
+data/fixtures/manifest.json.
+
+Authoritative texts remain the property of, and should be obtained from, the
+respective governments and official gazettes, for example:
+
+  - Singapore   — Singapore Statutes Online (sso.agc.gov.sg). Reproduced under the
+                  SSO terms of use, which require attribution and prohibit
+                  representation as an official version.
+  - Australia   — Federal Register of Legislation (legislation.gov.au), Commonwealth
+                  of Australia, licensed CC-BY 4.0.
+  - Malaysia    — Laws of Malaysia, Attorney General's Chambers (lom.agc.gov.my).
+  - Thailand, China, India, Indonesia, Russian Federation, Lao PDR, Mongolia —
+                  official government gazettes / legislation portals as listed per
+                  file in data/fixtures/manifest.json.
+
+Outputs produced by ARDEA are AI-assisted research aids, not official legal
+determinations. Every exported citation is verbatim-verified against its source,
+but users should confirm against the authoritative text before relying on it.
