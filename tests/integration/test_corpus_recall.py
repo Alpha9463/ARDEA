@@ -63,6 +63,30 @@ from ardea.pipeline import run_pipeline
         # Timor-Leste (20-pt bonus, no gold sheet): the constitutional guarantee is
         # the economy's only real data-protection norm — s38(3) consent requirement.
         ("TL", Pillar.DOMESTIC, "P7-I1", "constitution-rdtl"),  # Constitution s38
+        # Round-2 recall fattening — each mirrors the exact instrument the Round-2
+        # gold cites for a previously-missed indicator (score > 0 / framework
+        # present under inverted polarity), never a fabrication.
+        ("TH", Pillar.CROSS_BORDER, "P6-I1", "credit-information-business"),  # s12 in-Kingdom
+        ("TH", Pillar.DOMESTIC, "P7-I2", "csa-2562"),  # Cyber Security Act — NCSC/CII
+        ("TH", Pillar.DOMESTIC, "P7-I3", "cca-2550"),  # Computer Crime Act s26 — 90 days
+        ("TH", Pillar.DOMESTIC, "P7-I5", "nia-2562"),  # National Intelligence Act s6
+        ("CN", Pillar.CROSS_BORDER, "P6-I1", "5730384"),  # Ride-Hailing Art 27 — in-mainland
+        ("CN", Pillar.DOMESTIC, "P7-I3", "5730384"),  # same Art 27 — 2-year retention
+        ("CN", Pillar.DOMESTIC, "P7-I2", "c_1119867116"),  # Cybersecurity Law Art 31 — CII
+        ("CN", Pillar.DOMESTIC, "P7-I5", "counterterrorism"),  # CT Law Art 18 — decryption
+        ("ID", Pillar.CROSS_BORDER, "P6-I1", "pojk-11-2022"),  # OJK — in-territory processing
+        ("ID", Pillar.CROSS_BORDER, "P6-I2", "pp-no-46"),  # GR 46 Art 21 — health data in ID
+        ("ID", Pillar.DOMESTIC, "P7-I3", "permenkominfo-20-2016"),  # MOCI 20/2016 Art 15
+        ("ID", Pillar.DOMESTIC, "P7-I2", "perpres-no-28"),  # PerPres 28/2021 — BSSN
+        ("ID", Pillar.DOMESTIC, "P7-I5", "39236"),  # Law 17/2011 Art 31 — BIN interception
+        ("RU", Pillar.CROSS_BORDER, "P6-I1", "12148567"),  # 152-FZ Art 12(7) — prohibition power
+        ("RU", Pillar.CROSS_BORDER, "P6-I3", "12148567"),  # 152-FZ Art 18(5) — databases in RF
+        ("RU", Pillar.DOMESTIC, "P7-I2", "12148555"),  # 149-FZ Art 16 — protection of information
+        ("RU", Pillar.DOMESTIC, "P7-I3", "186117"),  # 126-FZ Art 64 — Yarovaya retention
+        ("RU", Pillar.DOMESTIC, "P7-I5", "186117"),  # 126-FZ Art 64 — operational-investigative
+        ("MN", Pillar.DOMESTIC, "P7-I2", "16531350476261"),  # Law on Cybersecurity Art 1
+        ("LA", Pillar.DOMESTIC, "P7-I2", "Cyber_Crime_Law"),  # 61/NA Art 1 — framework
+        ("LA", Pillar.DOMESTIC, "P7-I3", "Cyber_Crime_Law"),  # 61/NA Art 40 — 90 days
     ],
 )
 def test_enriched_gold_provision_is_covered(

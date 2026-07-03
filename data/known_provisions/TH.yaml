@@ -17,6 +17,14 @@ provisions: []
 known_laws:
   - law: "Personal Data Protection Act B.E. 2562"          # 2019 — the DP anchor
     url: "http://www.ratchakitcha.soc.go.th/DATA/PDF/2562/A/069/T_0052.PDF"
+  - law: "Credit Information Business Operation Act B.E. 2545"   # sectoral 6.1 local processing
+    url: "https://www.bot.or.th/en/credit-information-business-act-2545"
+  - law: "Cyber Security Maintenance Act B.E. 2562"              # 7.2 dedicated framework
+    url: "https://www.ratchakitcha.soc.go.th/documents/csa-2562-en"
+  - law: "Computer-Related Crime Act B.E. 2550"                  # 7.3 traffic-data retention
+    url: "https://www.ratchakitcha.soc.go.th/documents/cca-2550-en"
+  - law: "National Intelligence Act B.E. 2562"                   # 7.5 intelligence access
+    url: "https://www.ratchakitcha.soc.go.th/documents/nia-2562-en"
   - law: "Cyber Security Maintenance Act B.E. 2562"         # 2019
     url: "https://www.ncsa.or.th/"
   - law: "Computer-Related Crime Act B.E. 2550"             # 2007 (2017 amend.)

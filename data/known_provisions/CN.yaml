@@ -18,6 +18,10 @@ known_laws:
     url: "https://www.cac.gov.cn/2016-11/07/c_1119867116.htm"
   - law: "Map Management Regulations 2016"                # sectoral 6.3 infra mandate
     url: "https://www.gov.cn/en/map-management-regulations"
+  - law: "Interim Measures for the Administration of Online Ride-Hailing Services 2016"  # 6.1 + 7.3
+    url: "https://www.gov.cn/zhengce/2022-12/06/content_5730384.htm"
+  - law: "Counterterrorism Law 2015"                      # 7.5 technical support/decryption
+    url: "https://www.gov.cn/en/counterterrorism-law-2015"
 
 # The GENERAL LAW an absence row cites (#49). China's horizontal personal-data
 # framework is the Personal Information Protection Law (PIPL) for both pillars.
