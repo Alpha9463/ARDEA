@@ -41,7 +41,15 @@ export function streamRun(
       }
     };
     es.addEventListener("done", () => finish());
-    es.onerror = () => finish(new Error("stream connection failed"));
+    // EventSource cannot read the HTTP status, so a 4xx (e.g. unrecognised economy)
+    // and a dead backend look identical here — say so, instead of a bare
+    // "stream connection failed" a judge can't act on.
+    es.onerror = () =>
+      finish(
+        new Error(
+          "The run could not start — check the economy name (e.g. SG or “Singapore”) and that the API server is running.",
+        ),
+      );
   });
 }
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
+import { sourceUrl } from "./api";
 import { findSnippetPage, loadPdf, renderPage, type HighlightBox } from "./pdf";
 
 const SCALE = 1.4;
@@ -27,7 +28,11 @@ export function PdfAuditView({ url, snippet, pageHint, title, onClose }: Props) 
     let cancelled = false;
     setStatus("loading");
     setPdf(null);
-    loadPdf(url)
+    // Load via the backend's manifest-gated same-origin proxy (like the OCR view):
+    // works fully offline and avoids CORS on live gov hosts. Falls back to the raw
+    // URL so a replayed run without a matching backend manifest still renders.
+    loadPdf(sourceUrl(url))
+      .catch(() => loadPdf(url))
       .then(async (doc) => {
         if (cancelled) return;
         const found = await findSnippetPage(doc, snippet, pageHint);
@@ -72,7 +77,13 @@ export function PdfAuditView({ url, snippet, pageHint, title, onClose }: Props) 
         </button>
       </div>
 
-      <blockquote className="audit-snippet">“{snippet}”</blockquote>
+      {snippet ? (
+        <blockquote className="audit-snippet">“{snippet}”</blockquote>
+      ) : (
+        <blockquote className="audit-snippet muted">
+          Absence row — no provision to quote; the cited general law is shown below.
+        </blockquote>
+      )}
 
       {status === "loading" && <p className="muted">Loading document…</p>}
 

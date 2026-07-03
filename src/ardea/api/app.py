@@ -115,14 +115,21 @@ def gold(country: str, pillar: int = 6) -> dict[str, object]:
     code = _resolve(RunRequest(country=country, pillar=pillar))
     try:
         from eval.gold import load_gold
+        from eval.run import _genuine_absence_codes
 
-        codes = sorted(load_gold(code).codes_for_pillar(pillar))
+        gold_set = load_gold(code)
+        codes = sorted(gold_set.codes_for_pillar(pillar))
+        # Gold codes whose substantive finding is a genuine absence (polarity-aware).
+        # A synthesized absence row covering one of these IS correct coverage —
+        # exposed so the UI recall KPI matches eval/run.py exactly instead of
+        # under-reporting (e.g. SG P6 showing 3/4 where `make eval` measures 4/4).
+        absence = sorted(_genuine_absence_codes(gold_set, load_indicator_registry("guide"), pillar))
         # `available` tracks whether gold DATA is present, not merely that the load
         # didn't raise: the loader now returns an empty set when the untracked
         # workbook is absent, so an empty result means "unavailable", not "0 recall".
-        return {"available": bool(codes), "codes": codes}
+        return {"available": bool(codes), "codes": codes, "absence_codes": absence}
     except Exception as exc:
-        return {"available": False, "codes": [], "reason": type(exc).__name__}
+        return {"available": False, "codes": [], "absence_codes": [], "reason": type(exc).__name__}
 
 
 def _resolve(req: RunRequest) -> str:

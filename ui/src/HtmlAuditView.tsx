@@ -100,13 +100,21 @@ export function HtmlAuditView({ url, snippet, locationReference, title, onClose 
         </button>
       </div>
 
-      <blockquote className="audit-snippet">“{snippet}”</blockquote>
-      <div className="loc-ref">
-        location reference <code>{locationReference}</code>
-        {anchor && (
-          <span className="muted small"> · jumped to the cited clause and highlighted it</span>
-        )}
-      </div>
+      {snippet ? (
+        <blockquote className="audit-snippet">“{snippet}”</blockquote>
+      ) : (
+        <blockquote className="audit-snippet muted">
+          Absence row — no provision to quote; the cited general law is shown below.
+        </blockquote>
+      )}
+      {locationReference && (
+        <div className="loc-ref">
+          location reference <code>{locationReference}</code>
+          {anchor && (
+            <span className="muted small"> · jumped to the cited clause and highlighted it</span>
+          )}
+        </div>
+      )}
 
       {status === "loading" && <p className="muted">Loading source page…</p>}
       {status === "error" && (
