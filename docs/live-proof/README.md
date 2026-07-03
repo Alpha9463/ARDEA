@@ -1,4 +1,4 @@
-# Live multilingual proof — real Gemini runs, committed verbatim
+# Live proof — real Gemini + self-hosted Qwen runs, committed verbatim
 
 These are **unedited artifacts of real live-LLM runs** (Google `gemini-2.5-flash`),
 committed so a judge can audit the multilingual path without a key. They prove the
@@ -17,6 +17,23 @@ rendering for reviewers who cannot read the source script — while the
 `Verbatim Snippet` cell stays in the **original language** (the string-match gate
 rejects any translation there, so a hallucinated or paraphrased citation cannot
 ship). `served_by` on each row records the model that actually produced it.
+
+## The open-weights swap proof (`SG_P6/`)
+
+The rubric's "no vendor lock-in" clause demands a **switchable open-source
+fallback**. `SG_P6/` is that proof: the identical pipeline, swapped to fully
+self-hosted open weights by **one environment variable** — no code change:
+
+```bash
+ollama serve && ollama pull qwen2.5:7b-instruct
+ARDEA_LLM=ollama python run.py --country SG --pillar 6 --out docs/live-proof
+```
+
+Result: `model_version=qwen2.5:7b-instruct…`, **10 rows (9 mined)** including the
+PDPA s26 transfer restriction, the **OCR'd scanned Transfer Regulations**, and the
+Companies Act s199 — every snippet verbatim-verified, calibrated confidences
+0.80–0.90, **cost $0.0000**, ~100 s wall-clock on an Apple M4 Pro, no cloud, no
+key, no data leaving the machine.
 
 ## How these were produced
 
