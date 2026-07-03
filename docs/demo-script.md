@@ -44,7 +44,7 @@ It finishes in well under a second. Expected stdout (verified verbatim):
 
 ```
 ✓ SG · Pillar 6 · taxonomy=guide · model=stub-deterministic-v1+ocr:tesseract+tax:guide
-  rows=5  new_evidence=4  sources=6  cost=$0.0000  (0.00s)
+  rows=9  new_evidence=5  sources=15  cost=$0.0000  (4.33s)
   csv            -> data/outputs/SG_P6/SG_P6.csv
   json           -> data/outputs/SG_P6/SG_P6.json
   discovery_log  -> data/outputs/SG_P6/discovery_log.json
@@ -55,7 +55,7 @@ Say out loud: *"No API key, no network, `cost=$0.0000` — fully reproducible fo
 judge on a fresh clone."* (Inputs are forgiving: `--country Singapore`, `sg`, or
 a typo all resolve — `README.md:27`.)
 
-Outputs land in `data/outputs/SG_P6/` — exactly **four files**, each aimed at a
+Outputs land in `data/outputs/SG_P6/` — exactly **six files**, each aimed at a
 different judge (`src/ardea/pipeline/export.py:4-7`; `README.md:39-45`).
 
 ### 1:00 — The CSV (policy judge): verbatim-verified rows
@@ -79,9 +79,9 @@ straight off the screen — don't paraphrase it; the whole thesis is that the ce
 
 Say: *"Every one of these snippets is guaranteed to string-match its source
 document — or the row never gets exported."* (`README.md:46,73`.) Note the
-`Notes` column reads `queued_for_review` — these rows were routed to the REVIEW
-queue (confidence below the 0.75 auto-accept bar), which is honest precision-
-over-recall behaviour (`src/ardea/pipeline/runner.py:21-24`;
+`Notes` column reads `below_auto_accept_confidence` on some rows — those were
+routed to the REVIEW queue (calibrated confidence below the 0.75 auto-accept
+bar), which is honest precision-over-recall behaviour (`src/ardea/pipeline/runner.py:21-24`;
 `src/ardea/pipeline/nodes.py:35`).
 
 ### 2:00 — discovery_log.json (autonomous discovery + authority gate)
@@ -119,7 +119,7 @@ cat data/outputs/SG_P6/cost_estimate.json
 
 Two numbers to land:
 
-- **NEW count** — `new_evidence=4` in stdout / `new_evidence_count` in
+- **NEW count** — `new_evidence=5` in stdout / `new_evidence_count` in
   `SG_P6.json`. A provision is **NEW** if ARDEA surfaced it independently of the
   sample kit. *"NEW evidence beyond the sample kit is **worth 20 of the 40
   Substantive Accuracy points**."* (verbatim figure —
@@ -284,7 +284,7 @@ make setup                     # or: pip install -e ".[dev,extract,eval,llm]"
 # 2. Green gate (lint + format-check + typecheck + offline tests)
 make ci
 
-# 3. Dry-run the EXACT demo command to a scratch dir; confirm 4 files + $0.0000
+# 3. Dry-run the EXACT demo command to a scratch dir; confirm 6 files + $0.0000
 python run.py --country SG --pillar 6 --out /tmp/ardea_preflight
 ls /tmp/ardea_preflight/SG_P6        # SG_P6.csv  SG_P6.json  discovery_log.json  cost_estimate.json
 
@@ -300,7 +300,7 @@ python -m eval.assert_schema /tmp/ardea_preflight/SG_P6/SG_P6.csv
 
 Checklist to tick:
 
-- [ ] `python run.py --country SG --pillar 6` prints `cost=$0.0000` and writes 4 files.
+- [ ] `python run.py --country SG --pillar 6` prints `cost=$0.0000` and writes 6 files (incl. the extended CSV + the baseline-discrepancies error-check).
 - [ ] `make ci` is green (`lint fmt-check typecheck test` — `Makefile:80-81`).
 - [ ] Terminal font is large; `data/outputs/SG_P6/SG_P6.csv` opens cleanly in your viewer.
 - [ ] You know the **verbatim** numbers cold: **15 pts** modularity, **20 of 40**
