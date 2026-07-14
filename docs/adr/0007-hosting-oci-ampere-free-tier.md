@@ -1,6 +1,8 @@
 # 0007 — Host the live stack on OCI Ampere A1 (Always Free)
 
-**Status:** Accepted · 2026-06-19
+**Status:** Accepted · 2026-06-19 · **Note 2026-07-15:** with ADR-0003 amended,
+the default compose stack (and the OCI deploy, which enables no extra profiles)
+runs searxng + api + ui; postgres/neo4j are opt-in `store`/`graph` profiles.
 
 ## Context
 ARDEA's live profile runs a self-contained Docker Compose stack — postgres

@@ -4,13 +4,18 @@
 #   docker compose -f infra/docker-compose.yml --profile oss up # + local LLM
 #
 # Profiles:
-#   (default)  postgres, neo4j, searxng, api, ui
+#   (default)  searxng, api, ui — the shipped pipeline (in-memory store)
+#   store      adds postgres+pgvector — durable store deferred; the pipeline does
+#              not consume it yet (ADR-0003 amendment)
+#   graph      adds neo4j — the discovery-graph projection adapter exists but is
+#              not wired into the runner yet (ADR-0003 amendment)
 #   oss        adds ollama for open-weight, self-hosted inference
 name: ardea
 
 services:
   postgres:
     image: pgvector/pgvector:pg16
+    profiles: ["store"]
     environment:
       POSTGRES_USER: ardea
       POSTGRES_PASSWORD: ardea
@@ -25,6 +30,7 @@ services:
 
   neo4j:
     image: neo4j:5.26-community
+    profiles: ["graph"]
     environment:
       NEO4J_AUTH: neo4j/ardea-dev-password
       NEO4J_PLUGINS: '["apoc"]'
@@ -45,17 +51,11 @@ services:
       dockerfile: infra/Dockerfile
     command: uvicorn ardea.api.app:app --host 0.0.0.0 --port 8000
     environment:
-      ARDEA_STORE: postgres
-      POSTGRES_DSN: postgresql://ardea:ardea@postgres:5432/ardea
-      NEO4J_URI: bolt://neo4j:7687
       SEARXNG_URL: http://searxng:8080
       ANTHROPIC_BASE_URL: ${ANTHROPIC_BASE_URL:-https://api.deepseek.com/anthropic}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       ARDEA_LLM: ${ARDEA_LLM:-deepseek}
     ports: ["8000:8000"]
-    depends_on:
-      postgres:
-        condition: service_healthy
 
   ui:
     build:

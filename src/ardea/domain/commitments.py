@@ -15,6 +15,8 @@ mixed / non-binding arrangements, or none on record -> score 1 (restrictive).
 
 from __future__ import annotations
 
+import re
+
 from pydantic import BaseModel, Field
 
 from ardea.domain.absence import ABSENCE_SERVED_BY
@@ -23,6 +25,13 @@ from ardea.domain.models import Coverage, DiscoveryTag, IndicatorScore, OutputRo
 
 # Curated reference data, not a model self-report — high but not a flat 1.0.
 _COMMITMENT_CONFIDENCE = 0.9
+
+
+def _short_name(agreement: str) -> str:
+    """Prefer the parenthesised short form ("... Agreement (DEPA)" -> "DEPA") so a
+    composed rationale stays inside the template's 300-char guidance for the cell."""
+    match = re.search(r"\(([^()]+)\)\s*$", agreement)
+    return match.group(1) if match else agreement
 
 
 class Commitment(BaseModel):
@@ -70,7 +79,7 @@ def score_commitments(spec: IndicatorSpec, cset: CommitmentSet | None) -> Indica
         score = 1.0
         rationale = "No binding cross-border data-flow agreement on record."
     if extras:
-        rationale += " Also party to: " + ", ".join(extras) + "."
+        rationale += " Also party to: " + ", ".join(_short_name(x) for x in extras) + "."
     return IndicatorScore(
         code=spec.code,
         rdtii_number=spec.rdtii_number or "",
@@ -85,7 +94,7 @@ def score_commitments(spec: IndicatorSpec, cset: CommitmentSet | None) -> Indica
 def commitment_rows(country: str, spec: IndicatorSpec, cset: CommitmentSet) -> list[OutputRow]:
     """One cited OutputRow per recorded agreement, so 6.5 is auditable like any
     other provision (the row's ``rdtii_score`` is stamped by the pillar scorer)."""
-    extras = ", ".join(cset.also_party_to)
+    extras = ", ".join(_short_name(x) for x in cset.also_party_to)
     rows: list[OutputRow] = []
     for c in cset.commitments:
         rationale = (
@@ -118,7 +127,14 @@ def commitment_rows(country: str, spec: IndicatorSpec, cset: CommitmentSet) -> l
                 flag_for_review=False,
                 source_urls=[c.source_url] if c.source_url else [],
                 law_names=[c.agreement],
-                notes=f"source=taped; binding={c.binding}",
+                # Notes carries the FULL treaty names (the rationale uses short
+                # forms to stay inside the 300-char template guidance).
+                notes=f"source=taped; binding={c.binding}"
+                + (
+                    f"; also_party_to: {', '.join(cset.also_party_to)}"
+                    if cset.also_party_to
+                    else ""
+                ),
                 ocr_quality_cer=None,
                 source_pdf_path=None,
                 raw_context=c.context or c.verbatim_excerpt,

@@ -8,7 +8,7 @@
     "kind": "legislation_portal",
     "discovered_via": "seed",
     "quarantine_reason": "fetch_failed:FileNotFoundError",
-    "found_at": "2026-07-03T03:30:02.719251Z"
+    "found_at": "2026-07-14T20:16:47.486862Z"
   },
   {
     "url": "https://www.gov.cn/xinwen/2021-08/20/content_5632486.htm",
@@ -19,7 +19,7 @@
     "kind": "legislation",
     "discovered_via": "seed",
     "quarantine_reason": "fetch_failed:FileNotFoundError",
-    "found_at": "2026-07-03T03:30:02.719324Z"
+    "found_at": "2026-07-14T20:16:47.486907Z"
   },
   {
     "url": "http://www.npc.gov.cn/en/pipl-2021",
@@ -30,7 +30,7 @@
     "kind": "legislation",
     "discovered_via": "fixture_en",
     "quarantine_reason": null,
-    "found_at": "2026-07-03T03:30:02.719352Z"
+    "found_at": "2026-07-14T20:16:47.486925Z"
   },
   {
     "url": "http://www.npc.gov.cn/npc/pipl-2021-zh",
@@ -41,7 +41,7 @@
     "kind": "legislation",
     "discovered_via": "fixture_zh",
     "quarantine_reason": null,
-    "found_at": "2026-07-03T03:30:02.946450Z"
+    "found_at": "2026-07-14T20:16:47.609075Z"
   },
   {
     "url": "https://www.cac.gov.cn/",
@@ -52,7 +52,7 @@
     "kind": "data_protection_authority",
     "discovered_via": "seed",
     "quarantine_reason": "fetch_failed:FileNotFoundError",
-    "found_at": "2026-07-03T03:30:02.948470Z"
+    "found_at": "2026-07-14T20:16:47.610818Z"
   },
   {
     "url": "https://www.gov.cn/en/map-management-regulations",
@@ -63,7 +63,7 @@
     "kind": "legislation",
     "discovered_via": "fixture_en",
     "quarantine_reason": null,
-    "found_at": "2026-07-03T03:30:02.948509Z"
+    "found_at": "2026-07-14T20:16:47.610850Z"
   },
   {
     "url": "https://www.gov.cn/zhengce/2022-12/06/content_5730384.htm",
@@ -74,7 +74,7 @@
     "kind": "legislation",
     "discovered_via": "fixture_en",
     "quarantine_reason": null,
-    "found_at": "2026-07-03T03:30:02.949754Z"
+    "found_at": "2026-07-14T20:16:47.611750Z"
   },
   {
     "url": "https://www.cac.gov.cn/2016-11/07/c_1119867116.htm",
@@ -85,7 +85,7 @@
     "kind": "legislation",
     "discovered_via": "fixture_en",
     "quarantine_reason": null,
-    "found_at": "2026-07-03T03:30:02.950926Z"
+    "found_at": "2026-07-14T20:16:47.612730Z"
   },
   {
     "url": "https://www.gov.cn/en/counterterrorism-law-2015",
@@ -96,6 +96,6 @@
     "kind": "legislation",
     "discovered_via": "fixture_en",
     "quarantine_reason": null,
-    "found_at": "2026-07-03T03:30:02.952157Z"
+    "found_at": "2026-07-14T20:16:47.613445Z"
   }
 ]

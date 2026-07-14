@@ -59,6 +59,7 @@ eval-all: ## Score ALL 10 economies x both pillars vs the Round 1 + Round 2 data
 
 .PHONY: package
 package: ## Regenerate submission/outputs — every economy x pillar, schema-checked
+	@[ -d Database ] || echo "WARNING: Database/ (untracked organiser materials) is absent — regenerated outputs will silently LACK baseline discrepancies and inventory Law-Number/Last-Amended backfill. Regenerate from a checkout that has it."
 	@set -e; for cc in SG AU MY TH CN IN ID RU LA MN TL; do \
 	  for p in 6 7; do \
 	    extra=""; [ "$$cc" = "TL" ] && extra="--allow-empty"; \
@@ -76,7 +77,7 @@ api: ## Serve the Audit UI backend (FastAPI)
 	$(UV) run uvicorn ardea.api.app:app --reload --port 8000
 
 .PHONY: up
-up: ## Start infra (postgres, neo4j, searxng, langfuse) via docker compose
+up: ## Start infra (searxng, api, ui) via docker compose — profiles: store, graph, oss
 	docker compose -f infra/docker-compose.yml up -d
 
 .PHONY: down

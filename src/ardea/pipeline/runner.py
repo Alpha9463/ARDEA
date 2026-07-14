@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import re
 import time
+from pathlib import Path
 from urllib.parse import urlparse
 
 from ardea.config import (
+    find_repo_root,
     load_authorities,
     load_commitments,
     load_general_laws,
@@ -43,6 +45,18 @@ _PILLAR_RE = re.compile(r"P(\d+)")
 # Statuses that were not auto-accepted -> OutputRow.needs_verification (the
 # precision-first routing signal, distinct from the legal-ambiguity flag_for_review).
 _NEEDS_VERIFICATION_STATUSES = (ReviewStatus.REVIEW, ReviewStatus.CONFLICT)
+
+
+def _repo_relative(path: str | None) -> str | None:
+    """A source path under the repo is recorded repo-relative, so committed
+    exports carry machine-independent paths (no local username, no churn when
+    the package is regenerated from a different checkout)."""
+    if not path:
+        return path
+    try:
+        return str(Path(path).resolve().relative_to(find_repo_root()))
+    except ValueError:
+        return path
 
 
 def _status_note(vm: VerifiedMapping) -> str | None:
@@ -127,7 +141,9 @@ def _row(vm: VerifiedMapping, document: Document) -> OutputRow:
         law_numbers=[document.law_number] if document.law_number else [],
         notes="; ".join(notes),
         ocr_quality_cer=document.ocr_cer,
-        source_pdf_path=document.source_path if document.doc_type in _PDF_TYPES else None,
+        source_pdf_path=_repo_relative(document.source_path)
+        if document.doc_type in _PDF_TYPES
+        else None,
         raw_context=raw_context,
         reasoning_trace=m.reasoning_trace,
         semantic_score=vm.semantic_score,

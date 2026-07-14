@@ -3,7 +3,7 @@
   "pillar": 6,
   "taxonomy_profile": "guide",
   "model_version": "stub-deterministic-v1+ocr:tesseract+tax:guide",
-  "processing_time_seconds": 4.142,
+  "processing_time_seconds": 2.947,
   "documents": 4,
   "new_evidence_count": 5,
   "pillar_score": {
@@ -52,7 +52,7 @@
         "score": 0.0,
         "weight": 0.08,
         "coverage": "unknown",
-        "rationale": "Party to a binding cross-border data-flow agreement (CPTPP). Also party to: Digital Economy Partnership Agreement (DEPA), Australia–Singapore Digital Economy Agreement (SADEA), Regional Comprehensive Economic Partnership (RCEP).",
+        "rationale": "Party to a binding cross-border data-flow agreement (CPTPP). Also party to: DEPA, SADEA, RCEP.",
         "evidence_count": 1
       }
     ]
@@ -257,7 +257,7 @@
       "law_numbers": [],
       "notes": "below_auto_accept_confidence; discovered_via=bundled",
       "ocr_quality_cer": 0.0015,
-      "source_pdf_path": "/Users/abdallahazazy/Code & Projects/ARDEA/data/fixtures/sg_pdpa_transfer_scanned.pdf",
+      "source_pdf_path": "data/fixtures/sg_pdpa_transfer_scanned.pdf",
       "raw_context": "PERSONAL DATA PROTECTION (TRANSFER OF PERSONAL DATA) REGULATIONS\n\n3.—(1) An organisation must not transfer any personal data to a country or\nterritory outside Singapore except in accordance with these Regulations.\n\n3.—(2) Before transferring personal data overseas, an organisation must take\nappropriate steps to ensure that the recipient is bound by legally enforceable\nob",
       "reasoning_trace": "Matched candidate keyword 'must not transfer'.",
       "semantic_score": 0.1989,
@@ -295,7 +295,7 @@
       "law_numbers": [],
       "notes": "below_auto_accept_confidence; discovered_via=bundled",
       "ocr_quality_cer": 0.0015,
-      "source_pdf_path": "/Users/abdallahazazy/Code & Projects/ARDEA/data/fixtures/sg_pdpa_transfer_scanned.pdf",
+      "source_pdf_path": "data/fixtures/sg_pdpa_transfer_scanned.pdf",
       "raw_context": "that is comparable to the\nprotection under the Personal Data Protection Act 2012.\n\n4.2(1) An organisation may transfer personal data to a country or territory\noutside Singapore where the individual consents to the transfer of the\npersonal data to the recipient.",
       "reasoning_trace": "Matched candidate keyword 'consents to the transfer'.",
       "semantic_score": 0.2574,
@@ -470,7 +470,7 @@
       "discovery_tag": "KNOWN",
       "location_reference": "Article 14.11",
       "verbatim_snippet": "Each Party shall allow the cross-border transfer of information by electronic means, including personal information, when this activity is for the conduct of the business of a covered person.",
-      "mapping_rationale": "SG is party to Comprehensive and Progressive Agreement for Trans-Pacific Partnership (CPTPP), whose Article 14.11 is a binding commitment on cross-border data flows; also party to Digital Economy Partnership Agreement (DEPA), Australia–Singapore Digital Economy Agreement (SADEA), Regional Comprehensive Economic Partnership (RCEP).",
+      "mapping_rationale": "SG is party to Comprehensive and Progressive Agreement for Trans-Pacific Partnership (CPTPP), whose Article 14.11 is a binding commitment on cross-border data flows; also party to DEPA, SADEA, RCEP.",
       "source_url": "https://www.mti.gov.sg/Trade/Free-Trade-Agreements/CPTPP",
       "confidence": 0.9,
       "relevance": 1.0,
@@ -484,7 +484,7 @@
         "Comprehensive and Progressive Agreement for Trans-Pacific Partnership"
       ],
       "law_numbers": [],
-      "notes": "source=taped; binding=binding",
+      "notes": "source=taped; binding=binding; also_party_to: Digital Economy Partnership Agreement (DEPA), Australia–Singapore Digital Economy Agreement (SADEA), Regional Comprehensive Economic Partnership (RCEP)",
       "ocr_quality_cer": null,
       "source_pdf_path": null,
       "raw_context": "Article 14.11: Cross-Border Transfer of Information by Electronic Means. 1. The Parties recognise that each Party may have its own regulatory requirements concerning the transfer of information by electronic means. 2. Each Party shall allow the cross-border transfer of information by electronic means, including personal information, when this activity is for the conduct of the business of a covered person. 3. Nothing in this Article shall prevent a Party from adopting or maintaining measures inconsistent with paragraph 2 to achieve a legitimate public policy objective, provided that the measure is not applied in a manner which would constitute a means of arbitrary or unjustifiable discrimination or a disguised restriction on trade and does not impose restrictions on transfers of information greater than are required to achieve the objective.",

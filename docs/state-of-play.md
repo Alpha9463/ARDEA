@@ -2,9 +2,10 @@
 
 > **Canonical baseline. Read this first.** Any agent session — even with zero memory —
 > should read this file and immediately know what is *shipped and verified* vs *left*.
-> _Last verified: 2026-07-03 (PM) against `main` @ `1eeb98b` (PRs #99–#119). Verified via
-> CI run #212 + Docker #111 (both green at HEAD) and file-level audit; organiser Drive
-> folder re-checked the same day — no materials newer than the local untracked copies._
+> _Last verified: 2026-07-14 against `main` @ `614bd0a` (PRs #99–#120) by a 21-agent
+> adversarial compliance audit (every claim below re-derived in code at HEAD); previously
+> 2026-07-03 via CI run #212 + Docker #111. Organiser Drive re-checked 3 Jul — no
+> materials newer than the local untracked copies._
 
 ## Orientation
 
@@ -21,7 +22,8 @@ Demo bootstrap/pre-flight: `bash scripts/demo_setup.sh` (13 idempotent checks).
 
 - **Tests green · ruff clean · mypy clean in every env.** Full gate:
   `ruff check src tests eval && mypy src && pytest -m "not live" -q` (venv python).
-  CI at HEAD (`1eeb98b`, run #212): 450 passed / 22 env-skips on the bare clone
+  CI green at `1eeb98b` (run #212) and re-verified on the #121 branch (527 passed
+  incl. the new submission-package suite): 450 passed / 22 env-skips on the bare clone
   (skips = optional extras + untracked organiser files), green on py3.11 AND py3.12;
   ~476 locally with all extras installed.
 - **Coverage**: all 11 economies × both pillars offline — SG/AU/MY + TH/CN/IN/ID/RU/LA/MN
@@ -32,7 +34,12 @@ Demo bootstrap/pre-flight: `bash scripts/demo_setup.sh` (13 idempotent checks).
   citation fidelity 100% everywhere, alignment 100% in 19/20. Reproduce: `make eval-all`
   (organiser workbooks required locally under `Database/`, never committed).
 - **Deliverable 2 packaged**: `make package` → `submission/outputs/` (22 slices,
-  each official CSV schema-checked; TL_P6 deliberately header-only). Committed.
+  each official CSV schema-checked; TL_P6 deliberately header-only). Committed —
+  regenerated at HEAD 14 Jul (the #114-era package predated the #119 backfill: MY
+  now ships Act 709 + Last-Amended years + page-2 scanned locators; rationales
+  ≤300 chars; official Last-Amended cells are bare years per template guidance).
+  **Regenerate only from a checkout with `Database/` present** — without it the
+  baseline discrepancies + inventory backfill silently vanish (`make package` warns).
 - **Live proofs committed** (`docs/live-proof/`): real Gemini multilingual runs
   (verified 第四十条 / Статья 18 / มาตรา ๑๙ citations + `EN gloss:` notes) AND the
   open-weights swap on tape (`ARDEA_LLM=ollama`, qwen2.5:7b-instruct, 10 rows, $0).
@@ -72,15 +79,15 @@ Demo bootstrap/pre-flight: `bash scripts/demo_setup.sh` (13 idempotent checks).
 - Organiser materials (`Database/`, `Assignments/`, templates, `introduction information/`)
   are untracked — read freely, never commit.
 
-## What is left (as of 3 Jul)
+## What is left (as of 14 Jul)
 
 | Owner | Item |
 |---|---|
 | **User** | #42 screen recording (≤10 min, scanned-PDF → citation) + pitch deck (12-section organiser template; ammunition: 18/20 @100%, Qwen swap on tape, multilingual live proof, TL bonus, MY error-checking) |
-| **User** | Submission mechanics (private repo vs archive upload) + organiser Q&A: which taxonomy profile grades Round 1 (`guide` default vs `template`) |
+| **User** | Organiser Q&A + submission mechanics: upload channel (private repo vs archive), which taxonomy profile grades Round 1 (`guide` default vs `template`), and article- vs paragraph-level citation granularity (template Instructions say "article AND paragraph"; all 109 committed rows cite section-level) |
 | Operational | Run `infra/oci/watch.sh` in the days before 3 Aug (A1 capacity still "out of host capacity" as of 3 Jul); plan-B = local stack + cloudflared tunnel |
-| Optional | `docs/pitch.md` refresh to mirror the deck (last touched at #77 — pre-dates eval results, live proofs, TL bonus) |
-| Hygiene | Untracked `docs/rdtii-gap-recheck.md` is STALE where it conflicts with current code (ollama IS wired, known_provisions URLs ARE populated, real ground-truth CER exists, page locators landed in #119) — treat the tables above as truth; delete or regenerate it |
+| Optional | Paragraph-level `Article / Section` refs ("Section 129(1)" not "Section 129") — the template Instructions ask for paragraph granularity and the Overview deck's "strong row" shows it; deferred because refs are compared against guide-numbered gold (eval parity risk) — decide after organiser Q&A |
+| Hygiene | Untracked `docs/rdtii-gap-recheck.md` is STALE (its open P0s — ollama wiring, CER proxy, page locators, template diff — were re-audited 14 Jul and are all closed at HEAD); delete it. `docs/pitch.md` was refreshed in #120 (old "refresh pitch.md" item CLOSED) |
 
 ## Environment state on the dev/demo Mac (3 Jul)
 

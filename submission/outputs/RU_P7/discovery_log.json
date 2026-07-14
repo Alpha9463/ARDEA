@@ -8,7 +8,7 @@
     "kind": "legislation_portal",
     "discovered_via": "seed",
     "quarantine_reason": "fetch_failed:FileNotFoundError",
-    "found_at": "2026-07-03T03:30:07.843993Z"
+    "found_at": "2026-07-14T20:16:50.099121Z"
   },
   {
     "url": "https://base.garant.ru/12148567/en",
@@ -19,7 +19,7 @@
     "kind": "legislation",
     "discovered_via": "fixture_en",
     "quarantine_reason": null,
-    "found_at": "2026-07-03T03:30:07.844065Z"
+    "found_at": "2026-07-14T20:16:50.099163Z"
   },
   {
     "url": "https://base.garant.ru/12148567/ru",
@@ -30,7 +30,7 @@
     "kind": "legislation",
     "discovered_via": "fixture_ru",
     "quarantine_reason": null,
-    "found_at": "2026-07-03T03:30:08.069478Z"
+    "found_at": "2026-07-14T20:16:50.213662Z"
   },
   {
     "url": "https://rkn.gov.ru/",
@@ -41,7 +41,7 @@
     "kind": "data_protection_authority",
     "discovered_via": "seed",
     "quarantine_reason": "fetch_failed:FileNotFoundError",
-    "found_at": "2026-07-03T03:30:08.071442Z"
+    "found_at": "2026-07-14T20:16:50.214833Z"
   },
   {
     "url": "https://base.garant.ru/12148555/",
@@ -52,7 +52,7 @@
     "kind": "legislation",
     "discovered_via": "fixture_en",
     "quarantine_reason": null,
-    "found_at": "2026-07-03T03:30:08.071478Z"
+    "found_at": "2026-07-14T20:16:50.214855Z"
   },
   {
     "url": "https://base.garant.ru/186117/",
@@ -63,6 +63,6 @@
     "kind": "legislation",
     "discovered_via": "fixture_en",
     "quarantine_reason": null,
-    "found_at": "2026-07-03T03:30:08.072537Z"
+    "found_at": "2026-07-14T20:16:50.215485Z"
   }
 ]

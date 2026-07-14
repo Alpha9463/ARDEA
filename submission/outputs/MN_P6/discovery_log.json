@@ -8,7 +8,7 @@
     "kind": "legislation_portal",
     "discovered_via": "seed",
     "quarantine_reason": "fetch_failed:FileNotFoundError",
-    "found_at": "2026-07-03T03:30:09.966910Z"
+    "found_at": "2026-07-14T20:16:51.197685Z"
   },
   {
     "url": "https://legalinfo.mn/mn/detail?lawId=16390288615991",
@@ -19,7 +19,7 @@
     "kind": "legislation",
     "discovered_via": "seed",
     "quarantine_reason": "fetch_failed:FileNotFoundError",
-    "found_at": "2026-07-03T03:30:09.966996Z"
+    "found_at": "2026-07-14T20:16:51.197727Z"
   },
   {
     "url": "https://legalinfo.mn/en/pdp-law",
@@ -30,7 +30,7 @@
     "kind": "legislation",
     "discovered_via": "fixture_en",
     "quarantine_reason": null,
-    "found_at": "2026-07-03T03:30:09.967025Z"
+    "found_at": "2026-07-14T20:16:51.197746Z"
   },
   {
     "url": "https://legalinfo.mn/en/sensitive-data-technical-reg",
@@ -41,7 +41,7 @@
     "kind": "legislation",
     "discovered_via": "fixture_en",
     "quarantine_reason": null,
-    "found_at": "2026-07-03T03:30:10.189852Z"
+    "found_at": "2026-07-14T20:16:51.312733Z"
   },
   {
     "url": "https://legalinfo.mn/en/edtl/16531350476261",
@@ -52,6 +52,6 @@
     "kind": "legislation",
     "discovered_via": "fixture_en",
     "quarantine_reason": null,
-    "found_at": "2026-07-03T03:30:10.191550Z"
+    "found_at": "2026-07-14T20:16:51.313964Z"
   }
 ]

@@ -3,7 +3,7 @@
   "pillar": 6,
   "taxonomy_profile": "guide",
   "model_version": "stub-deterministic-v1+ocr:tesseract+tax:guide",
-  "processing_time_seconds": 2.256,
+  "processing_time_seconds": 2.007,
   "documents": 4,
   "new_evidence_count": 1,
   "pillar_score": {
@@ -52,7 +52,7 @@
         "score": 0.0,
         "weight": 0.08,
         "coverage": "unknown",
-        "rationale": "Party to a binding cross-border data-flow agreement (CPTPP). Also party to: Regional Comprehensive Economic Partnership (RCEP).",
+        "rationale": "Party to a binding cross-border data-flow agreement (CPTPP). Also party to: RCEP.",
         "evidence_count": 1
       }
     ]
@@ -369,15 +369,15 @@
     {
       "economy": "MY",
       "law_name": "PERSONAL DATA PROTECTION ACT 2010",
-      "law_number": "",
-      "last_amended": "",
+      "law_number": "Act 709",
+      "last_amended": "2024",
       "pillar": 6,
       "indicator_id": "P6-I4",
       "coverage": "unknown",
       "sector": "",
       "article_section": "Section 129",
       "discovery_tag": "KNOWN",
-      "location_reference": "page 1",
+      "location_reference": "page 2",
       "verbatim_snippet": "consent to the transfer of his personal data to a place outside Malaysia.",
       "mapping_rationale": "This provision addresses 'consent to the transfer', matching P6-I4 (Conditional flow regimes).",
       "source_url": "https://lom.agc.gov.my/akta/Act709-scanned.pdf",
@@ -387,7 +387,8 @@
       "flag_for_review": false,
       "needs_verification": true,
       "source_urls": [
-        "https://lom.agc.gov.my/akta/Act709-scanned.pdf"
+        "https://lom.agc.gov.my/akta/Act709-scanned.pdf",
+        "https://mohre.um.edu.my/img/files/Personal%20Data%20Protection%20(PDPA)%20Act%202010.pdf"
       ],
       "law_names": [
         "PERSONAL DATA PROTECTION ACT 2010"
@@ -395,8 +396,8 @@
       "law_numbers": [],
       "notes": "below_auto_accept_confidence; discovered_via=bundled",
       "ocr_quality_cer": 0.0028,
-      "source_pdf_path": "/Users/abdallahazazy/Code & Projects/ARDEA/data/fixtures/my_pdpa_transfer_scanned.pdf",
-      "raw_context": "ch place as specified by the Minister, by notification\npublished in the Gazette.\n\n129.—(3) Subsection (1) shall not apply where the data subject has given his\n\nconsent to the transfer of his personal data to a place outside Malaysia.\n\n129.—(4) Notwithstanding subsection (1), a data user may transfer any personal\ndata to a place outside Malaysia if the data user has taken all reasonable prec",
+      "source_pdf_path": "data/fixtures/my_pdpa_transfer_scanned.pdf",
+      "raw_context": "h place as specified by the Minister, by notification\npublished in the Gazette.\n\n\n129.—(3) Subsection (1) shall not apply where the data subject has given his\n\nconsent to the transfer of his personal data to a place outside Malaysia.\n\n129.—(4) Notwithstanding subsection (1), a data user may transfer any personal\ndata to a place outside Malaysia if the data user has taken all reasonable prec",
       "reasoning_trace": "Matched candidate keyword 'consent to the transfer'.",
       "semantic_score": 0.2608,
       "keyword_score": 0.1111,
@@ -407,15 +408,15 @@
     {
       "economy": "MY",
       "law_name": "PERSONAL DATA PROTECTION ACT 2010",
-      "law_number": "",
-      "last_amended": "",
+      "law_number": "Act 709",
+      "last_amended": "2024",
       "pillar": 6,
       "indicator_id": "P6-I4",
       "coverage": "unknown",
       "sector": "",
       "article_section": "Section 129",
       "discovery_tag": "KNOWN",
-      "location_reference": "page 1",
+      "location_reference": "page 2",
       "verbatim_snippet": "comparable standard of protection.",
       "mapping_rationale": "This provision addresses 'comparable standard', matching P6-I4 (Conditional flow regimes).",
       "source_url": "https://lom.agc.gov.my/akta/Act709-scanned.pdf",
@@ -425,7 +426,8 @@
       "flag_for_review": false,
       "needs_verification": true,
       "source_urls": [
-        "https://lom.agc.gov.my/akta/Act709-scanned.pdf"
+        "https://lom.agc.gov.my/akta/Act709-scanned.pdf",
+        "https://mohre.um.edu.my/img/files/Personal%20Data%20Protection%20(PDPA)%20Act%202010.pdf"
       ],
       "law_names": [
         "PERSONAL DATA PROTECTION ACT 2010"
@@ -433,7 +435,7 @@
       "law_numbers": [],
       "notes": "below_auto_accept_confidence; discovered_via=bundled",
       "ocr_quality_cer": 0.0028,
-      "source_pdf_path": "/Users/abdallahazazy/Code & Projects/ARDEA/data/fixtures/my_pdpa_transfer_scanned.pdf",
+      "source_pdf_path": "data/fixtures/my_pdpa_transfer_scanned.pdf",
       "raw_context": "ace outside Malaysia if the data user has taken all reasonable precautions\nand exercised all due diligence to ensure that the personal data will be afforded a\n\ncomparable standard of protection.",
       "reasoning_trace": "Matched candidate keyword 'comparable standard'.",
       "semantic_score": 0.287,
@@ -445,8 +447,8 @@
     {
       "economy": "MY",
       "law_name": "Personal Data Protection Act 2010",
-      "law_number": "",
-      "last_amended": "",
+      "law_number": "Act 709",
+      "last_amended": "2024",
       "pillar": 6,
       "indicator_id": "P6-I1",
       "coverage": "unknown",
@@ -463,7 +465,8 @@
       "flag_for_review": false,
       "needs_verification": true,
       "source_urls": [
-        "https://lom.agc.gov.my/akta/Act709"
+        "https://lom.agc.gov.my/akta/Act709",
+        "https://mohre.um.edu.my/img/files/Personal%20Data%20Protection%20(PDPA)%20Act%202010.pdf"
       ],
       "law_names": [
         "Personal Data Protection Act 2010"
@@ -483,8 +486,8 @@
     {
       "economy": "MY",
       "law_name": "Personal Data Protection Act 2010",
-      "law_number": "",
-      "last_amended": "",
+      "law_number": "Act 709",
+      "last_amended": "2024",
       "pillar": 6,
       "indicator_id": "P6-I4",
       "coverage": "unknown",
@@ -501,7 +504,8 @@
       "flag_for_review": false,
       "needs_verification": true,
       "source_urls": [
-        "https://lom.agc.gov.my/akta/Act709"
+        "https://lom.agc.gov.my/akta/Act709",
+        "https://mohre.um.edu.my/img/files/Personal%20Data%20Protection%20(PDPA)%20Act%202010.pdf"
       ],
       "law_names": [
         "Personal Data Protection Act 2010"
@@ -521,8 +525,8 @@
     {
       "economy": "MY",
       "law_name": "Personal Data Protection Act 2010",
-      "law_number": "",
-      "last_amended": "",
+      "law_number": "Act 709",
+      "last_amended": "2024",
       "pillar": 6,
       "indicator_id": "P6-I4",
       "coverage": "unknown",
@@ -539,7 +543,8 @@
       "flag_for_review": false,
       "needs_verification": true,
       "source_urls": [
-        "https://lom.agc.gov.my/akta/Act709"
+        "https://lom.agc.gov.my/akta/Act709",
+        "https://mohre.um.edu.my/img/files/Personal%20Data%20Protection%20(PDPA)%20Act%202010.pdf"
       ],
       "law_names": [
         "Personal Data Protection Act 2010"
@@ -559,8 +564,8 @@
     {
       "economy": "MY",
       "law_name": "Personal Data Protection Act 2010",
-      "law_number": "",
-      "last_amended": "",
+      "law_number": "Act 709",
+      "last_amended": "2024",
       "pillar": 6,
       "indicator_id": "P6-I4",
       "coverage": "unknown",
@@ -577,7 +582,8 @@
       "flag_for_review": false,
       "needs_verification": true,
       "source_urls": [
-        "https://lom.agc.gov.my/akta/Act709"
+        "https://lom.agc.gov.my/akta/Act709",
+        "https://mohre.um.edu.my/img/files/Personal%20Data%20Protection%20(PDPA)%20Act%202010.pdf"
       ],
       "law_names": [
         "Personal Data Protection Act 2010"
@@ -597,8 +603,8 @@
     {
       "economy": "MY",
       "law_name": "Income Tax Act 1967",
-      "law_number": "",
-      "last_amended": "",
+      "law_number": "Act 53",
+      "last_amended": "December 2018",
       "pillar": 6,
       "indicator_id": "P6-I2",
       "coverage": "unknown",
@@ -615,7 +621,8 @@
       "flag_for_review": false,
       "needs_verification": true,
       "source_urls": [
-        "https://lom.agc.gov.my/akta/Act53"
+        "https://lom.agc.gov.my/akta/Act53",
+        "https://www.hasil.gov.my/media/znonhmuj/20231101-income-tax-act-1967-act-53.pdf"
       ],
       "law_names": [
         "Income Tax Act 1967"
@@ -683,7 +690,7 @@
       "discovery_tag": "KNOWN",
       "location_reference": "Article 14.11",
       "verbatim_snippet": "Each Party shall allow the cross-border transfer of information by electronic means, including personal information, when this activity is for the conduct of the business of a covered person.",
-      "mapping_rationale": "MY is party to Comprehensive and Progressive Agreement for Trans-Pacific Partnership (CPTPP), whose Article 14.11 is a binding commitment on cross-border data flows; also party to Regional Comprehensive Economic Partnership (RCEP).",
+      "mapping_rationale": "MY is party to Comprehensive and Progressive Agreement for Trans-Pacific Partnership (CPTPP), whose Article 14.11 is a binding commitment on cross-border data flows; also party to RCEP.",
       "source_url": "https://fta.miti.gov.my/index.php/pages/view/cptpp",
       "confidence": 0.9,
       "relevance": 1.0,
@@ -697,7 +704,7 @@
         "Comprehensive and Progressive Agreement for Trans-Pacific Partnership"
       ],
       "law_numbers": [],
-      "notes": "source=taped; binding=binding",
+      "notes": "source=taped; binding=binding; also_party_to: Regional Comprehensive Economic Partnership (RCEP)",
       "ocr_quality_cer": null,
       "source_pdf_path": null,
       "raw_context": "Article 14.11: Cross-Border Transfer of Information by Electronic Means. 1. The Parties recognise that each Party may have its own regulatory requirements concerning the transfer of information by electronic means. 2. Each Party shall allow the cross-border transfer of information by electronic means, including personal information, when this activity is for the conduct of the business of a covered person. 3. Nothing in this Article shall prevent a Party from adopting or maintaining measures inconsistent with paragraph 2 to achieve a legitimate public policy objective, provided that the measure is not applied in a manner which would constitute a means of arbitrary or unjustifiable discrimination or a disguised restriction on trade and does not impose restrictions on transfers of information greater than are required to achieve the objective.",

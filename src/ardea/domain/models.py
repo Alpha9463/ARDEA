@@ -9,6 +9,7 @@ and the Audit-UI API.
 from __future__ import annotations
 
 import bisect
+import re
 from datetime import UTC, datetime
 from enum import IntEnum, StrEnum
 
@@ -308,6 +309,18 @@ def _fmt(value: float | None) -> str:
     return "" if value is None else f"{value:.2f}"
 
 
+_YEAR_RE = re.compile(r"\b(1[89]\d{2}|2\d{3})\b")
+
+
+def _official_year(last_amended: str) -> str:
+    """The template asks for the *year* of the most recent amendment, so the
+    official cell collapses any richer value ("February 2021", "2018-12-30") to
+    its year; the full string stays in the extended CSV + JSON. Text without a
+    recognisable CE year passes through unchanged."""
+    match = _YEAR_RE.search(last_amended)
+    return match.group(1) if match else last_amended
+
+
 class OutputRow(BaseModel):
     """One provision -> indicator mapping, in the official submission schema.
 
@@ -399,7 +412,7 @@ class OutputRow(BaseModel):
             official_name(self.economy),
             " ; ".join(self.all_laws()),
             " ; ".join(self.all_law_numbers()),
-            self.last_amended,
+            _official_year(self.last_amended),
             self.indicator_id,
             self.article_section,
             self.discovery_tag.value,

@@ -78,7 +78,7 @@ def main(argv: list[str]) -> int:
         for p in problems:
             print(f"FAIL: {p}", file=sys.stderr)
         return 1
-    print(f"OK: {argv[0]} matches the official output schema with data rows.")
+    print(f"OK: {argv[0]} matches the official output schema.")
     return 0
 
 

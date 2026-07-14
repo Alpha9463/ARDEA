@@ -72,3 +72,8 @@ output varies run to run; the gate guarantees every exported quote is real).
 `cost_estimate.json` in each folder carries the measured token counts and USD for
 that run. Only rows that **passed** verification are exported — citation fidelity
 in these files is 100% by construction, not by sampling.
+
+> **Format note:** these artifacts predate the #121 official-cell fidelity pass
+> (year-only `Last Amended`, ≤300-char rationales, enforced on
+> `submission/outputs/`). They are raw, unedited outputs of the recorded live
+> runs and are deliberately left untouched.

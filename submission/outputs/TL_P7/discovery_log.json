@@ -8,7 +8,7 @@
     "kind": "legislation_portal",
     "discovered_via": "seed",
     "quarantine_reason": "fetch_failed:FileNotFoundError",
-    "found_at": "2026-07-03T03:30:12.041720Z"
+    "found_at": "2026-07-14T20:16:52.300567Z"
   },
   {
     "url": "https://www.mj.gov.tl/",
@@ -19,7 +19,7 @@
     "kind": "legislation_portal",
     "discovered_via": "seed",
     "quarantine_reason": "fetch_failed:FileNotFoundError",
-    "found_at": "2026-07-03T03:30:12.041786Z"
+    "found_at": "2026-07-14T20:16:52.300612Z"
   },
   {
     "url": "http://timor-leste.gov.tl/constitution-rdtl-en",
@@ -30,6 +30,6 @@
     "kind": "legislation",
     "discovered_via": "fixture_en",
     "quarantine_reason": null,
-    "found_at": "2026-07-03T03:30:12.041813Z"
+    "found_at": "2026-07-14T20:16:52.300629Z"
   }
 ]
