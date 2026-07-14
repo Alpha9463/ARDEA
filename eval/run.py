@@ -144,7 +144,10 @@ def _genuine_absence_codes(gold: GoldSet, registry: IndicatorRegistry, pillar: i
 
 
 def _score_cell(country: str, pillar: int) -> CellResult:
-    container = build_container(get_settings())
+    # The gold workbooks are Guide-numbered, so scoring pins the guide profile
+    # explicitly — a leaked ARDEA_TAXONOMY=template must not silently score
+    # template-semantics output against guide gold (same leak class as #118).
+    container = build_container(get_settings(), taxonomy="guide")
     gold = load_gold(country)
     gold_codes = gold.codes_for_pillar(pillar)
     try:
