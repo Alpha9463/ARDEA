@@ -31,7 +31,7 @@ echo "== writing .env on host =="
 $SSH "cat > /opt/ardea/infra/.env" <<EOF
 GEMINI_API_KEY=${GEMINI_API_KEY:-}
 ARDEA_LLM=${ARDEA_LLM:-gemini}
-ARDEA_LLM_MODEL=${ARDEA_LLM_MODEL:-gemini-2.0-flash}
+ARDEA_LLM_MODEL=${ARDEA_LLM_MODEL:-gemini-2.5-flash}
 EOF
 
 echo "== building + starting stack (this takes a few minutes on first build) =="

@@ -108,18 +108,18 @@ ARDEA is a hexagonal pipeline with six layers. The runner orchestrates discover 
 
 ```
 country ─▶ L1 Discover ─▶ L2 Extract ─▶ L3 Store ─▶ L4 Map+Verify ─▶ L5 Export ─▶ L6 Audit UI
-          SearXNG +        HTML/PDF/OCR   Postgres    semantic filter   CSV/JSON     FastAPI+React
-          authority gate   article chunk  (+Neo4j)    → LLM (schema)    +logs        PDF.js side-by-side
+          SearXNG +        HTML/PDF/OCR   in-memory   semantic filter   CSV/JSON     FastAPI+React
+          authority gate   article chunk  (per run)   → LLM (schema)    +logs        PDF.js side-by-side
           + ref-chaser                                → verbatim verify
 ```
 
-> This whole diagram is on `main` (PRs #1–#119 merged): reference-chaser, Neo4j projection, PDF.js side-by-side audit, OCR with multi-page locators, baseline error-checking, Zone-3 scoring, and the live crawl stack (SearXNG + Playwright, WAF-portal browser-first rendering) all ship. The critical path runs end-to-end offline with zero keys, in every one of the 22 economy×pillar slices.
+> This whole diagram is on `main` (PRs #1–#121 merged): reference-chaser, PDF.js side-by-side audit, OCR with multi-page locators, baseline error-checking, Zone-3 scoring, and the live crawl stack (SearXNG + Playwright, WAF-portal browser-first rendering) all ship. The critical path runs end-to-end offline with zero keys, in every one of the 22 economy×pillar slices.
 
 | Layer | What it does |
 |---|---|
 | **L1 Discover** | Seed from the authority registry, optionally query search, **gate to authoritative government domains**, quarantine the rest. Only `AUTHORITATIVE` sources are accepted ([`src/ardea/pipeline/nodes.py:38-49`](../src/ardea/pipeline/nodes.py)). |
 | **L2 Extract/Ingest** | Fetch → type-route → normalise → chunk at article/section boundaries with real char offsets → persist. **Only binding (primary-law) sources are mapped**; guidance is kept as context but never cited as authority ([`src/ardea/pipeline/nodes.py:52-70`](../src/ardea/pipeline/nodes.py)). |
-| **L3 Store/Score** | In-memory by default → Postgres+pgvector live. L3 is also where the **optional indicator scoring** lives: a conservative, fully-explainable heuristic aggregating accepted mappings into the RDTII 0 / 0.5 / 1 score, including inverted "Lack of…" absence indicators ([`src/ardea/domain/scoring.py:1-9,56-91`](../src/ardea/domain/scoring.py)). |
+| **L3 Store/Score** | In-memory — each run's exports are the durable record (Postgres+pgvector deferred; [ADR-0003 amendment](adr/0003-storage-postgres-neo4j.md)). L3 is also where the **optional indicator scoring** lives: a conservative, fully-explainable heuristic aggregating accepted mappings into the RDTII 0 / 0.5 / 1 score, including inverted "Lack of…" absence indicators ([`src/ardea/domain/scoring.py:1-9,56-91`](../src/ardea/domain/scoring.py)). |
 | **L4 Map+Verify** | **Pass-1 semantic filter** (cosine ≥ `0.45` OR a spec keyword appears — a recall guard) → schema-constrained LLM → **deterministic verbatim verify** → DeBERTa second opinion → route. LLM-invented out-of-set indicator codes are dropped ([`src/ardea/pipeline/nodes.py:73-127`](../src/ardea/pipeline/nodes.py) — drop logic at `nodes.py:121-122`; threshold `configs/indicators.yaml:20`). |
 | **L5 Export** | Write the six submission artifacts: the 13-column official CSV (exact template) + the 20-column extended CSV, JSON (with `pillar_score`), the baseline-discrepancies error-check CSV, discovery_log, cost_estimate ([`src/ardea/pipeline/export.py:1`](../src/ardea/pipeline/export.py)). |
 | **L6 Audit UI** | The trace port plugs in for LLM observability; the FastAPI backend provides the JSON API the React Audit UI consumes (the UI is served by Vite/nginx, not by FastAPI) ([`src/ardea/adapters/trace/__init__.py:4`](../src/ardea/adapters/trace/__init__.py); [`src/ardea/api/__init__.py:1`](../src/ardea/api/__init__.py)). |

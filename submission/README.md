@@ -29,7 +29,9 @@ Notes for reviewers:
   Pillar-6 provisions (no comprehensive data-transfer regime exists), and the
   template is "one row per provision". The cited absence rows — naming the
   constitutional guarantee as the governing norm — are in `TL_P6_extended.csv`.
-- These are the deterministic offline-profile outputs (reproducible bit-for-bit).
+- These are the deterministic offline-profile outputs — the CSV content is
+  reproducible bit-for-bit; the JSON/log sidecars carry per-run metadata
+  (timestamps, timings) that varies between runs.
   Live-LLM runs (real Gemini, self-hosted Qwen) are committed separately under
   [`docs/live-proof/`](../docs/live-proof/); measured accuracy vs the organiser
   gold is in [`docs/eval-results.md`](../docs/eval-results.md).

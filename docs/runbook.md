@@ -13,9 +13,11 @@ ARDEA selects adapters from env vars. Two canonical profiles:
 | `ARDEA_SEARCH` | `seed` | `searxng` |
 | `ARDEA_CRAWLER` | `fixture` | `playwright` |
 | `ARDEA_EMBED` | `hash` | `sentencetransformers` |
-| `ARDEA_STORE` | `memory` | `postgres` |
 | `ARDEA_VERIFIER` | `noop` | `deberta` |
-| `ARDEA_GRAPH` | `memory` | `neo4j` (discovery graph) |
+
+(The store is in-memory in every profile and the Neo4j graph adapter is not
+wired into the runner — see the ADR-0003 amendment; `ARDEA_STORE`/`ARDEA_GRAPH`
+are reserved, not live switches.)
 
 The offline profile needs **no services and no keys** — use it for CI, tests, and
 a safe fallback if the network is flaky during the demo.
@@ -23,9 +25,11 @@ a safe fallback if the network is flaky during the demo.
 ## Live demo checklist
 
 ```bash
-make setup-all                 # installs all extras + Playwright Chromium
-make up                        # postgres + neo4j + searxng (+ api, ui)
-cp .env.example .env           # set ANTHROPIC_API_KEY (DeepSeek or Anthropic)
+bash scripts/demo_setup.sh     # 13 idempotent pre-flight checks (venv, services, keys)
+                               # (make setup-all is a known landmine — the deferred
+                               #  pydantic/google-genai pin; use the pre-built venv)
+make up                        # searxng + api + ui (--profile oss adds local ollama)
+cp .env.example .env           # set GEMINI_API_KEY — the working live engine (see state-of-play)
 python run.py --country SG --pillar 6        # primary path
 python run.py --country MY --pillar 7        # the hard 20-pt economy
 make api & make ui             # audit UI at http://localhost:5173

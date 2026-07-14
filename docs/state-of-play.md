@@ -22,7 +22,8 @@ Demo bootstrap/pre-flight: `bash scripts/demo_setup.sh` (13 idempotent checks).
 
 - **Tests green · ruff clean · mypy clean in every env.** Full gate:
   `ruff check src tests eval && mypy src && pytest -m "not live" -q` (venv python).
-  CI at HEAD (`1eeb98b`, run #212): 450 passed / 22 env-skips on the bare clone
+  CI green at `1eeb98b` (run #212) and re-verified on the #121 branch (527 passed
+  incl. the new submission-package suite): 450 passed / 22 env-skips on the bare clone
   (skips = optional extras + untracked organiser files), green on py3.11 AND py3.12;
   ~476 locally with all extras installed.
 - **Coverage**: all 11 economies × both pillars offline — SG/AU/MY + TH/CN/IN/ID/RU/LA/MN
@@ -78,14 +79,13 @@ Demo bootstrap/pre-flight: `bash scripts/demo_setup.sh` (13 idempotent checks).
 - Organiser materials (`Database/`, `Assignments/`, templates, `introduction information/`)
   are untracked — read freely, never commit.
 
-## What is left (as of 3 Jul)
+## What is left (as of 14 Jul)
 
 | Owner | Item |
 |---|---|
 | **User** | #42 screen recording (≤10 min, scanned-PDF → citation) + pitch deck (12-section organiser template; ammunition: 18/20 @100%, Qwen swap on tape, multilingual live proof, TL bonus, MY error-checking) |
-| **User** | Submission mechanics (private repo vs archive upload) + organiser Q&A: which taxonomy profile grades Round 1 (`guide` default vs `template`) |
+| **User** | Organiser Q&A + submission mechanics: upload channel (private repo vs archive), which taxonomy profile grades Round 1 (`guide` default vs `template`), and article- vs paragraph-level citation granularity (template Instructions say "article AND paragraph"; all 109 committed rows cite section-level) |
 | Operational | Run `infra/oci/watch.sh` in the days before 3 Aug (A1 capacity still "out of host capacity" as of 3 Jul); plan-B = local stack + cloudflared tunnel |
-| **User** | Organiser Q&A remains open: which taxonomy profile grades Round 1 (`guide` default vs `template`) + article-level vs paragraph-level citation expectation (template Instructions say "article AND paragraph"; all 109 committed rows cite section-level) + submission upload channel |
 | Optional | Paragraph-level `Article / Section` refs ("Section 129(1)" not "Section 129") — the template Instructions ask for paragraph granularity and the Overview deck's "strong row" shows it; deferred because refs are compared against guide-numbered gold (eval parity risk) — decide after organiser Q&A |
 | Hygiene | Untracked `docs/rdtii-gap-recheck.md` is STALE (its open P0s — ollama wiring, CER proxy, page locators, template diff — were re-audited 14 Jul and are all closed at HEAD); delete it. `docs/pitch.md` was refreshed in #120 (old "refresh pitch.md" item CLOSED) |
 

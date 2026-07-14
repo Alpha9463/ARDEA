@@ -6,7 +6,7 @@ services:
     environment:
       # Make the UI's "AI engine" toggle able to run live against Gemini.
       ARDEA_LLM: ${ARDEA_LLM:-gemini}
-      ARDEA_LLM_MODEL: ${ARDEA_LLM_MODEL:-gemini-2.0-flash}
+      ARDEA_LLM_MODEL: ${ARDEA_LLM_MODEL:-gemini-2.5-flash}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       # Live discovery bounds (politeness + cost ceiling).
       ARDEA_DISCOVERY_MAX_PAGES: ${ARDEA_DISCOVERY_MAX_PAGES:-40}

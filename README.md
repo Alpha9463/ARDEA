@@ -113,8 +113,8 @@ Hexagonal **ports & adapters** — the LLM, OCR, search, crawler, store, and ver
 
 ```
 country ─▶ L1 Discover ─▶ L2 Extract ─▶ L3 Store ─▶ L4 Map+Verify ─▶ L5 Export ─▶ L6 Audit UI
-          SearXNG +        HTML/PDF/OCR   Postgres    semantic filter   CSV/JSON     FastAPI+React
-          authority gate   article chunk  (+Neo4j)    → LLM (schema)    +logs        PDF.js side-by-side
+          SearXNG +        HTML/PDF/OCR   in-memory   semantic filter   CSV/JSON     FastAPI+React
+          authority gate   article chunk  (per run)   → LLM (schema)    +logs        PDF.js side-by-side
           + ref-chaser                                → verbatim verify
 ```
 
@@ -130,7 +130,7 @@ See [`docs/architecture.md`](docs/architecture.md) and the ADRs in [`docs/adr/`]
 make ci        # ruff + format-check + mypy + pytest (the full gate)
 make test      # offline tests with coverage
 make eval      # score output vs the Round 1 DB (needs the organiser workbook locally; see docs/eval-results.md)
-make up        # docker compose: postgres + neo4j + searxng + api + ui
+make up        # docker compose: searxng + api + ui (--profile store/graph/oss adds postgres/neo4j/ollama)
 make api       # FastAPI audit backend
 make ui        # React audit UI (dev server)
 ```

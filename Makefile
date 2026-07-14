@@ -77,7 +77,7 @@ api: ## Serve the Audit UI backend (FastAPI)
 	$(UV) run uvicorn ardea.api.app:app --reload --port 8000
 
 .PHONY: up
-up: ## Start infra (postgres, neo4j, searxng, langfuse) via docker compose
+up: ## Start infra (searxng, api, ui) via docker compose — profiles: store, graph, oss
 	docker compose -f infra/docker-compose.yml up -d
 
 .PHONY: down
