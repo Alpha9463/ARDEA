@@ -57,7 +57,7 @@ llm:
     ollama:                         # open-weight fallback (self-hosted)
       adapter: ollama
       base_url: "http://localhost:11434/v1"  # Ollama's OpenAI-compatible endpoint
-      model: "qwen2.5:7b-instruct"  # Apache-2.0 weights; Outlines-constrained
+      model: "qwen2.5:7b-instruct"  # Apache-2.0 weights; JSON-mode + schema-in-prompt
       max_tokens: 2048
       temperature: 0.0
       cost_per_mtok: { input: 0.0, output: 0.0 }
