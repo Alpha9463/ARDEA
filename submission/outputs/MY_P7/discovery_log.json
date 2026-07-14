@@ -8,7 +8,7 @@
     "kind": "legislation_portal",
     "discovered_via": "seed",
     "quarantine_reason": null,
-    "found_at": "2026-07-03T03:29:58.557478Z"
+    "found_at": "2026-07-14T09:27:52.433223Z"
   },
   {
     "url": "https://lom.agc.gov.my/ilims/upload/portal/akta/LOM/EN/Act%20709%2014%206%202016.pdf",
@@ -19,7 +19,7 @@
     "kind": "legislation",
     "discovered_via": "seed",
     "quarantine_reason": "fetch_failed:FileNotFoundError",
-    "found_at": "2026-07-03T03:29:58.855893Z"
+    "found_at": "2026-07-14T09:27:52.602626Z"
   },
   {
     "url": "https://lom.agc.gov.my/akta/Act747",
@@ -30,7 +30,7 @@
     "kind": "legislation",
     "discovered_via": "seed",
     "quarantine_reason": null,
-    "found_at": "2026-07-03T03:29:58.855954Z"
+    "found_at": "2026-07-14T09:27:52.602670Z"
   },
   {
     "url": "https://www.pdp.gov.my/",
@@ -41,7 +41,7 @@
     "kind": "data_protection_authority",
     "discovered_via": "seed",
     "quarantine_reason": "fetch_failed:FileNotFoundError",
-    "found_at": "2026-07-03T03:29:58.857248Z"
+    "found_at": "2026-07-14T09:27:52.603615Z"
   },
   {
     "url": "http://www.commonlii.org/my/legis/consol_act/",
@@ -52,7 +52,7 @@
     "kind": "secondary_consolidation",
     "discovered_via": "seed",
     "quarantine_reason": "fetch_failed:FileNotFoundError",
-    "found_at": "2026-07-03T03:29:58.857280Z"
+    "found_at": "2026-07-14T09:27:52.603635Z"
   },
   {
     "url": "https://lom.agc.gov.my/akta/Act709-scanned.pdf",
@@ -63,7 +63,7 @@
     "kind": "scanned_print_copy",
     "discovered_via": "bundled",
     "quarantine_reason": null,
-    "found_at": "2026-07-03T03:29:58.857310Z"
+    "found_at": "2026-07-14T09:27:52.603654Z"
   },
   {
     "url": "https://lom.agc.gov.my/akta/Act709",
@@ -74,7 +74,7 @@
     "kind": "legislation_portal",
     "discovered_via": "crawl",
     "quarantine_reason": null,
-    "found_at": "2026-07-03T03:30:00.791077Z"
+    "found_at": "2026-07-14T09:27:54.534046Z"
   },
   {
     "url": "https://lom.agc.gov.my/akta/Act53",
@@ -85,7 +85,7 @@
     "kind": "legislation_portal",
     "discovered_via": "crawl",
     "quarantine_reason": null,
-    "found_at": "2026-07-03T03:30:00.794317Z"
+    "found_at": "2026-07-14T09:27:54.536230Z"
   },
   {
     "url": "https://lom.agc.gov.my/akta/Act854",
@@ -96,7 +96,7 @@
     "kind": "legislation_portal",
     "discovered_via": "crawl",
     "quarantine_reason": null,
-    "found_at": "2026-07-03T03:30:00.795521Z"
+    "found_at": "2026-07-14T09:27:54.537047Z"
   },
   {
     "url": "https://lom.agc.gov.my/akta/PUA-335-2013",
@@ -107,6 +107,6 @@
     "kind": "legislation_portal",
     "discovered_via": "reference_chase",
     "quarantine_reason": null,
-    "found_at": "2026-07-03T03:30:00.796802Z"
+    "found_at": "2026-07-14T09:27:54.537846Z"
   }
 ]

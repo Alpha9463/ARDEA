@@ -3,7 +3,7 @@
   "pillar": 6,
   "taxonomy_profile": "guide",
   "model_version": "stub-deterministic-v1+ocr:tesseract+tax:guide",
-  "processing_time_seconds": 2.148,
+  "processing_time_seconds": 1.35,
   "documents": 4,
   "new_evidence_count": 1,
   "pillar_score": {
@@ -52,7 +52,7 @@
         "score": 0.0,
         "weight": 0.08,
         "coverage": "unknown",
-        "rationale": "Party to a binding cross-border data-flow agreement (CPTPP). Also party to: Australia–Singapore Digital Economy Agreement (SADEA), Regional Comprehensive Economic Partnership (RCEP).",
+        "rationale": "Party to a binding cross-border data-flow agreement (CPTPP). Also party to: SADEA, RCEP.",
         "evidence_count": 1
       }
     ]
@@ -274,7 +274,7 @@
       "discovery_tag": "KNOWN",
       "location_reference": "Article 14.11",
       "verbatim_snippet": "Each Party shall allow the cross-border transfer of information by electronic means, including personal information, when this activity is for the conduct of the business of a covered person.",
-      "mapping_rationale": "AU is party to Comprehensive and Progressive Agreement for Trans-Pacific Partnership (CPTPP), whose Article 14.11 is a binding commitment on cross-border data flows; also party to Australia–Singapore Digital Economy Agreement (SADEA), Regional Comprehensive Economic Partnership (RCEP).",
+      "mapping_rationale": "AU is party to Comprehensive and Progressive Agreement for Trans-Pacific Partnership (CPTPP), whose Article 14.11 is a binding commitment on cross-border data flows; also party to SADEA, RCEP.",
       "source_url": "https://www.dfat.gov.au/trade/agreements/in-force/cptpp/official-documents",
       "confidence": 0.9,
       "relevance": 1.0,

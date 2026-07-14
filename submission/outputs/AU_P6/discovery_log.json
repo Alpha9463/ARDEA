@@ -8,7 +8,7 @@
     "kind": "legislation_portal",
     "discovered_via": "seed",
     "quarantine_reason": null,
-    "found_at": "2026-07-03T03:29:50.508150Z"
+    "found_at": "2026-07-14T09:27:46.854103Z"
   },
   {
     "url": "https://www.legislation.gov.au/C2004A03712/latest",
@@ -19,7 +19,7 @@
     "kind": "legislation",
     "discovered_via": "seed",
     "quarantine_reason": null,
-    "found_at": "2026-07-03T03:29:50.805134Z"
+    "found_at": "2026-07-14T09:27:47.025021Z"
   },
   {
     "url": "https://www.legislation.gov.au/C2004A03712/latest/text",
@@ -30,7 +30,7 @@
     "kind": "legislation_portal",
     "discovered_via": "seed",
     "quarantine_reason": "fetch_failed:FileNotFoundError",
-    "found_at": "2026-07-03T03:29:50.807740Z"
+    "found_at": "2026-07-14T09:27:47.026595Z"
   },
   {
     "url": "https://www.legislation.gov.au/C2004A02124/latest",
@@ -41,7 +41,7 @@
     "kind": "legislation",
     "discovered_via": "seed",
     "quarantine_reason": null,
-    "found_at": "2026-07-03T03:29:50.807772Z"
+    "found_at": "2026-07-14T09:27:47.026617Z"
   },
   {
     "url": "https://www.legislation.gov.au/C2004A02124/latest/text",
@@ -52,7 +52,7 @@
     "kind": "legislation_portal",
     "discovered_via": "seed",
     "quarantine_reason": "fetch_failed:FileNotFoundError",
-    "found_at": "2026-07-03T03:29:50.809156Z"
+    "found_at": "2026-07-14T09:27:47.027427Z"
   },
   {
     "url": "https://www.legislation.gov.au/C2018A00029/latest",
@@ -63,7 +63,7 @@
     "kind": "legislation",
     "discovered_via": "seed",
     "quarantine_reason": null,
-    "found_at": "2026-07-03T03:29:50.809183Z"
+    "found_at": "2026-07-14T09:27:47.027445Z"
   },
   {
     "url": "https://www.legislation.gov.au/C2018A00029/latest/text",
@@ -74,7 +74,7 @@
     "kind": "legislation_portal",
     "discovered_via": "seed",
     "quarantine_reason": "fetch_failed:FileNotFoundError",
-    "found_at": "2026-07-03T03:29:50.810451Z"
+    "found_at": "2026-07-14T09:27:47.028234Z"
   },
   {
     "url": "https://www.oaic.gov.au/",
@@ -85,7 +85,7 @@
     "kind": "data_protection_authority",
     "discovered_via": "seed",
     "quarantine_reason": "fetch_failed:FileNotFoundError",
-    "found_at": "2026-07-03T03:29:50.810477Z"
+    "found_at": "2026-07-14T09:27:47.028254Z"
   },
   {
     "url": "https://www.cyber.gov.au/",
@@ -96,7 +96,7 @@
     "kind": "cybersecurity_authority",
     "discovered_via": "seed",
     "quarantine_reason": "fetch_failed:FileNotFoundError",
-    "found_at": "2026-07-03T03:29:50.810499Z"
+    "found_at": "2026-07-14T09:27:47.028270Z"
   },
   {
     "url": "https://www.legislation.gov.au/C2012A00063/scanned.pdf",
@@ -107,7 +107,7 @@
     "kind": "scanned_print_copy",
     "discovered_via": "bundled",
     "quarantine_reason": null,
-    "found_at": "2026-07-03T03:29:50.810522Z"
+    "found_at": "2026-07-14T09:27:47.028289Z"
   },
   {
     "url": "https://www.legislation.gov.au/C2012A00063/latest",
@@ -118,7 +118,7 @@
     "kind": "legislation_portal",
     "discovered_via": "crawl",
     "quarantine_reason": null,
-    "found_at": "2026-07-03T03:29:52.616513Z"
+    "found_at": "2026-07-14T09:27:48.180976Z"
   },
   {
     "url": "https://www.legislation.gov.au/C2012A00063/latest/text",
@@ -129,6 +129,6 @@
     "kind": "legislation_portal",
     "discovered_via": "crawl",
     "quarantine_reason": "fetch_failed:FileNotFoundError",
-    "found_at": "2026-07-03T03:29:52.618905Z"
+    "found_at": "2026-07-14T09:27:48.182393Z"
   }
 ]

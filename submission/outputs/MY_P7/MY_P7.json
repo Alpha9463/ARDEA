@@ -3,7 +3,7 @@
   "pillar": 7,
   "taxonomy_profile": "guide",
   "model_version": "stub-deterministic-v1+ocr:tesseract+tax:guide",
-  "processing_time_seconds": 2.283,
+  "processing_time_seconds": 2.131,
   "documents": 6,
   "new_evidence_count": 4,
   "pillar_score": {
@@ -369,8 +369,8 @@
     {
       "economy": "MY",
       "law_name": "Security Offences (Special Measures) Act 2012",
-      "law_number": "",
-      "last_amended": "",
+      "law_number": "Act 747",
+      "last_amended": "June 2015",
       "pillar": 7,
       "indicator_id": "P7-I5",
       "coverage": "unknown",
@@ -387,7 +387,8 @@
       "flag_for_review": false,
       "needs_verification": true,
       "source_urls": [
-        "https://lom.agc.gov.my/akta/Act747"
+        "https://lom.agc.gov.my/akta/Act747",
+        "https://cyrilla.org/api/files/1568729125117t97ha9lu92p.pdf"
       ],
       "law_names": [
         "Security Offences (Special Measures) Act 2012"
@@ -407,15 +408,15 @@
     {
       "economy": "MY",
       "law_name": "PERSONAL DATA PROTECTION ACT 2010",
-      "law_number": "",
-      "last_amended": "",
+      "law_number": "Act 709",
+      "last_amended": "2024",
       "pillar": 7,
       "indicator_id": "P7-I1",
       "coverage": "unknown",
       "sector": "",
       "article_section": "Section 129",
       "discovery_tag": "KNOWN",
-      "location_reference": "page 1",
+      "location_reference": "page 2",
       "verbatim_snippet": "consent to the transfer of his personal data to a place outside Malaysia.",
       "mapping_rationale": "This provision addresses 'consent', matching P7-I1 (Lack of comprehensive legal framework for data protection).",
       "source_url": "https://lom.agc.gov.my/akta/Act709-scanned.pdf",
@@ -425,7 +426,8 @@
       "flag_for_review": false,
       "needs_verification": true,
       "source_urls": [
-        "https://lom.agc.gov.my/akta/Act709-scanned.pdf"
+        "https://lom.agc.gov.my/akta/Act709-scanned.pdf",
+        "https://mohre.um.edu.my/img/files/Personal%20Data%20Protection%20(PDPA)%20Act%202010.pdf"
       ],
       "law_names": [
         "PERSONAL DATA PROTECTION ACT 2010"
@@ -433,8 +435,8 @@
       "law_numbers": [],
       "notes": "below_auto_accept_confidence; discovered_via=bundled",
       "ocr_quality_cer": 0.0028,
-      "source_pdf_path": "/Users/abdallahazazy/Code & Projects/ARDEA/data/fixtures/my_pdpa_transfer_scanned.pdf",
-      "raw_context": "ch place as specified by the Minister, by notification\npublished in the Gazette.\n\n129.—(3) Subsection (1) shall not apply where the data subject has given his\n\nconsent to the transfer of his personal data to a place outside Malaysia.\n\n129.—(4) Notwithstanding subsection (1), a data user may transfer any personal\ndata to a place outside Malaysia if the data user has taken all reasonable prec",
+      "source_pdf_path": "/Users/abdallahazazy/Code & Projects/ARDEA/.claude/worktrees/audit-fixes/data/fixtures/my_pdpa_transfer_scanned.pdf",
+      "raw_context": "h place as specified by the Minister, by notification\npublished in the Gazette.\n\n\n129.—(3) Subsection (1) shall not apply where the data subject has given his\n\nconsent to the transfer of his personal data to a place outside Malaysia.\n\n129.—(4) Notwithstanding subsection (1), a data user may transfer any personal\ndata to a place outside Malaysia if the data user has taken all reasonable prec",
       "reasoning_trace": "Matched candidate keyword 'consent'.",
       "semantic_score": 0.3806,
       "keyword_score": 0.1667,
@@ -445,8 +447,8 @@
     {
       "economy": "MY",
       "law_name": "Personal Data Protection Act 2010",
-      "law_number": "",
-      "last_amended": "",
+      "law_number": "Act 709",
+      "last_amended": "2024",
       "pillar": 7,
       "indicator_id": "P7-I1",
       "coverage": "unknown",
@@ -463,7 +465,8 @@
       "flag_for_review": false,
       "needs_verification": true,
       "source_urls": [
-        "https://lom.agc.gov.my/akta/Act709"
+        "https://lom.agc.gov.my/akta/Act709",
+        "https://mohre.um.edu.my/img/files/Personal%20Data%20Protection%20(PDPA)%20Act%202010.pdf"
       ],
       "law_names": [
         "Personal Data Protection Act 2010"
@@ -483,8 +486,8 @@
     {
       "economy": "MY",
       "law_name": "Personal Data Protection Act 2010",
-      "law_number": "",
-      "last_amended": "",
+      "law_number": "Act 709",
+      "last_amended": "2024",
       "pillar": 7,
       "indicator_id": "P7-I4",
       "coverage": "unknown",
@@ -501,7 +504,8 @@
       "flag_for_review": false,
       "needs_verification": true,
       "source_urls": [
-        "https://lom.agc.gov.my/akta/Act709"
+        "https://lom.agc.gov.my/akta/Act709",
+        "https://mohre.um.edu.my/img/files/Personal%20Data%20Protection%20(PDPA)%20Act%202010.pdf"
       ],
       "law_names": [
         "Personal Data Protection Act 2010"
@@ -521,8 +525,8 @@
     {
       "economy": "MY",
       "law_name": "Personal Data Protection Act 2010",
-      "law_number": "",
-      "last_amended": "",
+      "law_number": "Act 709",
+      "last_amended": "2024",
       "pillar": 7,
       "indicator_id": "P7-I1",
       "coverage": "unknown",
@@ -539,7 +543,8 @@
       "flag_for_review": false,
       "needs_verification": true,
       "source_urls": [
-        "https://lom.agc.gov.my/akta/Act709"
+        "https://lom.agc.gov.my/akta/Act709",
+        "https://mohre.um.edu.my/img/files/Personal%20Data%20Protection%20(PDPA)%20Act%202010.pdf"
       ],
       "law_names": [
         "Personal Data Protection Act 2010"
@@ -559,8 +564,8 @@
     {
       "economy": "MY",
       "law_name": "Personal Data Protection Act 2010",
-      "law_number": "",
-      "last_amended": "",
+      "law_number": "Act 709",
+      "last_amended": "2024",
       "pillar": 7,
       "indicator_id": "P7-I1",
       "coverage": "unknown",
@@ -577,7 +582,8 @@
       "flag_for_review": false,
       "needs_verification": true,
       "source_urls": [
-        "https://lom.agc.gov.my/akta/Act709"
+        "https://lom.agc.gov.my/akta/Act709",
+        "https://mohre.um.edu.my/img/files/Personal%20Data%20Protection%20(PDPA)%20Act%202010.pdf"
       ],
       "law_names": [
         "Personal Data Protection Act 2010"
@@ -597,8 +603,8 @@
     {
       "economy": "MY",
       "law_name": "Income Tax Act 1967",
-      "law_number": "",
-      "last_amended": "",
+      "law_number": "Act 53",
+      "last_amended": "December 2018",
       "pillar": 7,
       "indicator_id": "P7-I3",
       "coverage": "unknown",
@@ -615,7 +621,8 @@
       "flag_for_review": false,
       "needs_verification": false,
       "source_urls": [
-        "https://lom.agc.gov.my/akta/Act53"
+        "https://lom.agc.gov.my/akta/Act53",
+        "https://www.hasil.gov.my/media/znonhmuj/20231101-income-tax-act-1967-act-53.pdf"
       ],
       "law_names": [
         "Income Tax Act 1967"
@@ -635,7 +642,7 @@
     {
       "economy": "MY",
       "law_name": "Cyber Security Act 2024",
-      "law_number": "",
+      "law_number": "Act 854",
       "last_amended": "",
       "pillar": 7,
       "indicator_id": "P7-I2",
@@ -653,7 +660,8 @@
       "flag_for_review": false,
       "needs_verification": true,
       "source_urls": [
-        "https://lom.agc.gov.my/akta/Act854"
+        "https://lom.agc.gov.my/akta/Act854",
+        "https://lokekinggoh.com/layout2/wp-content/uploads/2024/06/Act-854.pdf"
       ],
       "law_names": [
         "Cyber Security Act 2024"
@@ -673,7 +681,7 @@
     {
       "economy": "MY",
       "law_name": "Cyber Security Act 2024",
-      "law_number": "",
+      "law_number": "Act 854",
       "last_amended": "",
       "pillar": 7,
       "indicator_id": "P7-I2",
@@ -691,7 +699,8 @@
       "flag_for_review": false,
       "needs_verification": true,
       "source_urls": [
-        "https://lom.agc.gov.my/akta/Act854"
+        "https://lom.agc.gov.my/akta/Act854",
+        "https://lokekinggoh.com/layout2/wp-content/uploads/2024/06/Act-854.pdf"
       ],
       "law_names": [
         "Cyber Security Act 2024"

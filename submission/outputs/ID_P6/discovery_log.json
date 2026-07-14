@@ -8,7 +8,7 @@
     "kind": "legislation_portal",
     "discovered_via": "seed",
     "quarantine_reason": "fetch_failed:FileNotFoundError",
-    "found_at": "2026-07-03T03:30:05.735370Z"
+    "found_at": "2026-07-14T09:27:57.095447Z"
   },
   {
     "url": "https://peraturan.bpk.go.id/Details/229798/uu-no-27-tahun-2022",
@@ -19,7 +19,7 @@
     "kind": "legislation",
     "discovered_via": "seed",
     "quarantine_reason": "fetch_failed:FileNotFoundError",
-    "found_at": "2026-07-03T03:30:05.735440Z"
+    "found_at": "2026-07-14T09:27:57.095493Z"
   },
   {
     "url": "https://peraturan.bpk.go.id/Details/229798/uu-no-27-tahun-2022/en",
@@ -30,7 +30,7 @@
     "kind": "legislation",
     "discovered_via": "fixture_en",
     "quarantine_reason": null,
-    "found_at": "2026-07-03T03:30:05.735470Z"
+    "found_at": "2026-07-14T09:27:57.095513Z"
   },
   {
     "url": "https://ojk.go.id/",
@@ -41,7 +41,7 @@
     "kind": "financial_authority",
     "discovered_via": "seed",
     "quarantine_reason": "fetch_failed:FileNotFoundError",
-    "found_at": "2026-07-03T03:30:05.956866Z"
+    "found_at": "2026-07-14T09:27:57.214823Z"
   },
   {
     "url": "https://ojk.go.id/en/pojk-11-2022-it-banks",
@@ -52,7 +52,7 @@
     "kind": "legislation",
     "discovered_via": "fixture_en",
     "quarantine_reason": null,
-    "found_at": "2026-07-03T03:30:05.956922Z"
+    "found_at": "2026-07-14T09:27:57.214856Z"
   },
   {
     "url": "https://peraturan.bpk.go.id/Details/5559/pp-no-46-tahun-2014",
@@ -63,7 +63,7 @@
     "kind": "legislation",
     "discovered_via": "fixture_en",
     "quarantine_reason": null,
-    "found_at": "2026-07-03T03:30:05.958688Z"
+    "found_at": "2026-07-14T09:27:57.215663Z"
   },
   {
     "url": "https://jdih.komdigi.go.id/produk_hukum/permenkominfo-20-2016",
@@ -74,7 +74,7 @@
     "kind": "legislation",
     "discovered_via": "fixture_en",
     "quarantine_reason": null,
-    "found_at": "2026-07-03T03:30:05.960301Z"
+    "found_at": "2026-07-14T09:27:57.216298Z"
   },
   {
     "url": "https://peraturan.bpk.go.id/Details/168536/perpres-no-28-tahun-2021",
@@ -85,7 +85,7 @@
     "kind": "legislation",
     "discovered_via": "fixture_en",
     "quarantine_reason": null,
-    "found_at": "2026-07-03T03:30:05.961563Z"
+    "found_at": "2026-07-14T09:27:57.216916Z"
   },
   {
     "url": "https://peraturan.bpk.go.id/Details/39236",
@@ -96,6 +96,6 @@
     "kind": "legislation",
     "discovered_via": "fixture_en",
     "quarantine_reason": null,
-    "found_at": "2026-07-03T03:30:05.962730Z"
+    "found_at": "2026-07-14T09:27:57.217488Z"
   }
 ]
