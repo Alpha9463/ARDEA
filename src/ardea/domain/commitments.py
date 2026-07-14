@@ -127,7 +127,14 @@ def commitment_rows(country: str, spec: IndicatorSpec, cset: CommitmentSet) -> l
                 flag_for_review=False,
                 source_urls=[c.source_url] if c.source_url else [],
                 law_names=[c.agreement],
-                notes=f"source=taped; binding={c.binding}",
+                # Notes carries the FULL treaty names (the rationale uses short
+                # forms to stay inside the 300-char template guidance).
+                notes=f"source=taped; binding={c.binding}"
+                + (
+                    f"; also_party_to: {', '.join(cset.also_party_to)}"
+                    if cset.also_party_to
+                    else ""
+                ),
                 ocr_quality_cer=None,
                 source_pdf_path=None,
                 raw_context=c.context or c.verbatim_excerpt,

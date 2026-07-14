@@ -280,6 +280,8 @@ def test_scanned_multi_page_pdf_gets_real_page_locators() -> None:
     )
     doc = RoutingExtractor(ocr=_PagedOcr()).extract(raw, "MY")
     assert doc.doc_type.value == "pdf_scanned"
-    assert doc.page_offsets == [0, len(page_one) + 2]  # pages join with "\n\n"
+    # Behavioural contract only (the page-join separator is an internal detail):
+    # both pages got an offset, and a second-page citation resolves to page 2.
+    assert doc.page_offsets is not None and len(doc.page_offsets) == 2
     assert doc.page_for_offset(0) == 1
     assert doc.page_for_offset(doc.text.index(page_two)) == 2

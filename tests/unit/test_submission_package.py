@@ -12,14 +12,15 @@ from pathlib import Path
 import pytest
 from eval.assert_schema import validate
 
-from ardea.config import find_repo_root
-
-_OUTPUTS = find_repo_root() / "submission" / "outputs"
+# Anchored to this file (not cwd) so the suite always validates the checkout the
+# committed package belongs to, even when pytest runs from another directory.
+_OUTPUTS = Path(__file__).resolve().parents[2] / "submission" / "outputs"
 _SLICES = sorted(
     d / f"{d.name}.csv"
     for d in (_OUTPUTS.iterdir() if _OUTPUTS.is_dir() else [])
     if d.is_dir() and (d / f"{d.name}.csv").is_file()
 )
+_SLICE_IDS = [p.stem for p in _SLICES]  # a list (not a callable) survives an empty set
 # An economy with no qualifying provision legitimately ships a header-only
 # official CSV (absence rows live in the extended CSV/JSON).
 _ALLOW_EMPTY = {"TL_P6"}
@@ -27,19 +28,19 @@ _ALLOW_EMPTY = {"TL_P6"}
 pytestmark = pytest.mark.skipif(not _SLICES, reason="no committed submission package")
 
 
-@pytest.mark.parametrize("path", _SLICES, ids=lambda p: p.stem)
+@pytest.mark.parametrize("path", _SLICES, ids=_SLICE_IDS)
 def test_committed_slice_matches_official_template(path: Path) -> None:
     problems = validate(path, allow_empty=path.stem in _ALLOW_EMPTY)
     assert not problems, "\n".join(problems)
 
 
-@pytest.mark.parametrize("path", _SLICES, ids=lambda p: p.stem)
+@pytest.mark.parametrize("path", _SLICES, ids=_SLICE_IDS)
 def test_committed_slice_has_excel_bom(path: Path) -> None:
     # utf-8-sig so a policy judge's Excel renders the header, not mojibake
     assert path.read_bytes()[:3] == b"\xef\xbb\xbf"
 
 
-@pytest.mark.parametrize("path", _SLICES, ids=lambda p: p.stem)
+@pytest.mark.parametrize("path", _SLICES, ids=_SLICE_IDS)
 def test_committed_slice_rationales_within_template_cap(path: Path) -> None:
     # The template marks Mapping Rationale OPTIONAL with "Max 300 chars".
     with path.open(encoding="utf-8-sig") as fh:

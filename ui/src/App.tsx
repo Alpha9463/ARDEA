@@ -315,6 +315,13 @@ function serialiseCsv(header: string[], rows: string[][]): string {
   return "﻿" + [header, ...rows].map((row) => row.map(esc).join(",")).join("\n");
 }
 
+// Mirrors _official_year in domain/models.py: the official Last-Amended cell
+// carries the year only (template: "Year of most recent amendment").
+function officialYear(lastAmended: string): string {
+  const m = lastAmended.match(/\b(1[89]\d{2}|2\d{3})\b/);
+  return m ? m[1] : lastAmended;
+}
+
 // 13-col official submission (matches OutputRow.as_official_row exactly): UN-name
 // Economy, single Source URL (extras -> Notes), absence rows filtered out.
 function toOfficialCsv(r: PipelineResult): string {
@@ -327,7 +334,7 @@ function toOfficialCsv(r: PipelineResult): string {
         ? [o.notes, "additional sources: " + extra.join(" ; ")].filter(Boolean).join("; ")
         : o.notes;
       return [
-        officialName(o.economy), laws(o), lawNums(o), o.last_amended, o.indicator_id,
+        officialName(o.economy), laws(o), lawNums(o), officialYear(o.last_amended), o.indicator_id,
         o.article_section, o.discovery_tag, o.location_reference, o.verbatim_snippet,
         o.mapping_rationale, us[0] ?? "", num2(o.confidence), notes,
       ];
