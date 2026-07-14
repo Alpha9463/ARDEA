@@ -8,7 +8,7 @@
     "kind": "legislation_portal",
     "discovered_via": "seed",
     "quarantine_reason": "fetch_failed:FileNotFoundError",
-    "found_at": "2026-07-14T09:27:59.015140Z"
+    "found_at": "2026-07-14T20:16:50.838704Z"
   },
   {
     "url": "https://laotradeportal.gov.la/upload/files/Legal_1557474430lo_LA.pdf",
@@ -19,7 +19,7 @@
     "kind": "legislation",
     "discovered_via": "seed",
     "quarantine_reason": "fetch_failed:FileNotFoundError",
-    "found_at": "2026-07-14T09:27:59.015192Z"
+    "found_at": "2026-07-14T20:16:50.838750Z"
   },
   {
     "url": "https://laotradeportal.gov.la/en/edp-law-25na",
@@ -30,7 +30,7 @@
     "kind": "legislation",
     "discovered_via": "fixture_en",
     "quarantine_reason": null,
-    "found_at": "2026-07-14T09:27:59.015212Z"
+    "found_at": "2026-07-14T20:16:50.838769Z"
   },
   {
     "url": "https://laocert.gov.la/",
@@ -41,7 +41,7 @@
     "kind": "cybersecurity_authority",
     "discovered_via": "seed",
     "quarantine_reason": "fetch_failed:FileNotFoundError",
-    "found_at": "2026-07-14T09:27:59.140633Z"
+    "found_at": "2026-07-14T20:16:50.953031Z"
   },
   {
     "url": "https://laocert.gov.la/ftp_upload/Cyber_Crime_Law_EnVersion.pdf",
@@ -52,6 +52,6 @@
     "kind": "legislation",
     "discovered_via": "fixture_en",
     "quarantine_reason": null,
-    "found_at": "2026-07-14T09:27:59.140681Z"
+    "found_at": "2026-07-14T20:16:50.953068Z"
   }
 ]

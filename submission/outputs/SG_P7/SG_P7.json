@@ -3,7 +3,7 @@
   "pillar": 7,
   "taxonomy_profile": "guide",
   "model_version": "stub-deterministic-v1+ocr:tesseract+tax:guide",
-  "processing_time_seconds": 2.633,
+  "processing_time_seconds": 2.566,
   "documents": 6,
   "new_evidence_count": 5,
   "pillar_score": {
@@ -295,7 +295,7 @@
       "law_numbers": [],
       "notes": "below_auto_accept_confidence; discovered_via=bundled",
       "ocr_quality_cer": 0.0015,
-      "source_pdf_path": "/Users/abdallahazazy/Code & Projects/ARDEA/.claude/worktrees/audit-fixes/data/fixtures/sg_pdpa_transfer_scanned.pdf",
+      "source_pdf_path": "data/fixtures/sg_pdpa_transfer_scanned.pdf",
       "raw_context": "t take\nappropriate steps to ensure that the recipient is bound by legally enforceable\nobligations to provide a standard of protection that is comparable to the\nprotection under the Personal Data Protection Act 2012.\n\n4.2(1) An organisation may transfer personal data to a country or territory\noutside Singapore where the individual consents to the transfer of the\npersonal da",
       "reasoning_trace": "Matched candidate keyword 'personal data protection act'.",
       "semantic_score": 0.3682,

@@ -8,7 +8,7 @@
     "kind": "legislation_portal",
     "discovered_via": "seed",
     "quarantine_reason": "fetch_failed:FileNotFoundError",
-    "found_at": "2026-07-14T09:27:56.724308Z"
+    "found_at": "2026-07-14T20:16:48.603625Z"
   },
   {
     "url": "https://www.meity.gov.in/writereaddata/files/Digital%20Personal%20Data%20Protection%20Act%202023.pdf",
@@ -19,7 +19,7 @@
     "kind": "legislation",
     "discovered_via": "seed",
     "quarantine_reason": "fetch_failed:FileNotFoundError",
-    "found_at": "2026-07-14T09:27:56.724355Z"
+    "found_at": "2026-07-14T20:16:48.603680Z"
   },
   {
     "url": "https://www.indiacode.nic.in/handle/123456789/2021/dpdp-2023",
@@ -30,7 +30,7 @@
     "kind": "legislation",
     "discovered_via": "fixture_en",
     "quarantine_reason": null,
-    "found_at": "2026-07-14T09:27:56.724372Z"
+    "found_at": "2026-07-14T20:16:48.603699Z"
   },
   {
     "url": "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=11244",
@@ -41,7 +41,7 @@
     "kind": "legislation",
     "discovered_via": "seed",
     "quarantine_reason": null,
-    "found_at": "2026-07-14T09:27:56.845077Z"
+    "found_at": "2026-07-14T20:16:48.723665Z"
   },
   {
     "url": "https://www.meity.gov.in/content/it-spdi-rules-2011",
@@ -52,7 +52,7 @@
     "kind": "legislation",
     "discovered_via": "seed",
     "quarantine_reason": null,
-    "found_at": "2026-07-14T09:27:56.845964Z"
+    "found_at": "2026-07-14T20:16:48.724589Z"
   },
   {
     "url": "https://www.indiacode.nic.in/handle/123456789/1999/it-act-2000",
@@ -63,7 +63,7 @@
     "kind": "legislation",
     "discovered_via": "seed",
     "quarantine_reason": null,
-    "found_at": "2026-07-14T09:27:56.846627Z"
+    "found_at": "2026-07-14T20:16:48.725253Z"
   },
   {
     "url": "https://www.meity.gov.in/",
@@ -74,6 +74,6 @@
     "kind": "data_protection_authority",
     "discovered_via": "seed",
     "quarantine_reason": "fetch_failed:FileNotFoundError",
-    "found_at": "2026-07-14T09:27:56.847500Z"
+    "found_at": "2026-07-14T20:16:48.726091Z"
   }
 ]

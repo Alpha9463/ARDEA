@@ -8,7 +8,7 @@
     "kind": "legislation_portal",
     "discovered_via": "seed",
     "quarantine_reason": "fetch_failed:FileNotFoundError",
-    "found_at": "2026-07-14T09:27:54.852813Z"
+    "found_at": "2026-07-14T20:16:46.747000Z"
   },
   {
     "url": "http://www.ratchakitcha.soc.go.th/DATA/PDF/2562/A/069/T_0052.PDF",
@@ -19,7 +19,7 @@
     "kind": "legislation",
     "discovered_via": "seed",
     "quarantine_reason": "fetch_failed:FileNotFoundError",
-    "found_at": "2026-07-14T09:27:54.852866Z"
+    "found_at": "2026-07-14T20:16:46.747051Z"
   },
   {
     "url": "https://www.mdes.go.th/law/detail/pdpa-2562-en",
@@ -30,7 +30,7 @@
     "kind": "legislation",
     "discovered_via": "fixture_en",
     "quarantine_reason": null,
-    "found_at": "2026-07-14T09:27:54.852885Z"
+    "found_at": "2026-07-14T20:16:46.747069Z"
   },
   {
     "url": "https://www.ratchakitcha.soc.go.th/documents/pdpa-2562-th",
@@ -41,7 +41,7 @@
     "kind": "legislation",
     "discovered_via": "fixture_th",
     "quarantine_reason": null,
-    "found_at": "2026-07-14T09:27:54.972763Z"
+    "found_at": "2026-07-14T20:16:46.865728Z"
   },
   {
     "url": "https://www.pdpc.or.th/",
@@ -52,7 +52,7 @@
     "kind": "data_protection_authority",
     "discovered_via": "seed",
     "quarantine_reason": "fetch_failed:FileNotFoundError",
-    "found_at": "2026-07-14T09:27:54.974014Z"
+    "found_at": "2026-07-14T20:16:46.867203Z"
   },
   {
     "url": "https://www.ncsa.or.th/",
@@ -63,7 +63,7 @@
     "kind": "cybersecurity_authority",
     "discovered_via": "seed",
     "quarantine_reason": "fetch_failed:FileNotFoundError",
-    "found_at": "2026-07-14T09:27:54.974036Z"
+    "found_at": "2026-07-14T20:16:46.867227Z"
   },
   {
     "url": "https://www.bot.or.th/en/credit-information-business-act-2545",
@@ -74,7 +74,7 @@
     "kind": "legislation",
     "discovered_via": "fixture_en",
     "quarantine_reason": null,
-    "found_at": "2026-07-14T09:27:54.974053Z"
+    "found_at": "2026-07-14T20:16:46.867244Z"
   },
   {
     "url": "https://www.ratchakitcha.soc.go.th/documents/csa-2562-en",
@@ -85,7 +85,7 @@
     "kind": "legislation",
     "discovered_via": "fixture_en",
     "quarantine_reason": null,
-    "found_at": "2026-07-14T09:27:54.974716Z"
+    "found_at": "2026-07-14T20:16:46.868058Z"
   },
   {
     "url": "https://www.ratchakitcha.soc.go.th/documents/cca-2550-en",
@@ -96,7 +96,7 @@
     "kind": "legislation",
     "discovered_via": "fixture_en",
     "quarantine_reason": null,
-    "found_at": "2026-07-14T09:27:54.975372Z"
+    "found_at": "2026-07-14T20:16:46.868879Z"
   },
   {
     "url": "https://www.ratchakitcha.soc.go.th/documents/nia-2562-en",
@@ -107,6 +107,6 @@
     "kind": "legislation",
     "discovered_via": "fixture_en",
     "quarantine_reason": null,
-    "found_at": "2026-07-14T09:27:54.975946Z"
+    "found_at": "2026-07-14T20:16:46.869517Z"
   }
 ]

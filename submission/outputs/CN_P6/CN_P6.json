@@ -3,7 +3,7 @@
   "pillar": 6,
   "taxonomy_profile": "guide",
   "model_version": "stub-deterministic-v1+ocr:tesseract+tax:guide",
-  "processing_time_seconds": 0.132,
+  "processing_time_seconds": 0.134,
   "documents": 4,
   "new_evidence_count": 4,
   "pillar_score": {
@@ -240,7 +240,7 @@
         "Regional Comprehensive Economic Partnership"
       ],
       "law_numbers": [],
-      "notes": "source=taped; binding=mixed",
+      "notes": "source=taped; binding=mixed; also_party_to: ASEAN Framework on Digital Data Governance",
       "ocr_quality_cer": null,
       "source_pdf_path": null,
       "raw_context": "Article 12.15: Cross-border Transfer of Information by Electronic Means. 1. A Party may have its own legal and regulatory requirements concerning the transfer of information by electronic means. 2. A Party shall not prevent cross-border transfer of information by electronic means where such activity is for the conduct of the business of a covered person. 3. Nothing in this Article shall prevent a Party from adopting or maintaining any measure that it considers necessary to achieve a legitimate public policy objective, or that it considers necessary for the protection of its essential security interests.",

@@ -3,7 +3,7 @@
   "pillar": 7,
   "taxonomy_profile": "guide",
   "model_version": "stub-deterministic-v1+ocr:tesseract+tax:guide",
-  "processing_time_seconds": 2.131,
+  "processing_time_seconds": 2.039,
   "documents": 6,
   "new_evidence_count": 4,
   "pillar_score": {
@@ -435,7 +435,7 @@
       "law_numbers": [],
       "notes": "below_auto_accept_confidence; discovered_via=bundled",
       "ocr_quality_cer": 0.0028,
-      "source_pdf_path": "/Users/abdallahazazy/Code & Projects/ARDEA/.claude/worktrees/audit-fixes/data/fixtures/my_pdpa_transfer_scanned.pdf",
+      "source_pdf_path": "data/fixtures/my_pdpa_transfer_scanned.pdf",
       "raw_context": "h place as specified by the Minister, by notification\npublished in the Gazette.\n\n\n129.—(3) Subsection (1) shall not apply where the data subject has given his\n\nconsent to the transfer of his personal data to a place outside Malaysia.\n\n129.—(4) Notwithstanding subsection (1), a data user may transfer any personal\ndata to a place outside Malaysia if the data user has taken all reasonable prec",
       "reasoning_trace": "Matched candidate keyword 'consent'.",
       "semantic_score": 0.3806,

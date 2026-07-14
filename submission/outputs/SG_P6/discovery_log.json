@@ -8,7 +8,7 @@
     "kind": "legislation_portal",
     "discovered_via": "seed",
     "quarantine_reason": null,
-    "found_at": "2026-07-14T09:27:40.979483Z"
+    "found_at": "2026-07-14T20:16:32.776166Z"
   },
   {
     "url": "https://sso.agc.gov.sg/Act/PDPA2012",
@@ -19,7 +19,7 @@
     "kind": "legislation",
     "discovered_via": "seed",
     "quarantine_reason": null,
-    "found_at": "2026-07-14T09:27:41.147431Z"
+    "found_at": "2026-07-14T20:16:32.995922Z"
   },
   {
     "url": "https://sso.agc.gov.sg/Act/PDPA2012?ViewType=Pdf",
@@ -30,7 +30,7 @@
     "kind": "legislation_portal",
     "discovered_via": "seed",
     "quarantine_reason": "fetch_failed:FileNotFoundError",
-    "found_at": "2026-07-14T09:27:41.149039Z"
+    "found_at": "2026-07-14T20:16:32.997791Z"
   },
   {
     "url": "https://sso.agc.gov.sg/Act/CPC2010",
@@ -41,7 +41,7 @@
     "kind": "legislation",
     "discovered_via": "seed",
     "quarantine_reason": null,
-    "found_at": "2026-07-14T09:27:41.149059Z"
+    "found_at": "2026-07-14T20:16:32.997816Z"
   },
   {
     "url": "https://sso.agc.gov.sg/Act/CPC2010?ViewType=Pdf",
@@ -52,7 +52,7 @@
     "kind": "legislation_portal",
     "discovered_via": "seed",
     "quarantine_reason": "fetch_failed:FileNotFoundError",
-    "found_at": "2026-07-14T09:27:41.149792Z"
+    "found_at": "2026-07-14T20:16:32.998973Z"
   },
   {
     "url": "https://www.pdpc.gov.sg/",
@@ -63,7 +63,7 @@
     "kind": "data_protection_authority",
     "discovered_via": "seed",
     "quarantine_reason": "fetch_failed:FileNotFoundError",
-    "found_at": "2026-07-14T09:27:41.149809Z"
+    "found_at": "2026-07-14T20:16:32.998997Z"
   },
   {
     "url": "https://www.csa.gov.sg/",
@@ -74,7 +74,7 @@
     "kind": "cybersecurity_authority",
     "discovered_via": "seed",
     "quarantine_reason": "fetch_failed:FileNotFoundError",
-    "found_at": "2026-07-14T09:27:41.149822Z"
+    "found_at": "2026-07-14T20:16:32.999012Z"
   },
   {
     "url": "https://sso.agc.gov.sg/SL/PDPA-TransferRegs-2021.pdf",
@@ -85,7 +85,7 @@
     "kind": "scanned_print_copy",
     "discovered_via": "bundled",
     "quarantine_reason": null,
-    "found_at": "2026-07-14T09:27:41.149836Z"
+    "found_at": "2026-07-14T20:16:32.999026Z"
   },
   {
     "url": "https://sso.agc.gov.sg/Act/CoA1967",
@@ -96,7 +96,7 @@
     "kind": "legislation_portal",
     "discovered_via": "crawl",
     "quarantine_reason": null,
-    "found_at": "2026-07-14T09:27:43.598719Z"
+    "found_at": "2026-07-14T20:16:35.697268Z"
   },
   {
     "url": "https://sso.agc.gov.sg/Act/CoA1967?ViewType=Pdf",
@@ -107,7 +107,7 @@
     "kind": "legislation_portal",
     "discovered_via": "crawl",
     "quarantine_reason": "fetch_failed:FileNotFoundError",
-    "found_at": "2026-07-14T09:27:43.600640Z"
+    "found_at": "2026-07-14T20:16:35.699010Z"
   },
   {
     "url": "https://sso.agc.gov.sg/Act/CA2018",
@@ -118,7 +118,7 @@
     "kind": "legislation_portal",
     "discovered_via": "crawl",
     "quarantine_reason": null,
-    "found_at": "2026-07-14T09:27:43.600680Z"
+    "found_at": "2026-07-14T20:16:35.699041Z"
   },
   {
     "url": "https://sso.agc.gov.sg/Act/CA2018?ViewType=Pdf",
@@ -129,7 +129,7 @@
     "kind": "legislation_portal",
     "discovered_via": "crawl",
     "quarantine_reason": "fetch_failed:FileNotFoundError",
-    "found_at": "2026-07-14T09:27:43.601581Z"
+    "found_at": "2026-07-14T20:16:35.700084Z"
   },
   {
     "url": "https://www.notgov-example.com/pdpa-act",
@@ -140,7 +140,7 @@
     "kind": "unknown",
     "discovered_via": "crawl",
     "quarantine_reason": "non_government_domain:www.notgov-example.com",
-    "found_at": "2026-07-14T09:27:43.601618Z"
+    "found_at": "2026-07-14T20:16:35.700120Z"
   },
   {
     "url": "https://sso.agc.gov.sg/SL/PDPA2012-Transfer-Regs",
@@ -151,7 +151,7 @@
     "kind": "legislation_portal",
     "discovered_via": "reference_chase",
     "quarantine_reason": null,
-    "found_at": "2026-07-14T09:27:43.601636Z"
+    "found_at": "2026-07-14T20:16:35.700138Z"
   },
   {
     "url": "https://sso.agc.gov.sg/SL/PDPA2012-Transfer-Regs?ViewType=Pdf",
@@ -162,6 +162,6 @@
     "kind": "legislation_portal",
     "discovered_via": "reference_chase",
     "quarantine_reason": "fetch_failed:FileNotFoundError",
-    "found_at": "2026-07-14T09:27:43.602465Z"
+    "found_at": "2026-07-14T20:16:35.701165Z"
   }
 ]
