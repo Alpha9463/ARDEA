@@ -8,7 +8,7 @@ ARDEA is a self-hostable AI pipeline for the UN/ESCAP × KMITL **Global Hackatho
 
 ## The problem
 
-Building the RDTII (Regulatory Diagnostic Tool for the Internet International) database is, today, manual legal research at scale. For every economy and every indicator under Pillars 6 (cross-border data policies) and 7 (domestic data protection & privacy), a human must:
+Building the RDTII (Regional Digital Trade Integration Index) database is, today, manual legal research at scale. For every economy and every indicator under Pillars 6 (cross-border data policies) and 7 (domestic data protection & privacy), a human must:
 
 1. **Find** the right primary law on a government portal — the act, *and* its amending acts and subsidiary regulations.
 2. **Read** it (often a scanned PDF), locate the operative clause, and **map** it to the correct RDTII indicator.

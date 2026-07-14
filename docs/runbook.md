@@ -32,9 +32,11 @@ make api & make ui             # audit UI at http://localhost:5173
 ```
 
 - **OCR walkthrough (required video):** run the pipeline against a scanned
-  fixture (e.g. `samples/Sample legislations/PDF of scanned documents/`) with
-  `ARDEA_OCR=tesseract` to show OCR → correct citation, and demonstrate the
-  string-match gate catching an OCR-distorted clause.
+  fixture (the tracked `data/fixtures/my_pdpa_transfer_scanned.pdf`, or the
+  organiser originals under `Database/Sample legislations/PDF of scanned
+  documents/` — untracked, local only) with `ARDEA_OCR=tesseract` to show
+  OCR → correct citation, and demonstrate the string-match gate catching an
+  OCR-distorted clause.
 - **Modularity proof (15 pts):** `ARDEA_LLM=ollama python run.py ...` — swap the
   commercial LLM for self-hosted Qwen2.5 with one env var, no code change.
 - **Fallback:** if a live service misbehaves on stage, drop the relevant var back
