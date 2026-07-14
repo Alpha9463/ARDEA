@@ -69,7 +69,9 @@ while : ; do
     sleep "$RL_SLEEP"
   elif grep -qiE "Out of host capacity|LimitExceeded|InternalError|connection to endpoint timed out|Connection.*timed out|ServiceUnavailable" /tmp/ardea-launch.err; then
     echo "  capacity/transient error; retry in ${RETRY_SLEEP}s"
-    cat /tmp/ardea-launch.err | tail -2
+    # Log the actual code+message (the JSON tail hid them — 128 undiagnosable
+    # ticks before 15 Jul); full error stays in /tmp/ardea-launch.err.
+    grep -E '"(code|message)":' /tmp/ardea-launch.err | head -2 || tail -2 /tmp/ardea-launch.err
     [ "$try" -ge "$MAX_TRIES" ] && { echo "gave up after $MAX_TRIES tries"; exit 1; }
     sleep "$RETRY_SLEEP"
   else
