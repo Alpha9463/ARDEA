@@ -231,10 +231,11 @@ class _StubOcr:
         return ("26. An organisation shall not transfer any personal data.", self._cer)
 
 
-def _image_only_pdf() -> bytes:
+def _image_only_pdf(pages: int = 1) -> bytes:
     fitz = pytest.importorskip("fitz")  # PyMuPDF (extra: extract)
     doc = fitz.open()
-    doc.new_page(width=300, height=200)  # a page with no text layer
+    for _ in range(pages):
+        doc.new_page(width=300, height=200)  # a page with no text layer
     data: bytes = doc.tobytes()
     doc.close()
     return data
@@ -254,3 +255,31 @@ def test_scanned_pdf_routes_through_ocr() -> None:
     assert doc.doc_type.value == "pdf_scanned"
     assert doc.ocr_cer == 0.02
     assert "shall not transfer" in doc.text
+
+
+def test_scanned_multi_page_pdf_gets_real_page_locators() -> None:
+    """A paginated OCR backend (``ocr_pages``) must give a scanned multi-page PDF
+    per-page char offsets, so a citation on the second page resolves to page 2 —
+    the same pinpoint locators native PDFs get (previously verified only by hand)."""
+    from ardea.adapters.extract import RoutingExtractor
+
+    page_one = "126. First-page provisions of the scanned gazette."
+    page_two = "129. An organisation shall not transfer personal data outside Malaysia."
+
+    class _PagedOcr:
+        def ocr(self, data: bytes) -> tuple[str, float]:
+            return ("\n".join((page_one, page_two)), 0.01)
+
+        def ocr_pages(self, data: bytes) -> tuple[list[str], float]:
+            return ([page_one, page_two], 0.01)
+
+    raw = RawContent(
+        url="https://example.gov.my/gazette-scanned.pdf",
+        content_type="application/pdf",
+        data=_image_only_pdf(pages=2),
+    )
+    doc = RoutingExtractor(ocr=_PagedOcr()).extract(raw, "MY")
+    assert doc.doc_type.value == "pdf_scanned"
+    assert doc.page_offsets == [0, len(page_one) + 2]  # pages join with "\n\n"
+    assert doc.page_for_offset(0) == 1
+    assert doc.page_for_offset(doc.text.index(page_two)) == 2
