@@ -82,9 +82,6 @@ class RoutingExtractor:
             source_url=raw.url,
             doc_type=resolved_type,
             title=self._title(raw, resolved_type, text),
-            # Sourced from the document's own cover statement; None when it makes
-            # none. The runner still prefers the Round-1 inventory when present.
-            last_amended=self._cover_last_amended(text),
             text=text,
             page_count=page_count,
             ocr_cer=ocr_cer,
@@ -199,7 +196,17 @@ class RoutingExtractor:
         r"(?i)^(the statutes of|statutes of|the law revision commission"
         r"|under the authority of|the revised edition of the laws act|prepared and published"
         r"|republic of|commonwealth of|laws of malaysia|federal government gazette"
-        r"|government of|attorney-general|first published|reprinted)\b"
+        r"|government of|attorney-general|first published|reprinted|reprint"
+        r"|authorised version|authorized version|incorporating|as at "
+        # A bare instrument NUMBER line is metadata, not the name. LOM prints
+        # "LAWS OF MALAYSIA" / "Act 709" / "PERSONAL DATA PROTECTION ACT 2010";
+        # gluing that middle line gives "Act 709 Personal Data Protection Act
+        # 2010", which misses the registry and flips a KNOWN provision to NEW.
+        # The negative lookahead keeps this OFF the SSO title's wrapped second
+        # line ("ACT 2012"), where the number is a YEAR, not an act number.
+        r"|act\s+(?!(?:1[6-9]|20)\d\d\b)\d{1,4}\b\s*$"
+        r"|p\.?\s*u\.?\s*\("
+        r"|\d+\s*$)"  # a bare page number (common on OCR'd covers)
     )
     # Where the cover matter ends — past here we are into the body, not the title.
     _TITLE_STOP = re.compile(
@@ -210,38 +217,26 @@ class RoutingExtractor:
     _TITLE_TYPE = re.compile(
         r"(?i)\b(act|regulations?|order|rules|code|ordinance|decree|enactment)\b"
     )
-
-    # Statute cover pages state their own amendment currency, e.g. SSO's "This
-    # revised edition incorporates all amendments up to and including 1 December
-    # 2021", or the Federal Register of Legislation's "Includes amendments up to:
-    # Act No. 31, 2024". The template's Last Amended wants the YEAR of the most
-    # recent amendment, so ONLY an explicit statement about amendments counts —
-    # never a print date, a commencement date, or a bare year on the page.
-    _LAST_AMENDED_RE = re.compile(
-        r"(?i)(?:amendments?\s+up\s+to\s+and\s+including|includes?\s+amendments?\s+up\s+to"
-        r"|incorporat\w*\s+all\s+amendments?\s+up\s+to(?:\s+and\s+including)?"
-        r"|last\s+amended(?:\s+in|\s+on)?)"
-        r"[^\n]{0,60}?(\d{4})\b"
-    )
-
-    def _cover_last_amended(self, text: str) -> str | None:
-        """Year of the most recent amendment, per the document's OWN statement.
-
-        Returns None rather than guessing: a blank Last Amended is neutral, a wrong
-        one misleads. Only the cover matter is searched, so a year in the body (a
-        cross-referenced Act, a defined term) can never be mistaken for it.
-        """
-        head = "\n".join(text.splitlines()[:40])
-        match = self._LAST_AMENDED_RE.search(head)
-        return match.group(1) if match else None
+    # A real short title is at most a couple of wrapped lines. More than that means
+    # we are accreting unrelated cover matter — bail rather than invent a name.
+    _TITLE_MAX_LINES = 3
 
     @staticmethod
     def _smart_case(title: str) -> str:
         """Title-case a SHOUTED cover title; leave already-cased text alone."""
         letters = [c for c in title if c.isalpha()]
-        if letters and sum(c.isupper() for c in letters) / len(letters) > 0.8:
-            return title.title()
-        return title
+        if not letters or sum(c.isupper() for c in letters) / len(letters) <= 0.8:
+            return title
+        # str.title() capitalises after an apostrophe ("WORKMEN'S" -> "Workmen'S"),
+        # so capitalise per word instead, keeping connectives lower except first
+        # ("Monetary Authority of Singapore Act 1970").
+        small = {"of", "and", "for", "the", "on", "to", "in", "or", "a", "an"}
+        parts = re.split(r"(\s+)", title.lower())
+        out = [
+            part if not part.strip() or (i > 0 and part in small) else part[:1].upper() + part[1:]
+            for i, part in enumerate(parts)
+        ]
+        return "".join(out)
 
     def _cover_title(self, text: str) -> str | None:
         """The act's short title from a PDF cover page, joining wrapped lines.
@@ -259,6 +254,8 @@ class RoutingExtractor:
                 buf.clear()  # boilerplate: the real title follows the banner
                 continue
             buf.append(t)
+            if len(buf) > self._TITLE_MAX_LINES:
+                return None
             cand = " ".join(buf)
             # Only accept once a legal instrument type word appears, so a wrapped
             # title ("PERSONAL DATA PROTECTION" + "ACT 2012") is joined, not cut.

@@ -65,24 +65,6 @@ class LlmProvision(BaseModel):
     indicator_code: str
     verbatim_excerpt: str
     mapping_rationale: str = Field(default="", max_length=300)
-
-    @field_validator("mapping_rationale", mode="before")
-    @classmethod
-    def _cap_rationale(cls, value: object) -> object:
-        """Trim an over-long rationale instead of rejecting the whole mapping.
-
-        The 300-char cap is the submission template's, but Gemini's strict
-        response_schema REJECTS nested constraints (maxLength), so the model is
-        never told about it — and then a 301-char rationale raised ValidationError
-        and killed the entire run (seen live on SG Pillar 7). The rationale is
-        explicitly "NOT directly scored" by the template; a verified citation must
-        never be destroyed by a cosmetic field. Trim on a word boundary and keep
-        the mapping.
-        """
-        if not isinstance(value, str) or len(value) <= 300:
-            return value
-        return f"{value[:297].rsplit(' ', 1)[0].rstrip(' .,;:')}…"
-
     conflict_detected: bool = False
     reasoning_trace: str = ""
     confidence: float = Field(default=0.0, ge=0.0, le=1.0)
@@ -95,6 +77,23 @@ class LlmProvision(BaseModel):
     # None = the model did not emit a relevance (assume in-scope-but-uncertain
     # downstream); an explicit value — including 0.0 for "out of scope" — is honoured.
     relevance: float | None = Field(default=None, ge=0.0, le=1.0)
+
+    @field_validator("mapping_rationale", mode="before")
+    @classmethod
+    def _cap_rationale(cls, value: object) -> object:
+        """Trim an over-long rationale instead of rejecting the whole mapping.
+
+        The 300-char cap is the submission template's, but Gemini's strict
+        response_schema REJECTS nested constraints (maxLength) — see the note in
+        ``adapters/llm/gemini.py`` — so the model is never told the cap, and a
+        301-char rationale raised ValidationError and killed a whole live run
+        (seen on SG Pillar 7). The template says this field is "NOT directly
+        scored"; a verified citation must never be destroyed by a cosmetic one.
+        Trim on a word boundary and keep the mapping.
+        """
+        if not isinstance(value, str) or len(value) <= 300:
+            return value
+        return f"{value[:297].rsplit(' ', 1)[0].rstrip(' .,;:')}…"
 
 
 class LlmMappingResponse(BaseModel):

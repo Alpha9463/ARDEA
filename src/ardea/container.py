@@ -154,7 +154,16 @@ def _build_llm(settings: Settings, models_cfg: dict[str, Any]) -> LlmPort:
     primary = _llm_from_profile(settings.llm, profiles, settings, model_override=settings.llm_model)
 
     fb = settings.llm_fallback
-    if settings.llm != "stub" and fb and fb != settings.llm and fb in profiles:
+    # An unknown FALLBACK name was silently dropped by an `fb in profiles` guard —
+    # the same typo class the primary now raises on. Silently having no fallback
+    # means the rubric's "switchable open-source fallback" is inactive and a
+    # provider outage crashes instead of re-routing. Fail loudly here too.
+    if fb and fb not in profiles:
+        raise NotImplementedError(
+            f"Unknown LLM fallback profile {fb!r} (set via ARDEA_LLM_FALLBACK). "
+            f"Valid profiles: {', '.join(sorted(profiles))}."
+        )
+    if settings.llm != "stub" and fb and fb != settings.llm:
         # Wrap the commercial primary with a self-hosted open-weights fallback so a
         # provider error (rate limit / outage) transparently re-routes — no single
         # cloud dependency. The fallback profile uses its own configured model.
