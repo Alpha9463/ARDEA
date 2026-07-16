@@ -113,25 +113,154 @@ def _lead_and_marker(excerpt: str) -> tuple[str, str]:
     return (m.group(1) or "").strip(), re.sub(r"\s+", "", m.group(2))
 
 
-def cite_ref(article_ref: str, excerpt: str) -> str:
-    """Refine a section-level ref to paragraph precision using the quoted clause.
+# A subsection OPENER as it appears in the running source text — "(1)", "—(2)",
+# "26.—(1)", "(1)(a)". Anchored to a line start (re.MULTILINE) so an inline
+# cross-reference such as "under subsection (1)(b)" — which sits mid-line, after a
+# word — is never mistaken for the clause's own opening. This is the SOURCE-CONTEXT
+# analogue of `_PARA_RE` (which reads only an excerpt's leading chars).
+_SUBSEC_OPENER_RE = re.compile(
+    r"^[ \t]{0,8}(?:(\d{1,3}[A-Z]?)[ \t]{0,4})?[.—–-]{0,3}[ \t]{0,4}"
+    r"(\(\s{0,2}\d{1,3}[A-Za-z]?\s{0,2}\)(?:\s{0,2}\(\s{0,2}[a-z]{1,3}\s{0,2}\))?)",
+    re.MULTILINE,
+)
+
+
+def _section_number(article_ref: str) -> str:
+    """'26' from 'Section 26', '15A' from 'Section 15A' — '' if none."""
+    m = _REF_NUM_RE.search(article_ref or "")
+    return m.group(1) if m else ""
+
+
+def _governing_subsection(article_ref: str, source_text: str, offset: int) -> str:
+    """Recover the subsection an excerpt sits in from its SOURCE CONTEXT.
+
+    Live models frequently quote a clause MID-provision, so the excerpt carries no
+    leading "(N)" marker (``_lead_and_marker`` yields nothing) and the citation
+    would stay bare "Section 21". The governing subsection is the nearest
+    line-anchored subsection opener ("(4)") at or before the excerpt's position
+    ``offset`` WITHIN its own provision.
+
+    Everything is read from ``source_text`` — never fabricated. The search is bounded
+    to the provision ``article_ref`` names: we locate that section's own line-anchored
+    header first, and only scan forward from there, so a prior section's subsection can
+    never be attributed here. If the header cannot be located, or no opener precedes the
+    excerpt, we return '' (the caller then keeps the honest bare section).
+    """
+    num = _section_number(article_ref)
+    if not num or not source_text or offset is None or not (0 <= offset <= len(source_text)):
+        return ""
+    # Nearest line-anchored header for THIS section at or before the excerpt.
+    header_re = re.compile(rf"^[ \t]{{0,4}}{re.escape(num)}[.—–-]", re.MULTILINE)
+    sec_start: int | None = None
+    for m in header_re.finditer(source_text, 0, offset + 1):
+        sec_start = m.start()
+    if sec_start is None:
+        return ""
+    end = min(len(source_text), offset + 16)
+    marker = ""
+    for m in _SUBSEC_OPENER_RE.finditer(source_text, sec_start, end):
+        if m.start() > offset:
+            break
+        lead = (m.group(1) or "").strip()
+        # An opener restating its own section number must AGREE with ours; a
+        # mismatch means it belongs to a different provision — skip it (same
+        # disconfirming discipline as the excerpt path).
+        if lead and lead != num:
+            continue
+        marker = re.sub(r"\s+", "", m.group(2))
+    return marker
+
+
+def cite_ref(
+    article_ref: str,
+    excerpt: str,
+    source_text: str | None = None,
+    offset: int | None = None,
+) -> str:
+    """Refine a section-level ref to paragraph precision, verifiably from the source.
 
     "Section 26" + "—(1) An organisation shall not transfer ..." -> "Section 26(1)".
-    Returns `article_ref` unchanged when the clause carries no paragraph marker, or
-    when the ref already specifies one — this only ever ADDS precision that is
-    verifiably present in the source text.
+
+    Two verifiable sources of the paragraph, tried in order:
+      1. the excerpt's own leading marker ("—(1) An organisation ...");
+      2. when the excerpt starts MID-provision (no leading marker) and the caller
+         supplies ``source_text`` + the excerpt's ``offset`` into it, the governing
+         subsection recovered from the surrounding SOURCE CONTEXT.
+
+    Returns `article_ref` unchanged when neither source yields a marker, or when the
+    ref already specifies one — this only ever ADDS precision that is present in the
+    source text, never a fabricated paragraph.
     """
     if not article_ref or "(" in article_ref:
         return article_ref
     lead, marker = _lead_and_marker(excerpt)
-    if not marker:
-        return article_ref
-    # The clause names its own section: it MUST agree with the chunk's label.
-    # A mismatch means the chunk boundary is wrong (a re-typeset or OCR'd header
-    # the chunker missed), so the section-level ref is already suspect — refining
-    # it would turn a vague citation into a confidently WRONG one. Refuse.
-    if lead:
-        ref_num = _REF_NUM_RE.search(article_ref)
-        if not ref_num or ref_num.group(1) != lead:
-            return article_ref
-    return f"{article_ref}{marker}"
+    if marker:
+        # The clause names its own section: it MUST agree with the chunk's label.
+        # A mismatch means the chunk boundary is wrong (a re-typeset or OCR'd header
+        # the chunker missed), so the section-level ref is already suspect — refining
+        # it would turn a vague citation into a confidently WRONG one. Refuse.
+        if lead:
+            ref_num = _REF_NUM_RE.search(article_ref)
+            if not ref_num or ref_num.group(1) != lead:
+                return article_ref
+        return f"{article_ref}{marker}"
+    # No leading marker on the excerpt: recover the governing subsection from context.
+    context_marker = _governing_subsection(article_ref, source_text or "", offset)
+    if context_marker:
+        return f"{article_ref}{context_marker}"
+    return article_ref
+
+
+# ---------------------------------------------------------------------------
+# Non-operative provision detection (export precision — over-mapping defect).
+#
+# Absence indicators ("Lack of a comprehensive framework") attract the WHOLE Act:
+# the model cites the short title, the long title, Part/Schedule headings and bare
+# running headers as "evidence". None of these create or withhold a right, so they
+# are noise for a policy judge and bury the provisions that matter. We drop them
+# from the EXPORT — but only on ROBUST, standard drafting formulae, never a guess:
+# a bare-but-true citation always beats a wrongly-dropped substantive one.
+# ---------------------------------------------------------------------------
+# Strip a leading section marker ("1.", "68.", "15A.—") before matching a formula.
+_LEADING_SECTION_MARKER_RE = re.compile(r"^\s*(?:\d{1,3}[A-Z]?[ \t]{0,4}[.—–-]{0,3}[ \t]{0,4})?")
+# "is the" (a short title NAMES the Act: "This Act is the … Act 2012") or the
+# "may be cited as" form — NOT a bare "is", which also opens real operative clauses
+# ("This Act is subject to the Constitution", "This Act is binding on the Crown")
+# that a human counts as framework evidence. Dropping those would delete real law.
+_SHORT_TITLE_RE = re.compile(r"^This Act\s+(?:is\s+the\b|may be cited as\b)", re.I)
+_LONG_TITLE_RE = re.compile(r"^An Act\s+(?:to|for)\b", re.I)
+_CITATION_HEADER_RE = re.compile(r"^Act\s+\d+\s+of\s+\d{4}\b", re.I)
+_STRUCT_HEADING_RE = re.compile(r"^(?:PART|DIVISION|SUBDIVISION|CHAPTER)\s+(?:[IVXLCDM]+|\d+)\b")
+_SCHEDULE_HEADING_RE = re.compile(r"^(?:[A-Z]{2,}\s+)?SCHEDULE\b")
+
+
+def non_operative_reason(excerpt: str) -> str:
+    """Classify ``excerpt`` as non-operative drafting boilerplate, else ''.
+
+    A positive is returned ONLY for high-precision, standard legislative forms that
+    are never substantive evidence for or against any indicator:
+      * ``short_title``        — "This Act is/ may be cited as the ... Act 20XX"
+      * ``long_title``         — "An Act to/for ..."
+      * ``citation_header``    — a reprint header "Act 26 of 2012 — ..."
+      * ``structural_heading`` — a Part/Division/Chapter/Schedule heading, or a bare
+                                 ALL-CAPS running header ("PERSONAL DATA PROTECTION").
+
+    Anything with ordinary lowercase operative prose is treated as substantive and
+    kept. The all-caps rule is safe because operative clauses are never all-caps.
+    """
+    text = (excerpt or "").strip()
+    if not text:
+        return ""
+    core = _LEADING_SECTION_MARKER_RE.sub("", text, count=1).strip()
+    if _SHORT_TITLE_RE.match(core):
+        return "short_title"
+    if _LONG_TITLE_RE.match(core):
+        return "long_title"
+    if _CITATION_HEADER_RE.match(core):
+        return "citation_header"
+    if _STRUCT_HEADING_RE.match(core) or _SCHEDULE_HEADING_RE.match(core):
+        return "structural_heading"
+    # A pure running header carries no lowercase letters at all.
+    if any(c.isalpha() for c in text) and not any(c.islower() for c in text):
+        return "structural_heading"
+    return ""

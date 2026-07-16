@@ -22,7 +22,7 @@ from ardea.domain.models import (
     SourceSpan,
     VerifiedMapping,
 )
-from ardea.domain.references import cite_ref
+from ardea.domain.references import cite_ref, non_operative_reason
 from ardea.domain.relevance import IN_SCOPE_THRESHOLD
 from ardea.domain.scoring import Evidence, score_indicator, score_pillar
 from ardea.pipeline.discovery import DiscoveryAgent
@@ -101,7 +101,15 @@ def _row(vm: VerifiedMapping, document: Document) -> OutputRow:
         sector=m.sector,
         # Section-level ref refined to the paragraph actually quoted, e.g.
         # "Section 26" -> "Section 26(1)" (template: never write just "Art. 26").
-        article_section=cite_ref(span.article_ref, span.verbatim_excerpt),
+        # The full document text + the excerpt's offset let cite_ref recover the
+        # governing subsection from SOURCE CONTEXT when a live model quotes
+        # mid-provision (so the excerpt itself carries no leading marker).
+        article_section=cite_ref(
+            span.article_ref,
+            span.verbatim_excerpt,
+            source_text=document.text,
+            offset=span.char_start,
+        ),
         discovery_tag=vm.discovery_tag,
         location_reference=_location_reference(document, span),
         verbatim_snippet=span.verbatim_excerpt,
@@ -141,6 +149,96 @@ def _merge_sources(into: OutputRow, other: OutputRow) -> None:
         into.flag_for_review = True
         if other.notes and other.notes not in into.notes:
             into.notes = f"{into.notes}; {other.notes}".strip("; ")
+
+
+def _norm_excerpt(text: str) -> str:
+    """Whitespace-collapsed excerpt, for containment comparison / de-duplication."""
+    return " ".join(text.split())
+
+
+def _stronger(incumbent: OutputRow, challenger: OutputRow) -> tuple[OutputRow, OutputRow]:
+    """(keeper, dropped) for two near-duplicate citations of the same provision.
+
+    Higher calibrated confidence wins; ties break to the more complete quote; a full
+    tie keeps the ``incumbent`` (deterministic + stable output order)."""
+    ci, cc = (incumbent.confidence or 0.0), (challenger.confidence or 0.0)
+    if cc > ci:
+        return challenger, incumbent
+    if cc < ci:
+        return incumbent, challenger
+    if len(_norm_excerpt(challenger.verbatim_snippet)) > len(
+        _norm_excerpt(incumbent.verbatim_snippet)
+    ):
+        return challenger, incumbent
+    return incumbent, challenger
+
+
+def _select_export_rows(candidates: list[OutputRow], trace: object) -> list[OutputRow]:
+    """Filter the mapped rows down to the strongest DISTINCT evidence per indicator.
+
+    Precision over recall (the RDTII goal): an absence indicator otherwise attracts
+    the whole Act. Two deterministic, fully-logged stages — neither of which can drop
+    a distinct substantive provision:
+
+    1. Drop citations that are not substantive evidence: non-operative boilerplate
+       (short/long title, reprint header, Part/Schedule heading, bare running header)
+       and OUT-OF-SCOPE rows (relevance below the scorer's own in-scope threshold —
+       the score already ignores these; exporting them was the leak).
+    2. Consolidate near-duplicate citations of the SAME provision (same indicator +
+       article/section, one excerpt contained in the other) to the strongest, folding
+       the dropped copy's laws/URLs in. Distinct provisions and distinct
+       sub-provisions are all preserved.
+    """
+
+    def dropped(row: OutputRow, reason: str) -> None:
+        # Never silently truncate — the audit trail records every dropped citation.
+        trace.event(
+            "export.provision_dropped",
+            reason=reason,
+            indicator=row.indicator_id,
+            article=row.article_section,
+            excerpt=row.verbatim_snippet[:160],
+            confidence=row.confidence,
+            relevance=row.relevance,
+        )
+
+    admitted: list[OutputRow] = []
+    for row in candidates:
+        if row.relevance is not None and row.relevance < IN_SCOPE_THRESHOLD:
+            dropped(row, "out_of_scope_relevance")
+            continue
+        reason = non_operative_reason(row.verbatim_snippet)
+        if reason:
+            dropped(row, reason)
+            continue
+        admitted.append(row)
+
+    reps: dict[tuple[str, str], list[OutputRow]] = {}
+    order: list[tuple[str, str]] = []
+    for row in admitted:
+        key = (row.indicator_id, row.article_section)
+        bucket = reps.get(key)
+        if bucket is None:
+            reps[key] = [row]
+            order.append(key)
+            continue
+        norm = _norm_excerpt(row.verbatim_snippet)
+        dup_index: int | None = None
+        for i, rep in enumerate(bucket):
+            rep_norm = _norm_excerpt(rep.verbatim_snippet)
+            if norm in rep_norm or rep_norm in norm:
+                dup_index = i
+                break
+        if dup_index is None:
+            bucket.append(row)
+            continue
+        keep, drop = _stronger(bucket[dup_index], row)
+        if keep is row:  # the challenger is the stronger citation — take its slot
+            bucket[dup_index] = row
+        _merge_sources(keep, drop)
+        dropped(drop, "near_duplicate_provision")
+
+    return [row for key in order for row in reps[key]]
 
 
 def _score_pillar(
@@ -276,7 +374,7 @@ def _map_and_assemble(
     verified, usage = map_documents(container, country, pillar, documents, known)
     result.verified = verified
 
-    by_key: dict[tuple[str, str, str], OutputRow] = {}
+    candidates: list[OutputRow] = []
     for vm in verified:
         if vm.status is ReviewStatus.REJECTED:
             continue
@@ -298,17 +396,12 @@ def _map_and_assemble(
             row.law_number = meta.get("law_number") or parse_law_number(row.law_name)
         if not row.last_amended:
             row.last_amended = meta.get("last_amended", "")
-        # Consolidate: the SAME provision (indicator + section + verbatim text)
-        # cited from different instruments/URLs — e.g. an Act and its subsidiary
-        # Regulation, or a landing page and its PDF view — becomes ONE row that
-        # lists every law + URL (the RDTII template allows multi-law/multi-URL).
-        key = (row.indicator_id, row.article_section, " ".join(row.verbatim_snippet.split()))
-        existing = by_key.get(key)
-        if existing is None:
-            by_key[key] = row
-            result.rows.append(row)
-        else:
-            _merge_sources(existing, row)
+        candidates.append(row)
+
+    # Export precision (over-mapping defect): drop non-substantive boilerplate and
+    # out-of-scope citations, then consolidate near-duplicate citations of the SAME
+    # provision — every distinct substantive provision survives, every drop is traced.
+    result.rows.extend(_select_export_rows(candidates, container.trace))
 
     _score_pillar(container, country, pillar, verified, result, include_third_party)
 
