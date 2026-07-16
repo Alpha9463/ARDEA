@@ -124,6 +124,40 @@ _SUBSEC_OPENER_RE = re.compile(
     re.MULTILINE,
 )
 
+# A wrapped cross-reference "(N)" that PDF column-wrapping dropped onto a line start
+# LOOKS like a subsection opener to the line-anchored regex above, but it is a
+# fragment torn from a phrase like "subject to subsections (4) and (6), ...". Two
+# tells distinguish it from a genuine opener:
+#   * what FOLLOWS: a genuine opener is followed by the clause's operative text (a
+#     capitalised word / sentence); a cross-reference fragment is followed by a
+#     comma/semicolon, a lowercase list connective ("and"/"or"/"to"), or another
+#     "(N)". (Kept case-sensitive so a capitalised sentence-start is never a match.)
+#   * what PRECEDES: a cross-reference fragment is preceded — often across the wrap —
+#     by the word it was torn from ("subsection(s)/section/paragraph") or by a list
+#     connective ("... (4) and\n(6)").
+_XREF_FOLLOW_RE = re.compile(r"^[ \t]*(?:[,;]|(?:and|or|to)\b|\(\s{0,2}\d)")
+# The keyword must be ADJACENT to the "(N)" — only whitespace / a reference list
+# ("(4) and") may sit between. A sentence-ending PERIOD is deliberately excluded, so
+# a genuine opener whose PRIOR subsection ends "...under this section." is not caught.
+_XREF_PRECEDE_RE = re.compile(
+    r"(?:\bsubsections?|\bsections?|\bparagraphs?|\band|\bor|\bto)[\s,)\d—–-]*$",
+    re.I,
+)
+
+
+def _is_wrapped_cross_reference(source_text: str, match: re.Match[str]) -> bool:
+    """True when a line-anchored "(N)" is a wrapped cross-reference, not an opener.
+
+    Guards ``_governing_subsection`` so a cross-reference "(N)" that column-wrapping
+    dropped to a line start is never taken as the clause's own subsection. Only a
+    POSITIVE cross-reference signal returns True; when neither tell fires the match
+    is treated as a genuine opener, so a real mid-provision subsection still recovers.
+    """
+    if _XREF_FOLLOW_RE.match(source_text[match.end() : match.end() + 16]):
+        return True
+    before = source_text[max(0, match.start(2) - 60) : match.start(2)]
+    return bool(_XREF_PRECEDE_RE.search(before))
+
 
 def _section_number(article_ref: str) -> str:
     """'26' from 'Section 26', '15A' from 'Section 15A' — '' if none."""
@@ -161,6 +195,11 @@ def _governing_subsection(article_ref: str, source_text: str, offset: int) -> st
     for m in _SUBSEC_OPENER_RE.finditer(source_text, sec_start, end):
         if m.start() > offset:
             break
+        # A wrapped cross-reference "(N)" that happens to sit at a line start is NOT
+        # this clause's own opener — skip it, or we would attribute e.g. the "(6)" in
+        # "subject to subsections (4) and\n(6)," as the governing subsection.
+        if _is_wrapped_cross_reference(source_text, m):
+            continue
         lead = (m.group(1) or "").strip()
         # An opener restating its own section number must AGREE with ours; a
         # mismatch means it belongs to a different provision — skip it (same
@@ -223,15 +262,32 @@ def cite_ref(
 # ---------------------------------------------------------------------------
 # Strip a leading section marker ("1.", "68.", "15A.—") before matching a formula.
 _LEADING_SECTION_MARKER_RE = re.compile(r"^\s*(?:\d{1,3}[A-Z]?[ \t]{0,4}[.—–-]{0,3}[ \t]{0,4})?")
-# "is the" (a short title NAMES the Act: "This Act is the … Act 2012") or the
-# "may be cited as" form — NOT a bare "is", which also opens real operative clauses
-# ("This Act is subject to the Constitution", "This Act is binding on the Crown")
-# that a human counts as framework evidence. Dropping those would delete real law.
-_SHORT_TITLE_RE = re.compile(r"^This Act\s+(?:is\s+the\b|may be cited as\b)", re.I)
+# A GENUINE short title NAMES the Act, in one of two standard forms:
+#   * "This Act may be cited as ..."           — the canonical citation formula, or
+#   * "This Act is the <Name> Act 20XX"         — names an instrument type + year.
+# The "is the" branch REQUIRES the instrument-type-word + year, because a bare
+# "This Act is the ..." also opens real OPERATIVE clauses — a paramountcy/exclusivity
+# clause ("This Act is the exclusive law governing ..."), or "This Act is subject to
+# the Constitution" / "is binding on the Crown". Dropping those would delete real law.
+_SHORT_TITLE_RE = re.compile(
+    r"^This Act\s+(?:"
+    r"may be cited as\b"
+    r"|is\s+the\b[^.]*?\b(?:Act|Ordinance|Enactment|Decree|Regulations?|Rules|By-?laws?|Code)"
+    r"\b[\s,]+(?:No\.?\s*)?\d{4}\b"
+    r")",
+    re.I,
+)
 _LONG_TITLE_RE = re.compile(r"^An Act\s+(?:to|for)\b", re.I)
 _CITATION_HEADER_RE = re.compile(r"^Act\s+\d+\s+of\s+\d{4}\b", re.I)
 _STRUCT_HEADING_RE = re.compile(r"^(?:PART|DIVISION|SUBDIVISION|CHAPTER)\s+(?:[IVXLCDM]+|\d+)\b")
 _SCHEDULE_HEADING_RE = re.compile(r"^(?:[A-Z]{2,}\s+)?SCHEDULE\b")
+# An obligation verb marks an OPERATIVE clause — law, even when a scanned/OCR'd
+# source has uppercased it. A true heading ("PART 4 …", "PRELIMINARY") carries none.
+_OBLIGATION_VERB_RE = re.compile(
+    r"\b(?:shall not|shall|must not|must|may not|is prohibited|are prohibited|"
+    r"is required|are required)\b",
+    re.I,
+)
 
 
 def non_operative_reason(excerpt: str) -> str:
@@ -246,7 +302,9 @@ def non_operative_reason(excerpt: str) -> str:
                                  ALL-CAPS running header ("PERSONAL DATA PROTECTION").
 
     Anything with ordinary lowercase operative prose is treated as substantive and
-    kept. The all-caps rule is safe because operative clauses are never all-caps.
+    kept. An all-caps line is a running header ONLY when it carries no obligation
+    verb; an all-caps clause bearing "shall"/"must"/"may not"/... is an OCR'd
+    operative provision (law) and is kept.
     """
     text = (excerpt or "").strip()
     if not text:
@@ -260,7 +318,11 @@ def non_operative_reason(excerpt: str) -> str:
         return "citation_header"
     if _STRUCT_HEADING_RE.match(core) or _SCHEDULE_HEADING_RE.match(core):
         return "structural_heading"
-    # A pure running header carries no lowercase letters at all.
+    # A pure running header carries no lowercase letters at all — BUT an all-caps
+    # line bearing an obligation verb is an OCR/scanned OPERATIVE clause (law), not a
+    # heading, so keep it. A true heading has no such verb and is still dropped.
     if any(c.isalpha() for c in text) and not any(c.islower() for c in text):
+        if _OBLIGATION_VERB_RE.search(text):
+            return ""
         return "structural_heading"
     return ""

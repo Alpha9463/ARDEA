@@ -169,6 +169,98 @@ def test_cite_ref_context_does_not_borrow_a_prior_sections_subsection() -> None:
     assert cite_ref("Section 13", excerpt, source_text=source, offset=offset) == "Section 13"
 
 
+def test_cite_ref_ignores_a_wrapped_cross_reference_at_a_line_start() -> None:
+    """A cross-reference "(N)" that PDF column-wrapping drops onto a line start must
+    NOT be taken as the clause's own subsection opener.
+
+    On the pre-fix code the line-anchored opener regex matched the wrapped "(6)" in
+    "subject to subsections (4) and\\n(6)," and mis-cited Section 2A(3) as 2A(6); and
+    "under\\nsubsection\\n(1)," mis-cited Section 12(4) as 12(1). The governing
+    subsection must be recovered correctly, and a genuine mid-provision opener must
+    still be recovered.
+    """
+    src = (
+        "2A.—(1) The Minister may prescribe criteria for applications.\n"
+        "(3) An application must, subject to subsections (4) and\n"
+        "(6), be made in accordance with the prescribed criteria and forms."
+    )
+    excerpt = "be made in accordance with the prescribed criteria"
+    assert (
+        cite_ref("Section 2A", excerpt, source_text=src, offset=src.find("be made"))
+        == "Section 2A(3)"
+    )
+
+    src_ca = (
+        "12.—(1) A person must comply with the code.\n"
+        "(4) The obligations imposed under\nsubsection\n(1), apply to every provider."
+    )
+    assert (
+        cite_ref(
+            "Section 12",
+            "apply to every provider",
+            source_text=src_ca,
+            offset=src_ca.find("apply to every"),
+        )
+        == "Section 12(4)"
+    )
+
+    # A GENUINE mid-provision subsection (followed by operative text, not a comma /
+    # connective / cross-reference) is still recovered — the guard only skips wraps.
+    src2 = (
+        "21.—(1) An organisation shall appoint an officer.\n"
+        "(4) The officer must ensure compliance with this Act."
+    )
+    assert (
+        cite_ref(
+            "Section 21",
+            "must ensure compliance with this Act",
+            source_text=src2,
+            offset=src2.find("must ensure"),
+        )
+        == "Section 21(4)"
+    )
+
+
+def test_non_operative_reason_keeps_an_exclusivity_clause() -> None:
+    """A paramountcy/exclusivity clause is operative framework evidence, not a short
+    title — even though it opens "This Act is the ...".
+
+    Pre-fix, ``_SHORT_TITLE_RE`` matched any "This Act is the ..." and DROPPED it.
+    """
+    assert (
+        non_operative_reason(
+            "This Act is the exclusive law governing the processing of personal data, "
+            "and no other written law applies to such processing."
+        )
+        == ""
+    )
+    # The confirmed-safe controls remain kept ('').
+    assert non_operative_reason("This Act is subject to the Constitution.") == ""
+    assert non_operative_reason("This Act is binding on the Crown.") == ""
+    # A GENUINE short title (names the Act + year) is still flagged.
+    assert (
+        non_operative_reason("This Act is the Personal Data Protection Act 2012.") == "short_title"
+    )
+
+
+def test_non_operative_reason_keeps_an_all_caps_operative_clause() -> None:
+    """An OCR/scanned operative clause can be uppercased; an all-caps line bearing an
+    obligation verb is LAW and must be kept, while a verb-less heading is still dropped.
+
+    Pre-fix, the all-caps fallback DROPPED every uppercase line as a heading.
+    """
+    assert (
+        non_operative_reason(
+            "NO PERSON SHALL PROCESS PERSONAL DATA WITHOUT THE CONSENT OF THE DATA SUBJECT."
+        )
+        == ""
+    )
+    assert non_operative_reason("EVERY DATA USER MUST REGISTER WITH THE COMMISSIONER.") == ""
+    # A true heading carries no obligation verb -> still dropped.
+    assert non_operative_reason("PART 4 COLLECTION, USE AND DISCLOSURE") == "structural_heading"
+    assert non_operative_reason("PRELIMINARY") == "structural_heading"
+
+
 def test_non_operative_reason_flags_boilerplate_but_keeps_operative_text() -> None:
     """Only robust, standard drafting forms are flagged; operative prose is kept."""
     assert (

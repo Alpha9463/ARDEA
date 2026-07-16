@@ -83,6 +83,22 @@ def test_primary_law_url_wins_and_reports_structural_reason() -> None:
     assert j.reason == "primary_law_url"
 
 
+def test_strong_marker_is_checked_before_the_primary_law_url() -> None:
+    """A guidance PDF a portal serves on a primary-law path (/akta/, /Act/) must NOT
+    be cited as law: the strong genre marker in its title is checked BEFORE the URL
+    rule, since no statute short title carries a pure-genre word.
+
+    Pre-fix the URL rule short-circuited first, returning BINDING(primary_law_url).
+    """
+    j = H.classify(
+        title="Personal Data Protection Guidelines on Cross-Border Transfer",
+        url="https://lom.agc.gov.my/en/akta/GP_CBPDT_EN.pdf",
+        text="",
+    )
+    assert j.binding is Binding.GUIDANCE
+    assert j.reason.startswith("strong_marker")
+
+
 def test_statute_named_code_is_not_mistaken_for_code_of_practice() -> None:
     """C4 disambiguation: a real statute called '... Code' (Penal Code, Criminal
     Procedure Code) must NOT be demoted just because its title contains 'Code'."""

@@ -31,10 +31,11 @@ def _row(
     confidence: float = 0.88,
     relevance: float = 1.0,
     url: str = "https://sso.agc.gov.sg/Act/PDPA2012",
+    law: str = "Personal Data Protection Act 2012",
 ) -> OutputRow:
     return OutputRow(
         economy="Singapore",
-        law_name="Personal Data Protection Act 2012",
+        law_name=law,
         indicator_id=indicator,
         article_section=article,
         discovery_tag=DiscoveryTag.KNOWN,
@@ -124,6 +125,48 @@ def test_distinct_provisions_are_kept_whole() -> None:
     # Both distinct Section 6(1) sub-provisions survive.
     s6 = [r for r in kept if r.article_section == "Section 6(1)"]
     assert len(s6) == 2
+
+
+def test_cross_law_containment_stays_distinct_never_misattributes() -> None:
+    """Two provisions from DIFFERENT laws sharing an indicator+section label, whose
+    quotes NEST (one a strict substring of the other) but DIFFER, must stay two
+    DISTINCT rows — never collapse.
+
+    Pre-fix the bucket key was (indicator, article_section) with NO law identity and
+    the merge test was containment, so these collapsed to ONE row whose Law cell
+    listed BOTH laws paired with the longer PDPA quote — a quote the Public Sector
+    (Governance) Act does NOT contain — and the shorter distinct quote was DROPPED.
+    """
+    trace = _RecordingTrace()
+    a = _row(
+        "P7-I1",
+        "Section 3",
+        "A public authority must protect personal data",
+        confidence=0.80,
+        law="Public Sector (Governance) Act",
+        url="https://sso.agc.gov.sg/Act/PSGA2018",
+    )
+    b = _row(
+        "P7-I1",
+        "Section 3",
+        "A public authority must protect personal data in its possession by reasonable security arrangements",
+        confidence=0.90,
+        law="Personal Data Protection Act 2012",
+        url="https://sso.agc.gov.sg/Act/PDPA2012",
+    )
+
+    kept = _select_export_rows([a, b], trace)
+
+    assert len(kept) == 2
+    assert {r.law_name for r in kept} == {
+        "Public Sector (Governance) Act",
+        "Personal Data Protection Act 2012",
+    }
+    # No cross-law contamination: each surviving row lists ONLY its own law, paired
+    # with a quote that law genuinely contains.
+    for r in kept:
+        assert r.all_laws() == [r.law_name]
+    assert not trace.events  # nothing dropped
 
 
 def test_near_duplicate_across_instruments_merges_sources() -> None:

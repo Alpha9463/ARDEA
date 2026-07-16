@@ -156,14 +156,16 @@ class HeuristicBindingClassifier:
     Decision order (first match wins), chosen so the offline slices never regress
     and the three live leaks are all blocked:
 
-      1. PRIMARY-LAW INSTRUMENT URL  -> BINDING. Every bundled/cached statute is
-         served from such a path (sso /Act/ & /SL/, lom /akta/, FRL /C####…/), and
-         NONE of the leak documents are (they sit on ministry/DPA upload paths), so
-         this single rule separates the two classes cleanly and protects real law
-         first — it never even reads the body of a statute.
-      2. STRONG non-law genre marker in title/url/masthead -> GUIDANCE. Catches the
+      1. STRONG non-law genre marker in title/url/masthead -> GUIDANCE. Catches the
          AU strategy + discussion paper, the MY guidelines, and the MY code of
-         practice. A statute short title never carries one of these words.
+         practice. No real statute SHORT TITLE carries one of these pure-genre words,
+         so this is checked BEFORE the URL rule: a guidance PDF that a portal happens
+         to serve on a primary-law path (e.g. guidelines uploaded under /akta/) must
+         not be cited as law on the strength of its URL alone.
+      2. PRIMARY-LAW INSTRUMENT URL  -> BINDING. Every bundled/cached statute is
+         served from such a path (sso /Act/ & /SL/, lom /akta/, FRL /C####…/), and
+         NONE of the leak documents carry a strong marker, so once (1) has cleared the
+         genre documents this rule protects real law without reading a statute's body.
       3. SOFT non-law marker (framework/policy/report/plan) in title/url with NO
          statute anchor in the title -> GUIDANCE.
       4. A bare instrument-type word in the title -> BINDING.
@@ -175,13 +177,11 @@ class HeuristicBindingClassifier:
         url_words = _url_words(url or "")
         title_url = f"{title_l} {url_words}"
 
-        # 1. Structural primary-law instrument URL — protect real law first.
-        if _PRIMARY_LAW_PATH_RE.search(url or "") or _INSTRUMENT_ID_RE.search(url or ""):
-            return BindingJudgement(Binding.BINDING, reason="primary_law_url", confidence=0.9)
-
-        # 2. Strong genre marker in the title/url, or a "code of practice/conduct"
+        # 1. Strong genre marker in the title/url, or a "code of practice/conduct"
         #    self-declaration in the masthead (the title extractor truncates at
-        #    "Code", so the masthead is where the full genre survives).
+        #    "Code", so the masthead is where the full genre survives). Checked FIRST,
+        #    before the URL rule, because no statute short title carries a pure-genre
+        #    word — so a guidance doc on a primary-law URL path is still demoted.
         strong = _STRONG_MARKER_RE.search(title_url)
         if strong is None:
             strong = _CODE_OF_RE.search(_masthead(text or ""))
@@ -190,6 +190,11 @@ class HeuristicBindingClassifier:
             return BindingJudgement(
                 Binding.GUIDANCE, reason=f"strong_marker:{marker}", confidence=0.9
             )
+
+        # 2. Structural primary-law instrument URL — protect real law (no strong
+        #    genre marker present, so this is a genuine enacted instrument).
+        if _PRIMARY_LAW_PATH_RE.search(url or "") or _INSTRUMENT_ID_RE.search(url or ""):
+            return BindingJudgement(Binding.BINDING, reason="primary_law_url", confidence=0.9)
 
         # 3. Soft genre marker, only when the title is not a statute short title.
         soft = _SOFT_MARKER_RE.search(title_url)

@@ -24,6 +24,32 @@ from ardea.llm_contract import parse_llm_json
 from ardea.ports import LlmUsage
 
 
+def _extract_content(data: object) -> str | None:
+    """Pull ``choices[0].message.content`` from a 200 body WITHOUT blind-indexing.
+
+    Some servers return an error as a 200 with ``{"error": ...}``, an empty
+    ``{"choices": []}``, or a message with no ``content`` — blind indexing raised
+    KeyError/IndexError and, because the mapping node calls ``structured_generate``
+    outside its try/except, crashed the whole economy×pillar slice. Returning None
+    here routes the body through ``parse_llm_json`` (-> ``{}``), so a bad response
+    costs one chunk, not the run (the branch charter). The Gemini adapter already
+    fails safe this way.
+    """
+    if not isinstance(data, dict):
+        return None
+    choices = data.get("choices")
+    if not isinstance(choices, list) or not choices:
+        return None
+    first = choices[0]
+    if not isinstance(first, dict):
+        return None
+    message = first.get("message")
+    if not isinstance(message, dict):
+        return None
+    content = message.get("content")
+    return content if isinstance(content, str) else None
+
+
 class OpenAiCompatibleLlm:
     """LlmPort backed by any OpenAI-``/chat/completions``-compatible server."""
 
@@ -80,9 +106,11 @@ class OpenAiCompatibleLlm:
         resp = self._client_().post(self._url, json=body, headers=headers)
         resp.raise_for_status()
         data = resp.json()
-        content = data["choices"][0]["message"]["content"]
+        # Guard the indexing: an error-as-200 body ({"error":…}, empty choices, or a
+        # message with no content) yields None -> parse_llm_json -> {}, never a raise.
+        content = _extract_content(data)
         payload = parse_llm_json(content, model=self._model)
-        um = data.get("usage") or {}
+        um = (data.get("usage") if isinstance(data, dict) else None) or {}
         usage = LlmUsage(
             input_tokens=int(um.get("prompt_tokens", 0) or 0),
             output_tokens=int(um.get("completion_tokens", 0) or 0),

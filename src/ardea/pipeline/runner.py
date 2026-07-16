@@ -156,6 +156,11 @@ def _norm_excerpt(text: str) -> str:
     return " ".join(text.split())
 
 
+def _norm_law(name: str) -> str:
+    """Whitespace-collapsed, lower-cased law name — the LAW-IDENTITY key for merging."""
+    return " ".join((name or "").split()).lower()
+
+
 def _stronger(incumbent: OutputRow, challenger: OutputRow) -> tuple[OutputRow, OutputRow]:
     """(keeper, dropped) for two near-duplicate citations of the same provision.
 
@@ -184,10 +189,13 @@ def _select_export_rows(candidates: list[OutputRow], trace: object) -> list[Outp
        (short/long title, reprint header, Part/Schedule heading, bare running header)
        and OUT-OF-SCOPE rows (relevance below the scorer's own in-scope threshold —
        the score already ignores these; exporting them was the leak).
-    2. Consolidate near-duplicate citations of the SAME provision (same indicator +
-       article/section, one excerpt contained in the other) to the strongest, folding
-       the dropped copy's laws/URLs in. Distinct provisions and distinct
-       sub-provisions are all preserved.
+    2. Consolidate near-duplicate citations of the SAME provision to the strongest,
+       folding the dropped copy's laws/URLs in. IDENTICAL verbatim text merges across
+       instruments/laws (an Act + its subsidiary Regulation both contain the exact
+       quote); a CONTAINMENT match (texts differ) merges ONLY within the same law, so
+       two DIFFERENT laws that share an indicator+section label but quote different
+       text stay DISTINCT — nothing is dropped or misattributed. Distinct provisions
+       and distinct sub-provisions are all preserved.
     """
 
     def dropped(row: OutputRow, reason: str) -> None:
@@ -223,10 +231,21 @@ def _select_export_rows(candidates: list[OutputRow], trace: object) -> list[Outp
             order.append(key)
             continue
         norm = _norm_excerpt(row.verbatim_snippet)
+        row_law = _norm_law(row.law_name)
         dup_index: int | None = None
         for i, rep in enumerate(bucket):
             rep_norm = _norm_excerpt(rep.verbatim_snippet)
-            if norm in rep_norm or rep_norm in norm:
+            # IDENTICAL verbatim text merges across ANY instrument/law — both genuinely
+            # contain the exact quote (an Act + its subsidiary Regulation, a landing
+            # page + its PDF), so listing every law/URL is safe and intended.
+            if norm == rep_norm:
+                dup_index = i
+                break
+            # CONTAINMENT (one quote a strict substring of the other, texts DIFFER)
+            # merges ONLY within the SAME law. Across DIFFERENT laws it would attribute
+            # the surviving quote to a law that does not contain it and drop the other's
+            # distinct quote — so different laws with differing text stay DISTINCT rows.
+            if (norm in rep_norm or rep_norm in norm) and _norm_law(rep.law_name) == row_law:
                 dup_index = i
                 break
         if dup_index is None:

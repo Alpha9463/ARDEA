@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
+
 from ardea.adapters.llm.openai_compatible import OpenAiCompatibleLlm
 from ardea.llm_contract import LlmMappingResponse
 
@@ -75,3 +77,27 @@ def test_omits_auth_header_when_no_key() -> None:
     llm._client = client
     llm.structured_generate(system="s", prompt="p", schema=LlmMappingResponse)
     assert "Authorization" not in client.captured["headers"]
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"error": {"message": "rate limit exceeded"}},  # error-as-200
+        {"choices": []},  # empty choices
+        {"choices": [{"message": {}}]},  # message with no content
+        {"choices": [{}]},  # choice with no message
+    ],
+)
+def test_error_as_200_body_fails_safe_to_empty(body: dict[str, Any]) -> None:
+    """A 200 body that is an error / has no usable content must yield {} (one chunk
+    lost), NEVER a KeyError/IndexError — the mapping node calls this OUTSIDE its
+    try/except, so a raise here would crash the whole economy×pillar slice.
+
+    Pre-fix the blind ``data["choices"][0]["message"]["content"]`` raised on each.
+    """
+    llm = OpenAiCompatibleLlm(model="qwen2.5:7b-instruct", base_url="http://localhost:11434/v1")
+    llm._client = _Client(body)
+    payload, usage = llm.structured_generate(system="s", prompt="p", schema=LlmMappingResponse)
+    assert payload == {}
+    assert usage.input_tokens == 0
+    assert usage.output_tokens == 0
