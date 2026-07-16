@@ -32,7 +32,10 @@ services:
     volumes: ["neo4jdata:/data"]
 
   searxng:
-    image: searxng/searxng:latest
+    # searxng, pinned by digest -- tag 2026.7.15-7b2199ecd, JSON API verified 2026-07-16.
+    # To update deliberately: docker pull searxng/searxng:latest &&
+    #   docker inspect searxng/searxng:latest --format '{{index .RepoDigests 0}}'
+    image: searxng/searxng@sha256:268fdb05efbb7b4fdc5957a20c42389bfb1b1b27b5eddeb98f75ec80c45b960f
     ports: ["8888:8080"]
     volumes: ["./searxng:/etc/searxng:rw"]
     environment:
@@ -65,7 +68,9 @@ services:
     depends_on: [api]
 
   ollama:
-    image: ollama/ollama:latest
+    # ollama, pinned by multi-arch manifest-list digest (opt-in oss profile; not runtime-verified here).
+    # To update deliberately: docker buildx imagetools inspect ollama/ollama:latest  (use the top "Digest:" line)
+    image: ollama/ollama@sha256:57f573b47f1f71ebb445789f279fe3e596a8beab182f7cf486db9205bad87c5a
     profiles: ["oss"]
     ports: ["11434:11434"]
     volumes: ["ollamadata:/root/.ollama"]
