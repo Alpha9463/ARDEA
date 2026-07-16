@@ -82,6 +82,9 @@ class RoutingExtractor:
             source_url=raw.url,
             doc_type=resolved_type,
             title=self._title(raw, resolved_type, text),
+            # Sourced from the document's own cover statement; None when it makes
+            # none. The runner still prefers the Round-1 inventory when present.
+            last_amended=self._cover_last_amended(text),
             text=text,
             page_count=page_count,
             ocr_cer=ocr_cer,
@@ -183,12 +186,96 @@ class RoutingExtractor:
     # is both a poor Law Name and unstable across extraction engines.
     _PORTAL_SUFFIX = re.compile(r"\s+[—–|]\s+.{0,40}$|\s+-\s+.{0,40}$")
 
+    # A statute PDF opens with PUBLISHER boilerplate, not its own name, and the act
+    # title is frequently WRAPPED across lines:
+    #     THE STATUTES OF THE REPUBLIC OF SINGAPORE   <- banner
+    #     PERSONAL DATA PROTECTION                    <- title, line 1
+    #     ACT 2012                                    <- title, line 2
+    # Taking "the first long line" therefore yields the banner. That is not merely
+    # an ugly Law Name: NEW/KNOWN matching is keyed on the law name, so a banner
+    # title makes every rediscovered provision miss the registry and tag NEW —
+    # silently OVER-CLAIMING the 20-point NEW-evidence differentiator.
+    _TITLE_SKIP = re.compile(
+        r"(?i)^(the statutes of|statutes of|the law revision commission"
+        r"|under the authority of|the revised edition of the laws act|prepared and published"
+        r"|republic of|commonwealth of|laws of malaysia|federal government gazette"
+        r"|government of|attorney-general|first published|reprinted)\b"
+    )
+    # Where the cover matter ends — past here we are into the body, not the title.
+    _TITLE_STOP = re.compile(
+        r"(?i)^(\d{4} revised edition|revised edition|this revised edition|informal consolidation"
+        r"|arrangement of sections|table of (contents|provisions)|part [0-9ivx]|an act to"
+        r"|be it enacted|short title|preliminary|section)\b"
+    )
+    _TITLE_TYPE = re.compile(
+        r"(?i)\b(act|regulations?|order|rules|code|ordinance|decree|enactment)\b"
+    )
+
+    # Statute cover pages state their own amendment currency, e.g. SSO's "This
+    # revised edition incorporates all amendments up to and including 1 December
+    # 2021", or the Federal Register of Legislation's "Includes amendments up to:
+    # Act No. 31, 2024". The template's Last Amended wants the YEAR of the most
+    # recent amendment, so ONLY an explicit statement about amendments counts —
+    # never a print date, a commencement date, or a bare year on the page.
+    _LAST_AMENDED_RE = re.compile(
+        r"(?i)(?:amendments?\s+up\s+to\s+and\s+including|includes?\s+amendments?\s+up\s+to"
+        r"|incorporat\w*\s+all\s+amendments?\s+up\s+to(?:\s+and\s+including)?"
+        r"|last\s+amended(?:\s+in|\s+on)?)"
+        r"[^\n]{0,60}?(\d{4})\b"
+    )
+
+    def _cover_last_amended(self, text: str) -> str | None:
+        """Year of the most recent amendment, per the document's OWN statement.
+
+        Returns None rather than guessing: a blank Last Amended is neutral, a wrong
+        one misleads. Only the cover matter is searched, so a year in the body (a
+        cross-referenced Act, a defined term) can never be mistaken for it.
+        """
+        head = "\n".join(text.splitlines()[:40])
+        match = self._LAST_AMENDED_RE.search(head)
+        return match.group(1) if match else None
+
+    @staticmethod
+    def _smart_case(title: str) -> str:
+        """Title-case a SHOUTED cover title; leave already-cased text alone."""
+        letters = [c for c in title if c.isalpha()]
+        if letters and sum(c.isupper() for c in letters) / len(letters) > 0.8:
+            return title.title()
+        return title
+
+    def _cover_title(self, text: str) -> str | None:
+        """The act's short title from a PDF cover page, joining wrapped lines.
+
+        Returns None rather than a guess: the caller keeps its existing fallback.
+        """
+        buf: list[str] = []
+        for line in text.splitlines()[:40]:
+            t = " ".join(line.split())
+            if not t:
+                continue
+            if self._TITLE_STOP.match(t):
+                break
+            if self._TITLE_SKIP.match(t):
+                buf.clear()  # boilerplate: the real title follows the banner
+                continue
+            buf.append(t)
+            cand = " ".join(buf)
+            # Only accept once a legal instrument type word appears, so a wrapped
+            # title ("PERSONAL DATA PROTECTION" + "ACT 2012") is joined, not cut.
+            if len(cand) >= 8 and self._TITLE_TYPE.search(cand):
+                return self._smart_case(cand)[:160]
+        return None
+
     def _title(self, raw: RawContent, doc_type: DocumentType, text: str) -> str:
         if doc_type is DocumentType.HTML:
             html = raw.text if raw.text is not None else raw.data.decode("utf-8", "replace")
             heading = self._html_heading(html)
             if heading:
                 return heading
+        else:
+            cover = self._cover_title(text)
+            if cover:
+                return cover
         for line in text.splitlines():
             line = line.strip()
             if len(line) > 8:
