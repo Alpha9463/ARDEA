@@ -33,7 +33,7 @@ from ardea.domain.models import (
     Pillar,
 )
 from ardea.domain.references import extract_references, normalize_reference
-from ardea.ports import RawContent
+from ardea.ports import AuthorityVerdict, RawContent
 
 # Word-boundary hints that mark a link as legislative (avoids "Contact", "FAQ"…).
 _LAW_WORD_RE = re.compile(
@@ -212,7 +212,18 @@ class DiscoveryAgent:
             is_legal = any(ch.article_ref != "(document)" for ch in chunks)
             relevant = self._is_relevant(document.text, keywords)
 
-            if is_legal and relevant and verdict.binding is Binding.BINDING:
+            # DOCUMENT-LEVEL binding refinement. The authority gate judged the HOST
+            # (domain-level): any URL on a known government law domain returns
+            # BINDING. That leaks — a strategy paper / guideline / code of practice
+            # published on such a domain is authoritative CONTEXT but NOT primary
+            # law, and on the live run 78/79 AU-P7 rows cited a cyber-security
+            # STRATEGY as the law. So re-judge the fetched DOCUMENT (title+text) and,
+            # per the precision-over-recall pitch, only ever LOWER authority: a false
+            # BINDING cites a strategy paper as law (the leak); keeping the gate's
+            # verdict when the classifier is unsure never drops a real statute.
+            document.binding = self._refine_binding(document, verdict, source, url)
+
+            if is_legal and relevant and document.binding is Binding.BINDING:
                 result.documents.append(document)
                 self.c.trace.event(
                     "discovery.document",
@@ -232,6 +243,43 @@ class DiscoveryAgent:
                 self._expand(raw, document.text, depth, keywords, visited, enqueue, is_legal)
 
         return result
+
+    # -- document-level binding refinement -----------------------------------
+    def _refine_binding(
+        self,
+        document: Document,
+        verdict: AuthorityVerdict,
+        source: DiscoveredSource,
+        url: str,
+    ) -> Binding:
+        """Refine the gate's domain-level binding tag to the document level.
+
+        Only a domain-BINDING document can be a *false* primary-law citation, so
+        that is the only case we re-judge; a GUIDANCE/UNKNOWN verdict is already
+        non-citable and is returned untouched. The classifier may only turn BINDING
+        into GUIDANCE (never the reverse): raising authority would let a doc-level
+        guess promote a source the gate flagged non-binding, which is exactly the
+        precision failure the pitch forbids. UNKNOWN/BINDING from the classifier
+        keeps the gate's BINDING, so an unrecognised-but-real statute is never
+        dropped. The source record is updated in lockstep so the discovery log is
+        honest about the demotion.
+        """
+        if verdict.binding is not Binding.BINDING:
+            return verdict.binding
+        judgement = self.c.binding_classifier.classify(
+            title=document.title, url=document.source_url, text=document.text
+        )
+        if judgement.binding is Binding.GUIDANCE:
+            source.binding = Binding.GUIDANCE
+            self.c.trace.event(
+                "discovery.binding_refined",
+                url=url,
+                title=document.title,
+                refined_to=Binding.GUIDANCE.value,
+                reason=judgement.reason,
+            )
+            return Binding.GUIDANCE
+        return Binding.BINDING
 
     # -- frontier expansion --------------------------------------------------
     def _expand(
