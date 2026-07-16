@@ -14,10 +14,10 @@ import pytest
 
 pytest.importorskip("google.genai")
 
-from google.genai import errors as genai_errors  # noqa: E402
+from google.genai import errors as genai_errors
 
-from ardea.adapters.llm.gemini import GeminiLlm  # noqa: E402
-from ardea.llm_contract import LlmMappingResponse  # noqa: E402
+from ardea.adapters.llm.gemini import GeminiLlm
+from ardea.llm_contract import LlmMappingResponse
 
 
 def _client_index_error_then_ok(fail_times: int, code: int) -> tuple[Any, dict[str, int]]:

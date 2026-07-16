@@ -40,9 +40,9 @@ def test_my_subsidiary_regs_reached_by_reference_chase() -> None:
     # The reference-chaser reaches the Regulations 2013 from the PDPA's cross-reference
     # (visible in any pillar's discovery log).
     p6 = run_pipeline(build_container(get_settings()), "MY", Pillar.CROSS_BORDER)
-    assert any(
-        s.discovered_via == "reference_chase" and "PUA-335" in s.url for s in p6.sources
-    ), "expected the reference-chaser to reach the Regulations 2013"
+    assert any(s.discovered_via == "reference_chase" and "PUA-335" in s.url for s in p6.sources), (
+        "expected the reference-chaser to reach the Regulations 2013"
+    )
 
     # The Regulations are a security/retention instrument, so their NEW contribution
     # is Pillar 7 (domestic protection), not cross-border — a precise mapper must not

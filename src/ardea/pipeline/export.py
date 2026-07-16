@@ -16,6 +16,7 @@ import csv
 import json
 from pathlib import Path
 
+from ardea.domain.countries import official_name
 from ardea.domain.models import OFFICIAL_COLUMNS, OUTPUT_COLUMNS, PipelineResult
 
 
@@ -47,7 +48,8 @@ def write_outputs(result: PipelineResult, out_dir: Path) -> dict[str, Path]:
     json_path.write_text(
         json.dumps(
             {
-                "economy": result.country,
+                # Same value space as every row's Economy: the official UN name.
+                "economy": official_name(result.country),
                 "pillar": int(result.pillar),
                 "taxonomy_profile": result.taxonomy_profile,
                 "model_version": result.cost.model_version,

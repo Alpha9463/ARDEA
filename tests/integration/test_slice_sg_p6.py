@@ -57,12 +57,12 @@ def test_reference_chasing_surfaces_subsidiary_regs() -> None:
     container = build_container(get_settings())
     result = run_pipeline(container, "SG", Pillar.CROSS_BORDER)
 
-    assert any(
-        s.discovered_via == "reference_chase" for s in result.sources
-    ), "expected the reference-chaser to follow a cross-reference"
-    assert any(
-        "Transfer-Regs" in r.source_url for r in result.rows
-    ), "expected a provision mapped from the reference-chased subsidiary regulations"
+    assert any(s.discovered_via == "reference_chase" for s in result.sources), (
+        "expected the reference-chaser to follow a cross-reference"
+    )
+    assert any("Transfer-Regs" in r.source_url for r in result.rows), (
+        "expected a provision mapped from the reference-chased subsidiary regulations"
+    )
 
 
 @pytest.mark.integration

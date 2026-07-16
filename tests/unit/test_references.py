@@ -59,6 +59,9 @@ def test_cite_ref_adds_paragraph_precision_only_when_verifiable() -> None:
     """The template forbids a bare 'Art. 26'; precision must come from the source."""
     assert cite_ref("Section 26", "—(1) An organisation shall not transfer") == "Section 26(1)"
     assert cite_ref("Section 129", "—(3) Subsection (1) shall not apply") == "Section 129(3)"
+    # The clause restating its OWN number, in agreement with the ref, is fine.
+    assert cite_ref("Section 82", "82.—(1) Every person carrying on a business") == "Section 82(1)"
+    assert cite_ref("Section 6A", "6A.—(1) something") == "Section 6A(1)"
     # No marker in the clause -> unchanged (never fabricate a paragraph).
     assert cite_ref("Section 27", "Where an organisation transfers data") == "Section 27"
     # Already paragraph-specific (e.g. a TAPED treaty ref) -> untouched.
@@ -66,6 +69,23 @@ def test_cite_ref_adds_paragraph_precision_only_when_verifiable() -> None:
     assert cite_ref("", "—(1) anything") == ""
 
 
+def test_cite_ref_refuses_when_the_clause_contradicts_the_chunk_label() -> None:
+    """A leading section number that DISAGREES with the ref is disconfirming evidence.
+
+    It means the chunk boundary is wrong (a re-typeset/OCR'd header the chunker
+    missed), so refining would turn a vague citation into a confidently WRONG one.
+    Refuse and keep the honest section-level ref.
+    """
+    # "26.-(1)" (plain hyphen) is a header the chunker does not split on, so the
+    # text lands in the Section 25 chunk. Must NOT export "Section 25(1)".
+    assert cite_ref("Section 25", "26.-(1) An organisation shall not transfer") == "Section 25"
+    assert cite_ref("Section 129", "130.—(1) Notwithstanding section 129") == "Section 129"
+    assert cite_ref("Section 26", "27.—(2) The Commission may by regulation") == "Section 26"
+    # 6 != 6A — a letter suffix is part of the section identity.
+    assert cite_ref("Section 6", "6A.—(1) something") == "Section 6"
+
+
 def test_cite_ref_ignores_a_mid_sentence_cross_reference() -> None:
-    """'(1)' inside the prose is a cross-reference, not the clause's own number."""
+    """A '(1)' inside the prose is a cross-reference, not the clause's own number."""
+    assert cite_ref("Section 130", "A transfer under (1) of that Act is exempt") == "Section 130"
     assert cite_ref("Section 130", "Section 129 shall not apply if (1) consent") == "Section 130"

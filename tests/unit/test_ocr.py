@@ -167,9 +167,9 @@ def test_ground_truth_matches_fixture_generator() -> None:
     )
     for name, doc in msf.DOCS.items():
         expected = f"{doc['title']}\n{doc['subtitle']}\n\n{doc['body']}"
-        assert (
-            gt[name] == expected
-        ), f"ground-truth transcript drifted from the generator for {name}"
+        assert gt[name] == expected, (
+            f"ground-truth transcript drifted from the generator for {name}"
+        )
 
 
 def test_every_bundled_scan_has_a_wellformed_transcript() -> None:

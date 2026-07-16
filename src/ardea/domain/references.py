@@ -88,15 +88,29 @@ def extract_references(text: str) -> list[str]:
 # a "(1)" occurring mid-sentence as a cross-reference is never mistaken for the
 # clause's own number.
 _PARA_RE = re.compile(
-    r"^\s*(?:\d{1,3}[A-Z]?\s*)?[.—–-]*\s*"
-    r"(\(\s*\d{1,3}[A-Za-z]?\s*\)(?:\s*\(\s*[a-z]{1,3}\s*\))?)"
+    r"^\s{0,8}(?:(\d{1,3}[A-Z]?)\s{0,4})?[.—–-]{0,3}\s{0,4}"
+    r"(\(\s{0,2}\d{1,3}[A-Za-z]?\s{0,2}\)(?:\s{0,2}\(\s{0,2}[a-z]{1,3}\s{0,2}\))?)"
 )
+# The section number inside a chunk label ("Section 26" -> "26", "Section 6A" -> "6A").
+_REF_NUM_RE = re.compile(r"(\d{1,3}[A-Z]?)")
 
 
 def paragraph_marker(excerpt: str) -> str:
     """Leading paragraph marker of a quoted clause ('(1)', '(2A)', '(1)(a)'); '' if none."""
+    return _lead_and_marker(excerpt)[1]
+
+
+def _lead_and_marker(excerpt: str) -> tuple[str, str]:
+    """Split a clause's opening into (its own section number, paragraph marker).
+
+    "26.—(1) An organisation ..." -> ("26", "(1)");  "—(3) Subsection ..." -> ("", "(3)").
+    The leading number is DISCONFIRMING EVIDENCE, not noise: if the clause states a
+    section number, it must agree with the chunk's label or the label is wrong.
+    """
     m = _PARA_RE.match(excerpt or "")
-    return re.sub(r"\s+", "", m.group(1)) if m else ""
+    if not m:
+        return "", ""
+    return (m.group(1) or "").strip(), re.sub(r"\s+", "", m.group(2))
 
 
 def cite_ref(article_ref: str, excerpt: str) -> str:
@@ -109,5 +123,15 @@ def cite_ref(article_ref: str, excerpt: str) -> str:
     """
     if not article_ref or "(" in article_ref:
         return article_ref
-    marker = paragraph_marker(excerpt)
-    return f"{article_ref}{marker}" if marker else article_ref
+    lead, marker = _lead_and_marker(excerpt)
+    if not marker:
+        return article_ref
+    # The clause names its own section: it MUST agree with the chunk's label.
+    # A mismatch means the chunk boundary is wrong (a re-typeset or OCR'd header
+    # the chunker missed), so the section-level ref is already suspect — refining
+    # it would turn a vague citation into a confidently WRONG one. Refuse.
+    if lead:
+        ref_num = _REF_NUM_RE.search(article_ref)
+        if not ref_num or ref_num.group(1) != lead:
+            return article_ref
+    return f"{article_ref}{marker}"

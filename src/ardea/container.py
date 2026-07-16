@@ -88,7 +88,20 @@ def _llm_from_profile(
     name: str, profiles: dict[str, Any], settings: Settings, *, model_override: str | None
 ) -> LlmPort:
     """Build a single LLM adapter from one profile (no fallback wrapping)."""
-    profile = profiles.get(name, {})
+    # An UNKNOWN profile name must fail loudly. It used to fall through to
+    # `profiles.get(name, {})` -> `{}` -> `.get("adapter", "stub")` -> StubLlm, so a
+    # plausible typo (ARDEA_LLM=gemini-2.5-flash — the MODEL name in the ADAPTER
+    # slot) silently produced deterministic offline stub output, exit 0,
+    # cost=$0.0000, and no warning. A "live" run that is secretly the stub is the
+    # worst failure this codebase has: every downstream number looks real.
+    if name not in profiles:
+        raise NotImplementedError(
+            f"Unknown LLM profile {name!r} (set via ARDEA_LLM). "
+            f"Valid profiles: {', '.join(sorted(profiles))}. "
+            "Note ARDEA_LLM takes a PROFILE name (e.g. 'gemini'); the model id goes "
+            "in ARDEA_LLM_MODEL (e.g. 'gemini-2.5-flash')."
+        )
+    profile = profiles[name]
     adapter = profile.get("adapter", "stub")
 
     if adapter == "stub" or name == "stub":
