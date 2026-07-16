@@ -93,3 +93,36 @@ def test_smart_case_does_not_mangle_apostrophes_or_connectives() -> None:
     )
     # Already-cased text is left alone.
     assert e._smart_case("Personal Data Protection Act 2012") == "Personal Data Protection Act 2012"
+
+
+def test_html_title_prefers_the_act_over_the_portal_banner() -> None:
+    """<h1> is NOT reliably the act's name.
+
+    legislation.gov.au serves <h1>Federal Register of Legislation</h1> (the site
+    banner) with <title>Privacy Act 1988 - Federal Register of Legislation</title>.
+    Taking <h1> first put a PORTAL NAME into Law Name — a REQUIRED column — and,
+    because NEW/KNOWN keys on the law name, made the provision miss the registry and
+    tag NEW. Seen live on AU P7:
+        law_names: ['Federal Register of Legislation', 'Privacy Act 1988']
+    """
+    html = (
+        "<html><head><title>Privacy Act 1988 - Federal Register of Legislation</title></head>"
+        "<body><h1>Federal Register of Legislation</h1>"
+        "<p>An Act to make provision to protect the privacy of individuals.</p></body></html>"
+    )
+    assert RoutingExtractor()._html_heading(html) == "Privacy Act 1988"
+
+
+def test_html_title_still_prefers_h1_when_it_is_the_act() -> None:
+    """SSO's <h1> IS the act title — the AU fix must not regress it."""
+    html = (
+        "<html><head><title>Personal Data Protection Act 2012 - Singapore Statutes Online"
+        "</title></head><body><h1>Personal Data Protection Act 2012</h1></body></html>"
+    )
+    assert RoutingExtractor()._html_heading(html) == "Personal Data Protection Act 2012"
+
+
+def test_html_title_falls_back_when_neither_names_an_instrument() -> None:
+    """No instrument word anywhere -> keep document order rather than return None."""
+    html = "<html><head><title>Some Portal</title></head><body><h1>Some Banner</h1></body></html>"
+    assert RoutingExtractor()._html_heading(html) == "Some Banner"

@@ -614,14 +614,33 @@ class RoutingExtractor:
         return anchors
 
     def _html_heading(self, html: str) -> str | None:
+        """The statute's short title from an HTML page's <h1>/<title>.
+
+        <h1> is NOT reliably the act's name. On sso.agc.gov.sg it is
+        ("Personal Data Protection Act 2012"), but on legislation.gov.au it is the
+        SITE BANNER — "Federal Register of Legislation" — while <title> carries the
+        real answer ("Privacy Act 1988 - Federal Register of Legislation"). Taking
+        <h1> first put a PORTAL NAME in Law Name, a REQUIRED column, and — because
+        NEW/KNOWN classification keys on the law name — made the provision miss the
+        registry and tag NEW, over-claiming the 20-of-40-point differentiator. Seen
+        live on AU P7.
+
+        So both candidates are collected and the one that actually looks like a
+        legal instrument wins, falling back to document order when neither does
+        (a title without an instrument word is unusual but not impossible).
+        """
+        candidates: list[str] = []
         for tag in ("h1", "title"):
             match = re.search(rf"(?is)<{tag}[^>]*>(.*?)</{tag}>", html)
             if not match:
                 continue
             title = re.sub(r"(?s)<[^>]+>", " ", match.group(1))
             title = re.sub(r"\s+", " ", title).strip()
-            if tag == "title":  # drop a " — Site Name" portal suffix; <h1> rarely has one
+            if tag == "title":  # drop a " — Site Name" portal suffix
                 title = self._PORTAL_SUFFIX.sub("", title).strip()
             if title:
-                return title[:160]
-        return None
+                candidates.append(title[:160])
+        for title in candidates:
+            if self._TITLE_TYPE.search(title):
+                return title
+        return candidates[0] if candidates else None
