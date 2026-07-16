@@ -17,6 +17,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
+from ardea.domain.countries import official_name
 from ardea.domain.indicators import IndicatorSpec
 from ardea.domain.models import Coverage, DiscoveryTag, IndicatorScore, OutputRow
 
@@ -96,7 +97,7 @@ def commitment_rows(country: str, spec: IndicatorSpec, cset: CommitmentSet) -> l
         )
         rows.append(
             OutputRow(
-                economy=country.upper(),
+                economy=official_name(country),
                 law_name=c.agreement,
                 law_number=c.short_name,
                 last_amended=c.in_force,

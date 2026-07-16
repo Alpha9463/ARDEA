@@ -9,6 +9,7 @@ from urllib.parse import urlparse
 from ardea.config import load_commitments, load_known_provisions
 from ardea.container import Container
 from ardea.domain.commitments import commitment_rows, score_commitments
+from ardea.domain.countries import official_name
 from ardea.domain.discovery import parse_law_number
 from ardea.domain.models import (
     CostEstimate,
@@ -21,6 +22,7 @@ from ardea.domain.models import (
     SourceSpan,
     VerifiedMapping,
 )
+from ardea.domain.references import cite_ref
 from ardea.domain.relevance import IN_SCOPE_THRESHOLD
 from ardea.domain.scoring import Evidence, score_indicator, score_pillar
 from ardea.pipeline.discovery import DiscoveryAgent
@@ -87,7 +89,9 @@ def _row(vm: VerifiedMapping, document: Document) -> OutputRow:
     ].strip()
     m = vm.mapping
     return OutputRow(
-        economy=document.country,
+        # The template requires the official UN economy name, not the ISO code.
+        # Internal lookups stay keyed by `document.country` (the code).
+        economy=official_name(document.country),
         law_name=document.title,
         law_number=document.law_number or "",
         last_amended=document.last_amended or "",
@@ -95,7 +99,9 @@ def _row(vm: VerifiedMapping, document: Document) -> OutputRow:
         indicator_id=m.indicator_code,
         coverage=m.coverage,
         sector=m.sector,
-        article_section=span.article_ref,
+        # Section-level ref refined to the paragraph actually quoted, e.g.
+        # "Section 26" -> "Section 26(1)" (template: never write just "Art. 26").
+        article_section=cite_ref(span.article_ref, span.verbatim_excerpt),
         discovery_tag=vm.discovery_tag,
         location_reference=_location_reference(document, span),
         verbatim_snippet=span.verbatim_excerpt,
@@ -280,12 +286,14 @@ def _map_and_assemble(
         row = _row(vm, source_doc)
         # Reuse the official source URL the Round 1 DB recorded for this law (when
         # the inventory is present), so a rediscovered law cites its canonical URL.
-        for official in known.urls_for(row.economy, row.law_name):
+        # NB: the known-provisions registry is keyed by ECONOMY CODE, so these
+        # lookups must use source_doc.country — row.economy is now the UN name.
+        for official in known.urls_for(source_doc.country, row.law_name):
             if official not in row.source_urls:
                 row.source_urls.append(official)
         # Backfill the otherwise-blank Law Number / Last Amended: from the Round-1
         # inventory first, else parse a statute number from the title.
-        meta = known.meta_for(row.economy, row.law_name)
+        meta = known.meta_for(source_doc.country, row.law_name)
         if not row.law_number:
             row.law_number = meta.get("law_number") or parse_law_number(row.law_name)
         if not row.last_amended:

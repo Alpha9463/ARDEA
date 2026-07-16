@@ -8,6 +8,12 @@ text here (pure / no I/O) and let the discovery agent resolve them to URLs.
 Two forms are recognised:
   * named instruments  — "Personal Data Protection (Transfer) Regulations 2021"
   * act numbers        — "Act 26 of 2012", "Act 709"
+
+This module also refines a citation to PARAGRAPH precision (`cite_ref`), which the
+submission template requires: "Include article number AND paragraph ... Never
+write just 'Art. 26'". The chunker labels a chunk by its section boundary alone
+("Section 26"), so the paragraph is recovered deterministically from the quoted
+clause itself — no LLM, no guessing.
 """
 
 from __future__ import annotations
@@ -71,3 +77,37 @@ def extract_references(text: str) -> list[str]:
             seen.add(key)
             out.append(ref)
     return out
+
+
+# A leading paragraph marker on a quoted clause. Real drafting puts it right at
+# the start of the operative text, in one of three shapes:
+#   "—(1) An organisation shall not transfer ..."   (SG/MY SSO style)
+#   "82.—(1) Every person carrying on a business"   (section number repeated)
+#   "(3) Subsection (1) shall not apply where ..."  (bare)
+# An optional sub-paragraph is captured too ("(1)(a)"). Anchored at the start, so
+# a "(1)" occurring mid-sentence as a cross-reference is never mistaken for the
+# clause's own number.
+_PARA_RE = re.compile(
+    r"^\s*(?:\d{1,3}[A-Z]?\s*)?[.—–-]*\s*"
+    r"(\(\s*\d{1,3}[A-Za-z]?\s*\)(?:\s*\(\s*[a-z]{1,3}\s*\))?)"
+)
+
+
+def paragraph_marker(excerpt: str) -> str:
+    """Leading paragraph marker of a quoted clause ('(1)', '(2A)', '(1)(a)'); '' if none."""
+    m = _PARA_RE.match(excerpt or "")
+    return re.sub(r"\s+", "", m.group(1)) if m else ""
+
+
+def cite_ref(article_ref: str, excerpt: str) -> str:
+    """Refine a section-level ref to paragraph precision using the quoted clause.
+
+    "Section 26" + "—(1) An organisation shall not transfer ..." -> "Section 26(1)".
+    Returns `article_ref` unchanged when the clause carries no paragraph marker, or
+    when the ref already specifies one — this only ever ADDS precision that is
+    verifiably present in the source text.
+    """
+    if not article_ref or "(" in article_ref:
+        return article_ref
+    marker = paragraph_marker(excerpt)
+    return f"{article_ref}{marker}" if marker else article_ref

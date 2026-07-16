@@ -26,7 +26,8 @@ def test_my_p6_surfaces_new_evidence() -> None:
 
     # s130 — exceptions to the cross-border transfer prohibition — is NEW (beyond
     # the registry's s6/s129) and citation-verified.
-    assert any(r.article_section == "Section 130" for r in new)
+    # Cited to PARAGRAPH precision: the template forbids a bare "Section 130".
+    assert any(r.article_section == "Section 130(1)" for r in new)
 
     # anti-hallucination invariant holds for every exported MY row
     for vm in result.verified:

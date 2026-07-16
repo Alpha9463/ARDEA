@@ -78,7 +78,7 @@ def test_commitment_row_is_cited_and_known(p6i5):
     assert len(rows) == 1
     row = rows[0]
     assert row.indicator_id == "P6-I5"
-    assert row.economy == "SG"
+    assert row.economy == "Singapore"  # official UN name, per the submission template
     assert row.discovery_tag is DiscoveryTag.KNOWN  # TAPED reference, never over-claimed as NEW
     assert row.article_section == "Article 14.11"
     # Citation invariant: the verbatim snippet must appear in its raw context.

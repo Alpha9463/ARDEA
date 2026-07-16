@@ -38,12 +38,41 @@ class UnknownCountryError(ValueError):
     """Raised when an input cannot be resolved to a supported economy."""
 
 
+# Official UN economy names, required by the submission template ("use the
+# official UN country name (e.g. 'Lao People's Democratic Republic', not
+# 'Laos')"). display_name() title-cases the first alias, which is right for most
+# economies but wrong for LA ("Lao Pdr"), so the EXPORT uses this explicit map
+# rather than deriving the name from the alias list.
+_OFFICIAL: dict[str, str] = {
+    "SG": "Singapore",
+    "AU": "Australia",
+    "MY": "Malaysia",
+    "TH": "Thailand",
+    "CN": "China",
+    "IN": "India",
+    "ID": "Indonesia",
+    "RU": "Russian Federation",
+    "LA": "Lao People's Democratic Republic",
+    "MN": "Mongolia",
+    "TL": "Timor-Leste",
+}
+
+
 def display_name(code: str) -> str:
     """Human-readable economy name for a code (e.g. 'SG' -> 'Singapore')."""
     names = _ALIASES.get(code.upper())
     if not names:
         return code.upper()
     return names[0].title()
+
+
+def official_name(code: str) -> str:
+    """Official UN economy name for a code, as the submission template requires.
+
+    Falls back to the upper-cased code for an unmapped economy, so an export is
+    never silently blank.
+    """
+    return _OFFICIAL.get(code.upper(), code.upper())
 
 
 def normalize_country(raw: str) -> str:

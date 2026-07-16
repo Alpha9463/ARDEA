@@ -108,5 +108,5 @@ def test_html_rows_carry_anchored_location_reference() -> None:
 
     html_rows = [r for r in result.rows if not r.source_url.endswith(".pdf")]
     assert html_rows, "expected HTML-sourced provisions"
-    s26 = next(r for r in html_rows if r.article_section == "Section 26")
+    s26 = next(r for r in html_rows if r.article_section == "Section 26(1)")
     assert s26.location_reference == "/Act/PDPA2012#pr26"
