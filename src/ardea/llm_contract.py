@@ -17,8 +17,10 @@ adapters receive, keeping the offline path faithful to production.
 from __future__ import annotations
 
 import json
+import warnings
+from typing import cast
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 CHUNK_OPEN = "<<<CHUNK>>>"
 CHUNK_CLOSE = "<<<END_CHUNK>>>"
@@ -63,6 +65,24 @@ class LlmProvision(BaseModel):
     indicator_code: str
     verbatim_excerpt: str
     mapping_rationale: str = Field(default="", max_length=300)
+
+    @field_validator("mapping_rationale", mode="before")
+    @classmethod
+    def _cap_rationale(cls, value: object) -> object:
+        """Trim an over-long rationale instead of rejecting the whole mapping.
+
+        The 300-char cap is the submission template's, but Gemini's strict
+        response_schema REJECTS nested constraints (maxLength), so the model is
+        never told about it — and then a 301-char rationale raised ValidationError
+        and killed the entire run (seen live on SG Pillar 7). The rationale is
+        explicitly "NOT directly scored" by the template; a verified citation must
+        never be destroyed by a cosmetic field. Trim on a word boundary and keep
+        the mapping.
+        """
+        if not isinstance(value, str) or len(value) <= 300:
+            return value
+        return f"{value[:297].rsplit(' ', 1)[0].rstrip(' .,;:')}…"
+
     conflict_detected: bool = False
     reasoning_trace: str = ""
     confidence: float = Field(default=0.0, ge=0.0, le=1.0)
@@ -79,6 +99,36 @@ class LlmProvision(BaseModel):
 
 class LlmMappingResponse(BaseModel):
     provisions: list[LlmProvision] = Field(default_factory=list)
+
+
+def parse_llm_json(text: str | None, *, model: str) -> dict[str, object]:
+    """Parse a model's JSON body, failing SAFE instead of killing the run.
+
+    A model that hits its output-token budget mid-string returns a TRUNCATED
+    object ('{"provisions": [{"verbatim_excer'). Unguarded, ``json.loads`` then
+    raises and takes down the whole economy x pillar run — which the rubric scores
+    as an end-to-end workflow failure, and which on demo day is a crash in front
+    of the panel. Dropping one chunk costs recall; crashing costs everything.
+
+    So: warn loudly (never silently), yield no provisions, and let the run finish.
+    Nothing is lost in correctness terms — a half-parsed excerpt could never have
+    survived the verbatim gate anyway. The warning names the fix, because the real
+    remedy is a bigger ``max_tokens`` for that profile, not a quieter parser.
+    """
+    body = (text or "").strip()
+    if not body:
+        return {}
+    try:
+        return cast("dict[str, object]", json.loads(body))
+    except json.JSONDecodeError as exc:
+        warnings.warn(
+            f"{model}: unparseable JSON response ({exc}). Most likely truncated at "
+            f"the output-token limit — this chunk yields no mappings. Raise "
+            f"max_tokens for this profile in configs/models.yaml.",
+            RuntimeWarning,
+            stacklevel=2,
+        )
+        return {}
 
 
 def build_mapping_prompt(chunk_text: str, candidates: list[dict[str, object]]) -> str:

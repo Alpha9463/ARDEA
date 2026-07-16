@@ -7,9 +7,12 @@ documents it returns into verified indicator mappings.
 from __future__ import annotations
 
 import json
+import warnings
 from dataclasses import dataclass
 from enum import Enum
 from typing import TypeVar
+
+from pydantic import ValidationError
 
 from ardea.adapters.embed import cosine
 from ardea.container import Container
@@ -153,7 +156,20 @@ def map_documents(
             # Which model actually served this chunk's call — the primary, or the
             # open-weights fallback if the primary errored (FallbackLlm sets it).
             served_by = usage.model or container.llm.model_id
-            response = LlmMappingResponse.model_validate(raw)
+            # A malformed response must cost this CHUNK, never the whole run: an
+            # unhandled ValidationError here killed a live SG P7 run outright, and
+            # the rubric scores the workflow end-to-end (on demo day it is a crash
+            # in front of the panel). Warn — never swallow — and carry on.
+            try:
+                response = LlmMappingResponse.model_validate(raw)
+            except ValidationError as exc:
+                warnings.warn(
+                    f"{served_by}: response failed schema validation ({exc}); "
+                    f"chunk {chunk.article_ref!r} of {document.source_url} yields no mappings.",
+                    RuntimeWarning,
+                    stacklevel=2,
+                )
+                continue
             raw_json = json.dumps(raw, ensure_ascii=False, indent=2)
 
             for prov in response.provisions:

@@ -16,10 +16,11 @@ which model produced it. Uses ``httpx`` (a core dependency) — no extra needed.
 from __future__ import annotations
 
 import json
-from typing import Any, cast
+from typing import Any
 
 from pydantic import BaseModel
 
+from ardea.llm_contract import parse_llm_json
 from ardea.ports import LlmUsage
 
 
@@ -80,7 +81,7 @@ class OpenAiCompatibleLlm:
         resp.raise_for_status()
         data = resp.json()
         content = data["choices"][0]["message"]["content"]
-        payload = cast("dict[str, object]", json.loads((content or "{}").strip()))
+        payload = parse_llm_json(content, model=self._model)
         um = data.get("usage") or {}
         usage = LlmUsage(
             input_tokens=int(um.get("prompt_tokens", 0) or 0),

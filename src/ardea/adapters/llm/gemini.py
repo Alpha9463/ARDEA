@@ -10,10 +10,11 @@ regardless of the provider. Lazy import (extra: ``gemini``).
 from __future__ import annotations
 
 import json
-from typing import Any, cast
+from typing import Any
 
 from pydantic import BaseModel
 
+from ardea.llm_contract import parse_llm_json
 from ardea.ports import LlmUsage
 
 
@@ -90,7 +91,7 @@ class GeminiLlm:
                 temperature=self._temperature,
             ),
         )
-        payload = cast("dict[str, object]", json.loads((resp.text or "{}").strip()))
+        payload = parse_llm_json(resp.text, model=self._model)
         um = getattr(resp, "usage_metadata", None)
         usage = LlmUsage(
             input_tokens=getattr(um, "prompt_token_count", 0) or 0,

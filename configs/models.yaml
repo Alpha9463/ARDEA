@@ -20,7 +20,7 @@ llm:
       adapter: anthropic_sdk
       base_url: "https://api.deepseek.com/anthropic"
       model: "deepseek-chat"        # DeepSeek-V3 family
-      max_tokens: 2048
+      max_tokens: 8192
       temperature: 0.0
       cost_per_mtok: { input: 0.27, output: 1.10 }
 
@@ -36,7 +36,7 @@ llm:
       adapter: anthropic_sdk
       base_url: null                # -> api.anthropic.com
       model: "claude-haiku-4-5-20251001"
-      max_tokens: 2048
+      max_tokens: 8192
       temperature: 0.0
       cost_per_mtok: { input: 1.00, output: 5.00 }
 
@@ -58,7 +58,7 @@ llm:
       adapter: ollama
       base_url: "http://localhost:11434/v1"  # Ollama's OpenAI-compatible endpoint
       model: "qwen2.5:7b-instruct"  # Apache-2.0 weights; Outlines-constrained
-      max_tokens: 2048
+      max_tokens: 8192
       temperature: 0.0
       cost_per_mtok: { input: 0.0, output: 0.0 }
 
@@ -66,13 +66,13 @@ llm:
       adapter: openai_compatible
       base_url: "http://localhost:8001/v1"
       model: "Qwen/Qwen2.5-14B-Instruct"
-      max_tokens: 2048
+      max_tokens: 8192
       temperature: 0.0
 
     gemini:                         # Google Gemini (schema-constrained JSON)
       adapter: gemini
       model: "gemini-2.5-flash"     # override with ARDEA_LLM_MODEL (e.g. gemini-2.5-pro)
-      max_tokens: 2048
+      max_tokens: 8192
       temperature: 0.0
       cost_per_mtok: { input: 0.10, output: 0.40 }
 

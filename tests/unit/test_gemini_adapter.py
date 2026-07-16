@@ -62,3 +62,40 @@ def test_gemini_reraises_non_rate_limit_errors(monkeypatch) -> None:
 
     with pytest.raises(genai_errors.ClientError):
         llm.structured_generate(system="s", prompt="p", schema=LlmMappingResponse)
+
+
+def test_truncated_json_response_does_not_kill_the_run() -> None:
+    """A model that hits its output-token budget returns a half-written object.
+
+    Unguarded json.loads raised and took down the whole economy x pillar run —
+    an end-to-end workflow failure (30% of the rubric) and a live-demo crash.
+    Found by the first real Gemini run: SG Pillar 7 died on
+    'Unterminated string starting at: line 6 column 28'.
+    """
+    import warnings
+
+    from ardea.llm_contract import parse_llm_json
+
+    truncated = (
+        '{\n  "provisions": [\n    {\n      "indicator_code": "P7-I1",\n      "verbatim_excer'
+    )
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        payload = parse_llm_json(truncated, model="gemini-2.5-flash")
+
+    # Fails SAFE: no provisions, run continues.
+    assert payload == {}
+    assert LlmMappingResponse.model_validate(payload).provisions == []
+    # ...but never SILENTLY: the warning names the model and the actual remedy.
+    assert len(caught) == 1
+    assert issubclass(caught[0].category, RuntimeWarning)
+    assert "gemini-2.5-flash" in str(caught[0].message)
+    assert "max_tokens" in str(caught[0].message)
+
+
+def test_wellformed_json_is_untouched() -> None:
+    from ardea.llm_contract import parse_llm_json
+
+    assert parse_llm_json('{"provisions": []}', model="m") == {"provisions": []}
+    assert parse_llm_json("", model="m") == {}
+    assert parse_llm_json(None, model="m") == {}
