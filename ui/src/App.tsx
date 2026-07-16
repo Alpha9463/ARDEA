@@ -141,66 +141,71 @@ function seedVars(seed: number): CSSProperties {
   } as CSSProperties;
 }
 
-// A heron/egret (the genus *Ardea*) standing in profile: dagger beak, crown plume,
-// S-neck, plump body with a tapering tail, and legs — with head-sense rings, map-glints
-// and a verify check that the CSS animates per phase.
+// A heron (the genus *Ardea*) standing in profile: tall and slender, with a long
+// tapered S-neck, a small refined head with a trailing crown plume, a dagger beak,
+// a slim teardrop body and long wading legs — plus water rings and map-glints that
+// the CSS animates per phase. Geometry lives in 64×64 badge space and must stay in
+// sync with ui/public/icon.svg (which places the same paths via a single transform).
 function Logo({ phase, seed, size = 34 }: { phase: Phase; seed: number; size?: number }) {
   return (
     <span className="logo" data-phase={phase} style={seedVars(seed)} aria-hidden="true">
       {/* viewBox tightly framed to the bird so it fills + centres the badge */}
-      <svg className="heron" viewBox="4.6 7.9 22.8 22.8" width={size} height={size} fill="none">
-        {/* sense rings — the scan (discover) */}
-        <g className="ripples" stroke="currentColor" strokeWidth="1" fill="none">
-          <ellipse className="ripple r1" cx="16" cy="19" rx="7" ry="7" />
-          <ellipse className="ripple r2" cx="16" cy="19" rx="7" ry="7" />
-          <ellipse className="ripple r3" cx="16" cy="19" rx="7" ry="7" />
+      <svg
+        className="heron"
+        viewBox="9 11.1 46.9 46.9"
+        width={size}
+        height={size}
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        {/* water rings at the feet — the scan (discover) */}
+        <g className="ripples" stroke="currentColor" strokeWidth="1.1" fill="none">
+          <ellipse className="ripple r1" cx="34.7" cy="53.5" rx="14" ry="3.2" />
+          <ellipse className="ripple r2" cx="34.7" cy="53.5" rx="14" ry="3.2" />
+          <ellipse className="ripple r3" cx="34.7" cy="53.5" rx="14" ry="3.2" />
         </g>
-        {/* legs */}
-        <g className="legs" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round">
-          <path d="M16.8 23 L16.2 30.5" />
-          <path d="M18.6 23 L19.1 30.5" />
+        {/* legs — long, with a backward ankle kink and forward toes */}
+        <g className="legs" stroke="currentColor" strokeWidth="2">
+          <path d="M33.4 42.4 L33.8 49.4 L33.4 56.3 L30.6 56.9" />
+          <path d="M37.8 42.6 L38.9 49.4 L38.7 56.3 L35.9 56.9" />
         </g>
-        {/* tail */}
-        <path className="heron-tail" d="M20.5 19 L25.8 16.6 L21.4 20.8 Z" fill="currentColor" />
-        {/* body */}
-        <ellipse className="heron-body" cx="17.6" cy="20.2" rx="5.1" ry="3.7" fill="currentColor" />
+        {/* body — slim teardrop, tail swept back */}
+        <path
+          className="heron-body"
+          d="M30.5 33.6 C34.5 32.0 39.5 32.4 43.5 34.2 C46.6 35.7 49.6 38.0 51.8 40.4 C47.5 41.6 43.5 42.6 38.5 42.9 C33.0 42.7 29.5 40.0 29.3 37.2 C29.2 35.4 29.8 34.2 30.5 33.6 Z"
+          fill="currentColor"
+        />
+        {/* folded-wing hint */}
         <path
           className="heron-wing"
-          d="M14.8 19.4 C17 18.4 20 18.5 22.2 19.6"
-          stroke="rgba(0,0,0,0.2)"
-          strokeWidth="1"
-          strokeLinecap="round"
+          d="M32.5 36.6 C37.0 35.8 42.0 36.8 46.5 39.2"
+          stroke="rgba(0,0,0,0.16)"
+          strokeWidth="1.2"
         />
-        {/* neck */}
+        {/* neck — tapered S: a small bow forward under the head, then a long sweep into the chest */}
         <path
           className="heron-neck"
-          d="M19 13.8 C18 15.6 19.9 16.4 18.6 17.8"
-          stroke="currentColor"
-          strokeWidth="2.2"
-          strokeLinecap="round"
+          d="M25.2 14.9 C23.7 18.9 24.1 21.8 26.9 25.4 C29.3 28.4 30.4 30.2 30.7 34.4 L35.0 36.2 C34.6 29.9 33.4 27.5 30.4 24.0 C27.7 20.9 27.6 18.5 28.2 15.1 Z"
+          fill="currentColor"
         />
-        {/* head group — pivots for the sweep / dip */}
+        {/* head group — pivots at the neck/head joint (27,16) for the sweep / strike */}
         <g className="heron-head-grp">
           <path
             className="heron-plume"
-            d="M20.8 10 C23.6 9.7 25.6 11 26.1 13.3"
+            d="M29.3 14.3 C31.6 14.4 33.6 13.7 35.2 12.2"
             stroke="currentColor"
             strokeWidth="1.2"
-            strokeLinecap="round"
           />
-          <path className="heron-beak" d="M16.9 11.4 L5.6 12.7 L16.9 12.6 Z" fill="currentColor" />
-          <path
-            className="heron-head"
-            d="M16.7 11.5 C16.7 9.7 18.6 8.9 20.1 9.6 C21.5 10.3 21.4 12.7 19.8 13.4 C18.1 14 16.7 13.2 16.7 11.5 Z"
-            fill="currentColor"
-          />
-          <circle className="heron-eye" cx="18.5" cy="11.1" r="0.85" fill="rgba(0,0,0,0.5)" />
+          <path className="heron-beak" d="M27.1 12.9 L13.0 16.6 L26.7 16.7 Z" fill="currentColor" />
+          <circle className="heron-head" cx="26.5" cy="14.5" r="3.3" fill="currentColor" />
+          <circle className="heron-eye" cx="25.7" cy="13.6" r="1.05" fill="rgba(0,0,0,0.45)" />
         </g>
         {/* map glints near the beak — the catch */}
-        <g className="glints" stroke="currentColor" strokeWidth="1" strokeLinecap="round">
-          <path className="glint g1" d="M7 13 v2.2 M5.9 14.1 h2.2" />
-          <path className="glint g2" d="M9.5 10.4 v1.7 M8.65 11.25 h1.7" />
-          <path className="glint g3" d="M5 16 v1.5 M4.25 16.75 h1.5" />
+        <g className="glints" stroke="currentColor" strokeWidth="1.1">
+          <path className="glint g1" d="M11.5 21.4 v2.2 M10.4 22.5 h2.2" />
+          <path className="glint g2" d="M16.5 26.7 v1.7 M15.65 27.55 h1.7" />
+          <path className="glint g3" d="M10 12.9 v1.5 M9.25 13.65 h1.5" />
         </g>
       </svg>
     </span>

@@ -6,16 +6,15 @@
     </linearGradient>
   </defs>
   <rect width="64" height="64" rx="15" fill="url(#ardea-bg)"/>
-  <g transform="translate(-4.49 -12.02) scale(2.281)" fill="none" stroke-linecap="round">
-    <path d="M16.8 23 L16.2 30.5" stroke="#fff" stroke-width="1.3"/>
-    <path d="M18.6 23 L19.1 30.5" stroke="#fff" stroke-width="1.3"/>
-    <path d="M20.5 19 L25.8 16.6 L21.4 20.8 Z" fill="#fff"/>
-    <ellipse cx="17.6" cy="20.2" rx="5.1" ry="3.7" fill="#fff"/>
-    <path d="M14.8 19.4 C17 18.4 20 18.5 22.2 19.6" stroke="rgba(0,0,0,0.2)" stroke-width="1"/>
-    <path d="M19 13.8 C18 15.6 19.9 16.4 18.6 17.8" stroke="#fff" stroke-width="2.2"/>
-    <path d="M20.8 10 C23.6 9.7 25.6 11 26.1 13.3" stroke="#fff" stroke-width="1.2"/>
-    <path d="M16.9 11.4 L5.6 12.7 L16.9 12.6 Z" fill="#fff"/>
-    <path d="M16.7 11.5 C16.7 9.7 18.6 8.9 20.1 9.6 C21.5 10.3 21.4 12.7 19.8 13.4 C18.1 14 16.7 13.2 16.7 11.5 Z" fill="#fff"/>
-    <circle cx="18.5" cy="11.1" r="0.85" fill="rgba(0,0,0,0.5)"/>
+  <g transform="translate(-2.34 -4.57) scale(1.06)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M33.4 42.4 L33.8 49.4 L33.4 56.3 L30.6 56.9" stroke="#fff" stroke-width="2"/>
+    <path d="M37.8 42.6 L38.9 49.4 L38.7 56.3 L35.9 56.9" stroke="#fff" stroke-width="2"/>
+    <path d="M30.5 33.6 C34.5 32.0 39.5 32.4 43.5 34.2 C46.6 35.7 49.6 38.0 51.8 40.4 C47.5 41.6 43.5 42.6 38.5 42.9 C33.0 42.7 29.5 40.0 29.3 37.2 C29.2 35.4 29.8 34.2 30.5 33.6 Z" fill="#fff"/>
+    <path d="M32.5 36.6 C37.0 35.8 42.0 36.8 46.5 39.2" stroke="rgba(0,0,0,0.16)" stroke-width="1.2"/>
+    <path d="M25.2 14.9 C23.7 18.9 24.1 21.8 26.9 25.4 C29.3 28.4 30.4 30.2 30.7 34.4 L35.0 36.2 C34.6 29.9 33.4 27.5 30.4 24.0 C27.7 20.9 27.6 18.5 28.2 15.1 Z" fill="#fff"/>
+    <path d="M29.3 14.3 C31.6 14.4 33.6 13.7 35.2 12.2" stroke="#fff" stroke-width="1.2"/>
+    <path d="M27.1 12.9 L13.0 16.6 L26.7 16.7 Z" fill="#fff"/>
+    <circle cx="26.5" cy="14.5" r="3.3" fill="#fff"/>
+    <circle cx="25.7" cy="13.6" r="1.05" fill="rgba(0,0,0,0.45)"/>
   </g>
 </svg>
