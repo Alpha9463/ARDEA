@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from ardea.adapters.authority import AuthorityGate
+from ardea.adapters.binding import HeuristicBindingClassifier, LlmBindingClassifier
 from ardea.adapters.crawler import (
     CachingCrawler,
     FallbackCrawler,
@@ -37,6 +38,7 @@ from ardea.config import (
 from ardea.domain.indicators import IndicatorRegistry
 from ardea.ports import (
     AuthorityPort,
+    BindingClassifierPort,
     CrawlerPort,
     EmbeddingPort,
     ExtractorPort,
@@ -56,6 +58,7 @@ class Container:
     registry: IndicatorRegistry
     search: SearchPort
     authority: AuthorityPort
+    binding_classifier: BindingClassifierPort
     crawler: CrawlerPort
     extractor: ExtractorPort
     embedder: EmbeddingPort
@@ -216,6 +219,16 @@ def _build_verifier(settings: Settings) -> VerifierPort:
     return NoopVerifier()
 
 
+def _build_binding_classifier(settings: Settings, llm: LlmPort) -> BindingClassifierPort:
+    """Document-level binding classifier. The heuristic is the offline-safe default;
+    the LLM adapter is opt-in and wraps the same heuristic as its fail-safe backstop
+    (so a model error never drops a real statute, and never invents an authority)."""
+    heuristic = HeuristicBindingClassifier()
+    if settings.binding == "llm":
+        return LlmBindingClassifier(llm, heuristic=heuristic)
+    return heuristic
+
+
 def _build_graph(settings: Settings) -> GraphPort:
     if settings.graph == "neo4j":
         return Neo4jGraph(settings.neo4j_uri, settings.neo4j_user, settings.neo4j_password)
@@ -241,6 +254,7 @@ def build_container(settings: Settings | None = None, *, taxonomy: str | None = 
         registry=registry,
         search=_build_search(settings, authorities),
         authority=AuthorityGate(authorities),
+        binding_classifier=_build_binding_classifier(settings, llm),
         crawler=_build_crawler(settings, authorities),
         extractor=RoutingExtractor(ocr=_build_ocr(settings)),
         embedder=_build_embedder(settings, models_cfg),

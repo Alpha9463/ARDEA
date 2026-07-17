@@ -29,6 +29,13 @@ SCAN_URL = {
 def _require_ocr_extra() -> None:
     pytest.importorskip("pytesseract")
     pytest.importorskip("pdf2image")
+    # The Python wrappers can be installed while the Tesseract BINARY is not
+    # (a clone with .[ocr] but no system OCR); skip on the binary too so this
+    # SKIPs rather than FAILs.
+    import shutil
+
+    if shutil.which("tesseract") is None:
+        pytest.skip("tesseract binary not installed")
 
 
 @pytest.mark.integration

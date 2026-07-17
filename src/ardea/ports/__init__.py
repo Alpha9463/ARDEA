@@ -68,6 +68,22 @@ class AuthorityVerdict:
     reason: str = ""
 
 
+@dataclass(frozen=True)
+class BindingJudgement:
+    """A DOCUMENT-level verdict on whether a fetched document is primary law.
+
+    The authority gate judges the HOST (domain-level); this judges the DOCUMENT
+    itself. ``binding`` is BINDING for primary legislation we may cite, GUIDANCE
+    for a non-binding genre (strategy / guideline / policy / code of practice /
+    circular / advisory / report / consultation), or UNKNOWN when neither signal
+    is present. ``reason`` is a short machine tag for the trace (e.g.
+    ``primary_law_url``, ``strong_marker:strategy``)."""
+
+    binding: Binding
+    reason: str = ""
+    confidence: float = 0.0
+
+
 @runtime_checkable
 class SearchPort(Protocol):
     """Discovers candidate source URLs / seeds for a country."""
@@ -82,6 +98,18 @@ class AuthorityPort(Protocol):
     """Judges whether a URL is an authoritative government source."""
 
     def judge(self, url: str, country: str) -> AuthorityVerdict: ...
+
+
+@runtime_checkable
+class BindingClassifierPort(Protocol):
+    """Refines the authority gate's DOMAIN-level binding tag to the DOCUMENT level.
+
+    The gate says "this host is a government law portal"; this says "this specific
+    fetched document is / is not primary legislation". Fed the extracted title,
+    URL and full text. Adapters: a deterministic heuristic (offline default) and
+    an opt-in LLM classifier. Selected by ``ARDEA_BINDING``."""
+
+    def classify(self, *, title: str, url: str, text: str) -> BindingJudgement: ...
 
 
 @runtime_checkable
@@ -176,6 +204,8 @@ __all__ = [
     "AuthorityPort",
     "AuthorityVerdict",
     "Binding",
+    "BindingClassifierPort",
+    "BindingJudgement",
     "Chunk",
     "CrawlerPort",
     "DiscoveredSource",
