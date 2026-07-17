@@ -61,7 +61,8 @@ def _result() -> PipelineResult:
 def test_json_has_run_level_technical_fields(tmp_path: Path) -> None:
     paths = write_outputs(_result(), tmp_path)
     doc = json.loads(paths["json"].read_text(encoding="utf-8"))
-    assert doc["processing_time_seconds"] == 1.5
+    # Run timing uses the judge-facing deck's field name `processing_time` (§4.1).
+    assert doc["processing_time"] == 1.5
     assert doc["documents"] == 2
     assert doc["model_version"] == "stub+ocr:tesseract"
 

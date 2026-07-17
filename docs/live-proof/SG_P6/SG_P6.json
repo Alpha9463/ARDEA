@@ -3,7 +3,7 @@
   "pillar": 6,
   "taxonomy_profile": "guide",
   "model_version": "qwen2.5:7b-instruct+ocr:tesseract+tax:guide",
-  "processing_time_seconds": 100.507,
+  "processing_time": 100.507,
   "documents": 4,
   "new_evidence_count": 6,
   "pillar_score": {
