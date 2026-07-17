@@ -64,7 +64,12 @@ def write_outputs(result: PipelineResult, out_dir: Path) -> dict[str, Path]:
                 "pillar": int(result.pillar),
                 "taxonomy_profile": result.taxonomy_profile,
                 "model_version": result.cost.model_version,
-                "processing_time_seconds": round(result.cost.seconds, 3),
+                # Run timing, in seconds. The judge-facing schema (Dr. Witada deck,
+                # docs/rdtii-workflow.md §4.1) names this `processing_time`; the official
+                # README template calls it `processing_time_seconds`. The organiser
+                # references disagree, so we use the deck's shorter name — the value is
+                # what matters, and one field reads cleaner than a duplicated pair.
+                "processing_time": round(result.cost.seconds, 3),
                 "documents": result.cost.documents,
                 "new_evidence_count": result.new_evidence_count,
                 "pillar_score": result.pillar_score.model_dump(mode="json")

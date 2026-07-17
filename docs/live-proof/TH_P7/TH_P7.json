@@ -3,7 +3,7 @@
   "pillar": 7,
   "taxonomy_profile": "guide",
   "model_version": "gemini-2.5-flash+ocr:tesseract+tax:guide",
-  "processing_time_seconds": 100.507,
+  "processing_time": 100.507,
   "documents": 5,
   "new_evidence_count": 8,
   "pillar_score": {

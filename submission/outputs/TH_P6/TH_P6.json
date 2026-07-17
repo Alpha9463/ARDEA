@@ -3,7 +3,7 @@
   "pillar": 6,
   "taxonomy_profile": "guide",
   "model_version": "stub-deterministic-v1+ocr:tesseract+tax:guide",
-  "processing_time_seconds": 0.132,
+  "processing_time": 0.132,
   "documents": 3,
   "new_evidence_count": 3,
   "pillar_score": {
