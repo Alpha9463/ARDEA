@@ -173,6 +173,6 @@ def test_real_cached_leaks_demoted_statute_kept() -> None:
         if is_statute:
             assert verdict.binding is Binding.BINDING, f"{name} ({doc.title!r}) should stay BINDING"
         else:
-            assert verdict.binding is Binding.GUIDANCE, (
-                f"{name} ({doc.title!r}) must be demoted to GUIDANCE, got {verdict.binding}"
-            )
+            assert (
+                verdict.binding is Binding.GUIDANCE
+            ), f"{name} ({doc.title!r}) must be demoted to GUIDANCE, got {verdict.binding}"
