@@ -34,7 +34,7 @@ from ardea.domain.models import (
     Pillar,
 )
 from ardea.domain.references import extract_references, normalize_reference
-from ardea.ports import RawContent
+from ardea.ports import AuthorityVerdict, RawContent
 
 # Word-boundary hints that mark a link as legislative (avoids "Contact", "FAQ"…).
 _LAW_WORD_RE = re.compile(
@@ -213,7 +213,15 @@ class DiscoveryAgent:
             is_legal = any(ch.article_ref != "(document)" for ch in chunks)
             relevant = self._is_relevant(document.text, keywords)
 
-            if is_legal and relevant and verdict.binding is Binding.BINDING:
+            # DOCUMENT-LEVEL binding refinement. The authority gate judged the HOST
+            # (domain-level): any URL on a known government law domain returns
+            # BINDING. That leaks — a strategy paper / guideline / code of practice
+            # on such a domain is authoritative CONTEXT but NOT primary law (78/79
+            # AU-P7 rows cited a cyber-security STRATEGY as the law on the live run).
+            # Re-judge the fetched DOCUMENT and only ever LOWER authority.
+            document.binding = self._refine_binding(document, verdict, source, url)
+
+            if is_legal and relevant and document.binding is Binding.BINDING:
                 result.documents.append(document)
                 self.c.trace.event(
                     "discovery.document",
@@ -233,6 +241,37 @@ class DiscoveryAgent:
                 self._expand(raw, document.text, depth, keywords, visited, enqueue, is_legal)
 
         return result
+
+    # -- document-level binding refinement -----------------------------------
+    def _refine_binding(
+        self,
+        document: Document,
+        verdict: AuthorityVerdict,
+        source: DiscoveredSource,
+        url: str,
+    ) -> Binding:
+        """Refine the gate's domain-level binding tag to the document level.
+
+        Only a domain-BINDING document can be a *false* primary-law citation, so that
+        is the only case re-judged; GUIDANCE/UNKNOWN is already non-citable. The
+        classifier may only turn BINDING into GUIDANCE, never the reverse — so an
+        unrecognised-but-real statute is never dropped (precision over recall)."""
+        if verdict.binding is not Binding.BINDING:
+            return verdict.binding
+        judgement = self.c.binding_classifier.classify(
+            title=document.title, url=document.source_url, text=document.text
+        )
+        if judgement.binding is Binding.GUIDANCE:
+            source.binding = Binding.GUIDANCE
+            self.c.trace.event(
+                "discovery.binding_refined",
+                url=url,
+                title=document.title,
+                refined_to=Binding.GUIDANCE.value,
+                reason=judgement.reason,
+            )
+            return Binding.GUIDANCE
+        return Binding.BINDING
 
     # -- frontier expansion --------------------------------------------------
     def _expand(

@@ -32,6 +32,12 @@ class Settings(BaseSettings):
     search: str = Field(default="seed", validation_alias=AliasChoices("ARDEA_SEARCH"))
     verifier: str = Field(default="noop", validation_alias=AliasChoices("ARDEA_VERIFIER"))
     taxonomy: str = Field(default="guide", validation_alias=AliasChoices("ARDEA_TAXONOMY"))
+    # Document-level binding classifier: "heuristic" (deterministic, no-LLM,
+    # offline-safe DEFAULT) or "llm" (opt-in; falls back to the heuristic on any
+    # model error). Refines the domain-level authority verdict so a policy/guidance
+    # document on a government law domain is kept as context but never cited as
+    # primary law. LLM-off by default keeps the whole offline suite hermetic.
+    binding: str = Field(default="heuristic", validation_alias=AliasChoices("ARDEA_BINDING"))
 
     # --- discovery agent bounds (keep the live crawl finite + cheap) ---
     discovery_max_pages: int = Field(
