@@ -73,11 +73,26 @@ class AuthorityGate:
                 reason="matched_country_domain",
             )
 
-        if any(host.endswith(sfx) for sfx in self._suffixes):
+        # A government TLD only confers authority for its OWN economy. Scope the
+        # generic suffix list to the target country's ccTLD before matching:
+        # under live metasearch the crawler surfaces foreign government portals
+        # (nih.gov, dfat.gov.au, pids.gov.ph on an SG run) that satisfy "is this
+        # a government domain" but are not the jurisdiction being mapped. Curated
+        # seeds masked this for as long as discovery was seed-only.
+        if any(host.endswith(sfx) for sfx in self._country_suffixes(country)):
             return AuthorityVerdict(
                 status=AuthorityStatus.AUTHORITATIVE,
                 binding=Binding.UNKNOWN,
                 reason="matched_gov_tld",
+            )
+
+        # Governmental, but the wrong jurisdiction — reported separately from
+        # ordinary non-government noise so the discovery log shows *why*.
+        if any(host.endswith(sfx) for sfx in self._suffixes):
+            return AuthorityVerdict(
+                status=AuthorityStatus.QUARANTINED,
+                binding=Binding.UNKNOWN,
+                reason=f"foreign_government_domain:{host}",
             )
 
         return AuthorityVerdict(
@@ -85,3 +100,16 @@ class AuthorityGate:
             binding=Binding.UNKNOWN,
             reason=f"non_government_domain:{host}",
         )
+
+    def _country_suffixes(self, country: str) -> list[str]:
+        """Government TLD suffixes belonging to `country` (ISO 3166-1 alpha-2).
+
+        Derived from the ISO code rather than a per-country config field so the
+        two never drift: a suffix is the target's iff its final label is the
+        country's ccTLD (SG -> ".gov.sg"; TH -> ".gov.th" and ".go.th"; IN ->
+        ".gov.in" and ".nic.in"). A country whose ccTLD appears in no suffix is
+        gated by its seeds and `domains` alone — deliberately conservative:
+        supporting a new economy means adding its suffix explicitly.
+        """
+        cctld = "." + country.strip().lower()
+        return [sfx for sfx in self._suffixes if sfx.endswith(cctld)]
