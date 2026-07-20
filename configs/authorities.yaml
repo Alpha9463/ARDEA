@@ -7,7 +7,10 @@
 # whitelist of authoritative government TLDs; the discovery agent still finds
 # the actual documents autonomously (via SearXNG + reference chasing).
 #
-# `authoritative_tld_suffixes` gates ANY country. Per-country `seeds` give the
+# `authoritative_tld_suffixes` is scoped to the target economy at judge time:
+# a suffix counts only for the country whose ccTLD it ends with (".gov.sg" for
+# SG), so a foreign government portal is quarantined as
+# `foreign_government_domain` rather than cited. Per-country `seeds` give the
 # discovery agent strong starting points (data-protection authority, official
 # legislation portal). `binding: true` marks primary-law sources; guidance-only
 # portals are tagged so the mapper treats them as non-binding context.
