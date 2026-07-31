@@ -125,8 +125,13 @@ def map_documents(
     pillar: Pillar,
     documents: list[Document],
     known: KnownProvisionIndex,
+    admit_all: bool = False,
 ) -> tuple[list[VerifiedMapping], LlmUsage]:
-    """L4: semantic filter -> constrained LLM -> verbatim verify -> route."""
+    """L4: semantic filter -> constrained LLM -> verbatim verify -> route.
+
+    ``admit_all`` (raw-provision mode): when Pass-1 admits no candidate for a
+    chunk, admit every indicator unranked instead of skipping it — the user
+    asserted the pasted text is relevant, so the LLM must get to judge it."""
     specs = container.registry.regulatory_for_pillar(pillar)
     spec_vectors = container.embedder.embed([f"{s.name}. {s.definition}" for s in specs])
     by_code = {s.code: s for s in specs}
@@ -140,6 +145,11 @@ def map_documents(
     for document in documents:
         for chunk in container.extractor.chunk(document):
             ranked = _rank_candidates(container, chunk, specs, spec_vectors)
+            if not ranked and admit_all:
+                # A pasted clause can miss every phrase keyword AND the hash-embedder
+                # threshold at once; admit everything unranked and let the (verbatim-
+                # gated) mapper decide — the same escape the foreign-script path takes.
+                ranked = [RankedCandidate(spec, 0.0, 0.0, 0.0) for spec in specs]
             if not ranked:
                 continue
             rank_by_code = {rc.spec.code: rc for rc in ranked}
