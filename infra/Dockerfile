@@ -21,6 +21,11 @@ COPY data/fixtures ./data/fixtures
 # Install with the extras a live API run needs (no GPU-only deps).
 RUN pip install -e ".[extract,ocr,llm,api,store,graph,eval]"
 
+# Gemini client installed as a separate step: the [gemini] extra can't join the
+# line above while the root pydantic pin conflicts with google-genai's floor
+# (pip resolves the standalone install by upgrading pydantic, same as .venv).
+RUN pip install "google-genai==2.9.0"
+
 # Crawl extra is opt-in (downloads a browser); enable in the live profile:
 #   RUN pip install -e ".[crawl]" && playwright install --with-deps chromium
 
