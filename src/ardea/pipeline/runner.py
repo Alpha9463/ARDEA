@@ -306,7 +306,14 @@ def run_pipeline_text(
         # Map ONLY the pasted clause: no discovery, and no third-party (treaty) rows
         # appended — every exported row must cite the pasted text.
         return _map_and_assemble(
-            container, country, pillar, [document], result, started, include_third_party=False
+            container,
+            country,
+            pillar,
+            [document],
+            result,
+            started,
+            include_third_party=False,
+            admit_all_candidates=True,
         )
     finally:
         getattr(container.crawler, "close", lambda: None)()
@@ -333,19 +340,24 @@ def _map_and_assemble(
     result: PipelineResult,
     started: float,
     include_third_party: bool = True,
+    admit_all_candidates: bool = False,
 ) -> PipelineResult:
     """Shared tail of every run: ingest documents -> map -> verify -> rows -> score
     -> cost. Used by both the discovery path (_run) and the raw-text path.
 
     ``include_third_party`` emits the TAPED-sourced indicator rows (e.g. 6.5); the
-    raw-text path disables it so only the pasted clause is cited."""
+    raw-text path disables it so only the pasted clause is cited.
+    ``admit_all_candidates`` (raw-text path) lets the mapper judge a pasted clause
+    even when Pass-1 admits no indicator candidate for it."""
     for document in documents:
         container.store.save_document(document)
         container.store.save_chunks(container.extractor.chunk(document))
     docs_by_id = {d.id: d for d in documents}
 
     known = load_known_provisions(country)
-    verified, usage = map_documents(container, country, pillar, documents, known)
+    verified, usage = map_documents(
+        container, country, pillar, documents, known, admit_all=admit_all_candidates
+    )
     result.verified = verified
 
     by_key: dict[tuple[str, str, str], OutputRow] = {}

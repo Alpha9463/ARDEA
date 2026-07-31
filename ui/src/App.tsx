@@ -1544,10 +1544,21 @@ export function App() {
                       )}
                       {result.rows.length === 0 ? (
                         <div className="empty-note">
-                          No mappable provisions were found for <b>{result.country}</b> · Pillar {result.pillar}{" "}
-                          in the bundled offline corpus. The offline demo ships authoritative-source fixtures
-                          for <b>all 11 target economies</b> (SG, AU, MY, TH, CN, IN, ID, RU, LA, MN, TL);
-                          check the economy spelling, or switch <b>Source → Live</b> to crawl beyond the corpus.
+                          {paste ? (
+                            <>
+                              The mapper found no Pillar {result.pillar} provision in the pasted
+                              clause. The <b>Stub</b> engine only matches an indicator&rsquo;s exact
+                              keyword phrases — switch <b>Engine → AI</b> to map by meaning, and
+                              check the clause concerns Pillar {result.pillar}.
+                            </>
+                          ) : (
+                            <>
+                              No mappable provisions were found for <b>{result.country}</b> · Pillar {result.pillar}{" "}
+                              in the bundled offline corpus. The offline demo ships authoritative-source fixtures
+                              for <b>all 11 target economies</b> (SG, AU, MY, TH, CN, IN, ID, RU, LA, MN, TL);
+                              check the economy spelling, or switch <b>Source → Live</b> to crawl beyond the corpus.
+                            </>
+                          )}
                         </div>
                       ) : (
                         <div className="table-wrap">
