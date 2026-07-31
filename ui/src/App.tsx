@@ -303,6 +303,10 @@ const UN_NAMES: Record<string, string> = {
 };
 const officialName = (code: string) => UN_NAMES[(code || "").toUpperCase()] ?? code;
 
+// Compact display names for the quick-pick chips — the two long-form UN names
+// would wrap the chip row; everywhere data-bearing keeps the official name.
+const CHIP_NAMES: Record<string, string> = { LA: "Laos", RU: "Russia" };
+
 // Synthesized absence / no-commitment rows carry this marker (ardea.domain.absence
 // .ABSENCE_SERVED_BY); they have no provision to quote, so they stay OUT of the
 // official "one row per provision" CSV (kept in the extended view + JSON).
@@ -826,16 +830,23 @@ export function App() {
     getGold(country, pillar)
       .then((g) => !isStale(gen) && setGold(g))
       .catch(() => undefined); // recall readout is best-effort (needs the gold DB)
+    // One card at a time, but bounded: many cards share a fixed reveal budget so
+    // a big economy never turns the close of the run into a slideshow.
+    const perCard = Math.min(420, Math.max(140, 3200 / Math.max(1, res.verified.length)));
     for (let i = 1; i <= res.verified.length; i++) {
       if (isStale(gen)) return;
       setShownMappings(i);
-      await sleep(140);
+      await sleep(perCard);
     }
     if (isStale(gen)) return;
     setStage(3); // Verify
-    await sleep(900);
+    await sleep(1400);
     if (isStale(gen)) return;
     setStage(4); // Export
+    // Let "Export" land before leaving the pipeline view — the jump cut straight
+    // to the table was the single most disorienting beat of the run.
+    await sleep(1600);
+    if (isStale(gen)) return;
     setTab((t) => (t === "pipeline" ? "provisions" : t));
   }
 
@@ -888,7 +899,34 @@ export function App() {
     let streamError: string | null = null;
     let mapped = 0;
 
+    // Presentation pacing: a cached/offline replay delivers the whole stream in
+    // under a second, which made the pipeline view churn unreadably (sources
+    // jumping 0→N, stages leapfrogging). Events queue up and are shown no faster
+    // than a readable floor; gaps in a genuinely live run pass through untouched.
+    const MAJOR_FLOOR_MS = 380; // a new source / document / verified mapping
+    const MINOR_FLOOR_MS = 140; // fetch provenance chips, skip notes
+    let lastShownAt = 0;
+    let dead = false; // the stream errored — queued events must not repaint
+    let chain: Promise<void> = Promise.resolve();
     function onEvent(ev: StreamEvent) {
+      chain = chain.then(async () => {
+        if (dead || isStale(gen)) return;
+        const minor =
+          ev.type === "discovery.fetch" ||
+          ev.type === "discovery.quarantined" ||
+          ev.type === "discovery.fetch_failed" ||
+          ev.type === "discovery.extract_failed";
+        const control = ev.type === "result" || ev.type === "error";
+        const floor = control ? 0 : minor ? MINOR_FLOOR_MS : MAJOR_FLOOR_MS;
+        const wait = lastShownAt + floor - Date.now();
+        if (wait > 0) await sleep(wait);
+        if (dead || isStale(gen)) return;
+        applyEvent(ev);
+        if (!control) lastShownAt = Date.now();
+      });
+    }
+
+    function applyEvent(ev: StreamEvent) {
       if (isStale(gen)) return; // a newer run superseded this stream — drop its events
       switch (ev.type) {
         case "discovery.source":
@@ -951,7 +989,9 @@ export function App() {
         onEvent,
         { noCache: cache === "off", signal: runAbortRef.current?.signal },
       );
+      await chain; // the stream is closed, but the paced replay may still be showing it
     } catch (e) {
+      dead = true; // stop any queued events from repainting over the error state
       if (isStale(gen)) return; // superseded (incl. our own abort) — stay silent
       setBusy(false);
       setThinking(false);
@@ -1165,7 +1205,7 @@ export function App() {
                     className="country-in slim"
                     value={country}
                     onChange={(e) => setCountry(e.target.value)}
-                    placeholder="e.g. SG"
+                    placeholder="e.g. Thailand"
                     disabled={running}
                   />
                 </label>
@@ -1252,16 +1292,22 @@ export function App() {
               </div>
               <div className="chips-row">
                 <span className="lab">quick pick</span>
-                {COUNTRIES.map((c) => (
-                  <button
-                    key={c}
-                    className={`chip${country.trim().toUpperCase() === c ? " on" : ""}`}
-                    onClick={() => setCountry(c)}
-                    disabled={running}
-                  >
-                    {c}
-                  </button>
-                ))}
+                {COUNTRIES.map((c) => {
+                  const active =
+                    country.trim().toUpperCase() === c ||
+                    country.trim().toLowerCase() === officialName(c).toLowerCase();
+                  return (
+                    <button
+                      key={c}
+                      className={`chip${active ? " on" : ""}`}
+                      onClick={() => setCountry(officialName(c))}
+                      disabled={running}
+                      title={`${officialName(c)} (${c})`}
+                    >
+                      {CHIP_NAMES[c] ?? officialName(c)}
+                    </button>
+                  );
+                })}
               </div>
             </>
           )}
@@ -1553,7 +1599,7 @@ export function App() {
                             </>
                           ) : (
                             <>
-                              No mappable provisions were found for <b>{result.country}</b> · Pillar {result.pillar}{" "}
+                              No mappable provisions were found for <b>{officialName(result.country)}</b> · Pillar {result.pillar}{" "}
                               in the bundled offline corpus. The offline demo ships authoritative-source fixtures
                               for <b>all 11 target economies</b> (SG, AU, MY, TH, CN, IN, ID, RU, LA, MN, TL);
                               check the economy spelling, or switch <b>Source → Live</b> to crawl beyond the corpus.
@@ -1670,7 +1716,7 @@ export function App() {
                   ) : result.baseline_discrepancies.length === 0 ? (
                     <div className="empty-note">
                       0 discrepancies: every law in the organisers' Round-1 baseline for{" "}
-                      <b>{result.country}</b> is cited from an official source — or the untracked
+                      <b>{officialName(result.country)}</b> is cited from an official source — or the untracked
                       inventory file is not present on this machine.
                     </div>
                   ) : (
